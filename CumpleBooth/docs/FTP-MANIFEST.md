@@ -21,6 +21,70 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
+## Registro Civil del Jardín: dos días, Selphy 2 por hoja y carnets con jardín, DESPLEGADO 2026-11-12 08:14
+
+Lo corrió Luis con `desplegar-carnets-voz.py` (respaldo `~/respaldos/app-antes-carnets-20261112-0814.tar.gz`; antes, 2026-11-11 21:17). Contadores por trámite y por día (A-001 cada día), «Nº dd-mm-001» en el carnet con la fecha de emisión, lista visible el día de la feria y el siguiente, título con el nombre del jardín, paisaje de Chile en los certificados, pie con Instagram y web, JPEG a 300 ppp, cabina con 2 carnets por hoja 100×148 mm, galería con papel 10×15 horizontal en eventos, Eliminar foto, Repetir bienvenida (tótem y cabina). Fila reiniciada con `reiniciar si` (0 turnos). Verificado desde afuera: `registro.html` sirve el mismo trozo que el build local; CDN MISS con no-store. No probado: Selphy real, tablets.
+
+## Registro Civil del Jardín: nombres en frase con Matilda y sin voz de la tablet, DESPLEGADO 2026-11-10 ~19:25
+
+Lo corrió Luis con el mismo script. Respaldo `~/respaldos/app-antes-carnets-20261110-1923.tar.gz`. Cada audio con nombre trae «<nombre>, pasar al módulo …» y el tótem salta la pieza del módulo; sin audio, el nombre no se dice. Lista real: 16 de 16 con audio. Verificado desde afuera igual que la subida de las 15:00; CDN MISS con no-store. No probado en tablet física.
+
+## Registro Civil del Jardín: QR de carnets para las funcionarias, letras regrabadas y nombres con Matilda, DESPLEGADO 2026-11-10 ~15:00
+
+Lo corrió Luis con `herramientas/prod/registro-civil/desplegar-carnets-voz.py` (estado, respaldo, subir, verificar), fuera del repo. Sin migración.
+Respaldo: `~/respaldos/app-antes-carnets-20261110-1459.tar.gz` y `registro-borrar-vencidos.antes-carnets-20261110-1459.php`.
+
+- Subido: `app/voz-registro/.htaccess` (primero), `lib.registro.php`, `lib.sala.php`, `registro-carnets-api.php`, `ver.php`, `admin/ferias.php`,
+  `registro-carnets.html/.js/.css`, regla agregada al final de `app/.htaccess` (no reemplazado), `letra2-{a,b,c,f}.mp3`, 13 audios con nombre
+  (solo en el servidor; el repo los ignora), los trozos de `dist/assets/` de la página y `registro.html` al final; `scripts/registro-borrar-vencidos.php`.
+- Verificado desde afuera: kiosco 200 sin Fatal; pantalla de carnets 200 con noindex y `no-cache`; trozos y letras 200; API sin clave 404;
+  carpeta de voces 403; sonda del CDN con un archivo sin datos: `private, no-store, no-transform` y MISS tres veces; audios cotejados por sha256.
+- No probado: teléfono real con QR, PIN y Compartir; el admin con sesión mostrando el QR; el CDN sobre `ver.php` con un carnet (probarlo en el ensayo
+  con un carnet de prueba, nunca uno real); tablets físicas.
+- Rollback: restaurar el tar en `app/`, el script de borrado desde su respaldo, y borrar `voz-registro/n-*`, `letra2-*`, `registro-carnets.*` y la regla final del `.htaccess`.
+- Lista real al subir: 16 nombres, 13 con audio; las líneas 11, 12 y 13 de niños se llaman por número hasta que tengan audio.
+
+## Registro Civil del Jardín: lista cerrada de nombres y voz del tótem (misma rama), DESPLEGADO 2026-11-09 23:43
+
+Luis corrió `desplegar-lista-voz.py` (`estado`, `respaldo`, `subir`, `verificar`): migración 030 aplicada, 19 voces subidas, sin archivos mal instalados. Respaldo en `~/respaldos/*-20261109-2343*`.
+
+Lista pegada en el admin (`cc_registro_personas`, migración 030), nombres para tocar en el tótem y en la cabina, y voz del tótem con el número, el nombre y el módulo. Cambia una regla anterior: la clave de tótem recibe el nombre del llamado y la lista de niños; la fila de espera sigue siendo solo de la cabina. Script privado `herramientas/prod/registro-civil/desplegar-lista-voz.py`, con fases `estado`, `respaldo`, `subir` y `verificar`.
+
+| Orden | Local (`CumpleBooth/`) | Destino | Clase |
+|---|---|---|---|
+| 1 | `database/aplicar-030.php`, `database/migrations/030_registro_personas*.php` | carpeta privada `database/`; ejecutar `aplicar-030.php` con respaldo previo de la base | OBLIGATORIO |
+| 2 | `public/lib.ferias.php`, y luego `public/lib.registro.php`, `public/registro-api.php` | `app/` | OBLIGATORIO |
+| 3 | `public/admin/ferias.php` | `app/admin/` | OBLIGATORIO |
+| 4 | `scripts/registro-borrar-vencidos.php` | carpeta privada `scripts/` | OBLIGATORIO |
+| 5 | `dist/voz-registro/*.mp3` (19 piezas de Matilda, sin nombres de niños) | `app/voz-registro/` | OBLIGATORIO |
+| 6 | los `dist/assets/*` que pida `dist/registro.html`, y al final `dist/registro.html` | `app/assets/`, `app/` | OBLIGATORIO |
+| 7 | bienvenida con el nombre del jardín, fuera del repo | `app/voz-registro/bienvenida-<slug>.mp3` | OPCIONAL |
+
+No subir: `dist/index.html` ni los demás bundles, `tests/`, `graphify-out/`.
+
+**No probado:** voz real en una tablet (las pruebas simulan el audio y `speechSynthesis`), migración 030 en PROD con la columna `retirado_at`.
+
+## Registro Civil del Jardín: tótem y cabina de carnet de juego (rama `claude/registro-civil-jardin`, AT-CUMPLECLICK-027), DESPLEGADO 2026-11-09 18:33
+
+Diseño: `Docs/superpowers/specs/2026-11-09-cumpleclick-registro-civil-jardin-design.md`. Tablas nuevas `cc_registro_eventos` y `cc_registro_turnos` (migración 029, requiere la 026, aplicada). Luis corrió `desplegar-registro.py` y `verificar` pasó; respaldo en `~/respaldos/*-20261109-1833*`.
+
+**Orden obligatorio.** `upload.php`, `feria-api.php` y `admin/ferias.php` cargan `lib.registro.php`: si esa librería falta, se caen los kioscos.
+
+| Orden | Local (`CumpleBooth/`) | Destino | Clase |
+|---|---|---|---|
+| 1 | `database/aplicar-029.php`, `database/migrations/029_registro_turnos*.php` | carpeta privada `database/`; ejecutar `aplicar-029.php` con respaldo previo de la base | OBLIGATORIO |
+| 2 | `public/lib.registro.php`, `public/registro-api.php` | `app/` | OBLIGATORIO |
+| 3 | `public/lib.ferias.php`, `lib.album.php`, `ver.php`, `feria-api.php`, `upload.php`, `.htaccess` | `app/` | OBLIGATORIO |
+| 4 | `public/admin/album.php`, `public/admin/ferias.php` | `app/admin/` | OBLIGATORIO |
+| 5 | `scripts/registro-borrar-vencidos.php` | carpeta privada `scripts/`, más tarea diaria con `--apply` en hPanel | OBLIGATORIO |
+| 6 | los `dist/assets/*` que pida `dist/registro.html`, y al final `dist/registro.html` | `app/assets/`, `app/` | OBLIGATORIO |
+
+No subir: `dist/index.html` ni los demás bundles (no cambian), `tests/`, `graphify-out/`.
+
+Después de subir: crear la feria, pulsar «Activar Registro Civil» y comprobar que la cabecera `X-Registro-Key` pasa por el CDN. Ensayar siempre en una feria aparte: un turno en la feria real fija su vencimiento.
+
+**No probado:** tablets físicas, cámara real, impresión en la Selphy, cabecera a través del CDN de Hostinger.
+
 ## Temática Casa de Muñecas: invitación, firma de Términos y kiosco (rama `claude/cumple-casa-gabby`, 29 al 31-oct-2026)
 
 Todo se sube con scripts privados (`herramientas/prod/cumple-gabby/`, fuera del repo) que cotejan con lo desplegado,
@@ -4551,3 +4615,51 @@ antes; los videos `welcome` y `despedida` de cada temática responden 200.
 - Tablet física con un niño.
 - El caso real del 26-sep no se reprodujo: la causa exacta (modo "menos animaciones" de la tablet o video que no
   arrancó con el wifi del lugar) es la hipótesis más probable, no un hecho medido.
+
+## DESPLEGADO 2026-11-13 21:23 — afiche de cine retro desde la cabina del Registro Civil (Confeti, ok de Luis)
+
+Trámite nuevo `cine` (letra D), solo de cabina y directo a atención como la credencial (`CB_REGISTRO_DIRECTOS`,
+`cb_registro_directo`). La cabina pasa a modo afiche sola cuando el nombre de la feria contiene la palabra «cine»; ahí
+no ofrece carnet de funcionaria y la lista sale de los niños (`lista=cine`). Afiche 1800×1200 en `src/registro/afiche.js`
+(retrato sepia, marquesina de focos, rayos, cinta perforada, grano y viñeta; Limelight OFL). Sin migración.
+
+Subido (sha256 cotejado en el servidor), en este orden: `assets/limelight-latin-400-normal-*.woff2/.woff`,
+`assets/registro-CBK-use0.css`, `assets/registro-DMpi1cU-.js`, `lib.registro.php`, `registro-api.php` y `registro.html`
+al final. Antes de subir se bajaron las tres copias de PROD y se compararon línea por línea: solo diferían en los cambios
+del cine. Respaldo `~/respaldos/app-antes-cine-20261113-2123.tar.gz`; vuelta atrás: `cd ~/domains/cumpleclick.com/public_html/app && tar xzf` de ese archivo.
+
+Verificado desde afuera: kiosco 200 sin errores fatales, `registro.html` con el bundle nuevo, trozos 200, API sin clave 404.
+Humo con la clave de cabina calculada en el servidor (sin imprimirla, sin crear turnos): en la feria del Registro Civil
+`estado` 200 y `lista=cine` entrega la lista de niños (el código anterior entregaba la de funcionarias). La feria de cine
+responde 404 hasta el día anterior a su fecha (`cb_registro_en_plazo`), como corresponde.
+
+**No probado:** el flujo en la tablet física con la cámara real, ni la impresión del afiche en la Selphy. Recorrido completo
+probado en local con cámara falsa (`registro.test` 53/53, `registro-http` 215). Revisión B de Codex: NOT_RUN.
+
+## DESPLEGADO 2026-11-14 07:50 — la cabina de cine se viste de cine y trae la película intro (Confeti, pedido de Luis)
+
+Luis abrió la cabina de la feria de cine y se veía con los colores del Registro Civil, sin el video. Ahora, cuando la feria
+se llama «cine», la cabina usa la paleta del afiche (terciopelo vino, oro viejo, plata sepia), títulos en Limelight,
+marquesina de focos en la portada, cinta perforada arriba y abajo e ícono de claqueta; el título de la pestaña dice
+«Cine Retro · CumpleClick». Botón «Ver la película «¿Qué es el cine?»» que la pasa a pantalla completa con «Cerrar la
+película» siempre visible (la pantalla completa es de la capa, no del video, que tapaba el botón; `controlsList=nofullscreen`).
+La película se sirve desde `app/cine/intro-que-es-el-cine.mp4` (720p, 17 MB, sin niños reales ni datos) y **no está en el
+repositorio**: la fuente es `cumpleclick-reels/finales/intro-que-es-el-cine-web.mp4`. El Registro Civil no cambia.
+
+Subido: `assets/registro-CTzlldkQ.js`, `assets/registro-DtiR7uw1.css`, `cine/intro-que-es-el-cine.mp4` y `registro.html`
+al final (PHP sin cambios). Respaldo `~/respaldos/app-antes-cine-20261114-0750.tar.gz`. Verificado desde afuera: kiosco 200,
+`registro.html` con el bundle nuevo, trozos 200, película 200 `video/mp4`. Probado en local: la película se reproduce y se
+cierra. **No probado:** en la tablet física ni en la tele.
+
+🔴 La fecha de la feria de cine quedó **temporalmente en el 14-nov** para abrir la cabina antes (plazo −1/+1 día). **Antes
+del lunes 16 hay que volverla al 16** (`herramientas/prod/registro-civil/cine-fecha.py 2026-11-16`) o la cabina dará 404.
+
+## DESPLEGADO 2026-11-15 17:53 — afiche a la vista con sus botones e impresión a hoja completa (Confeti, ok de Luis)
+
+Al grabar el tutorial para la tía apareció que, en la tablet acostada, Imprimir / Descargar / Siguiente quedaban bajo el
+afiche y había que deslizar; ahora la vista se limita en alto (`.rc-carnet-vista`, también en el registro). Y «Imprimir»
+del afiche usaba la hoja de dos carnets de 100×66,7 mm: ahora el afiche se imprime solo, a 148×100 mm, con una página con
+nombre (`@page afiche`) que no toca la de los carnets (PDF de prueba: 1 página de 420×283 pt). Subido: `assets/registro-CHRuXUR1.js`,
+`assets/registro-Lmf2a4r8.css` y `registro.html`. Respaldo `~/respaldos/app-antes-cine-20261115-1753.tar.gz`. Verificado
+desde afuera como antes. Misma tarde: la fecha de la feria de cine volvió al **16-nov** (abierta 15–17); humo `estado` 200
+con «cine» y `lista=cine` 200. **No probado:** impresión real en la Selphy ni la tablet física.

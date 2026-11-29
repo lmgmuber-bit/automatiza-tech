@@ -1,0 +1,167 @@
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:700;font-display:swap;src:url('@fontsource/baloo-2/files/baloo-2-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:800;font-display:swap;src:url('@fontsource/baloo-2/files/baloo-2-latin-800-normal.woff2') format('woff2')}
+
+:root{--rc-azul:#0039A6;--rc-rojo:#D52B1E;--rc-blanco:#fff;--rc-tinta:#0B1E4F;--rc-papel:#F4F7FE}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--rc-papel)}
+body{font-family:'Baloo 2',system-ui,sans-serif;color:var(--rc-tinta)}
+.rc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rc-icon{flex:none;vertical-align:-.12em}
+
+.rc{min-height:100dvh;display:flex;flex-direction:column;font-size:clamp(20px,3.2vw,34px);background:
+  linear-gradient(var(--rc-azul),var(--rc-azul)) top/100% 14px no-repeat,
+  linear-gradient(var(--rc-rojo),var(--rc-rojo)) bottom/100% 14px no-repeat,var(--rc-papel)}
+.rc-top{display:flex;align-items:center;gap:16px;padding:28px 28px 16px;background:var(--rc-azul);color:var(--rc-blanco);font-size:clamp(22px,3.4vw,38px);margin-top:14px}
+.rc-top strong{flex:1;letter-spacing:.02em}
+.rc-insignia{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--rc-blanco);color:var(--rc-azul)}
+.rc-estrella{width:70%;height:70%}
+.rc :focus-visible{outline:5px solid var(--rc-rojo);outline-offset:4px}
+.rc-fs.feria-fullscreen{position:static;min-width:56px;min-height:56px}
+
+.rc-centro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px 6vw 40px;text-align:center}
+.rc h1{margin:0;font-size:clamp(34px,6.2vw,76px);line-height:1.05;letter-spacing:-.02em;color:var(--rc-azul);font-weight:800}
+.rc h1:focus{outline:none}
+.rc-evento{margin:0;font-size:1em;color:#4A5A8A}
+.rc-ayuda{margin:0;font-size:1.05em;color:#33447a;max-width:34ch}
+.rc-etiqueta-chica{font-size:1.1em;font-weight:700;color:#4A5A8A;text-transform:uppercase;letter-spacing:.08em}
+.rc-numero-enorme{display:block;font-size:clamp(110px,26vw,320px);line-height:.95;font-weight:800;color:var(--rc-azul);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rc-numero-tuyo{color:var(--rc-rojo)}
+.rc-llamando{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 8vw;border:6px solid var(--rc-azul);border-radius:36px;background:var(--rc-blanco);box-shadow:0 12px 0 #c7d4f3}
+.rc-esperan{font-size:1.2em;font-weight:700}
+.rc-llamado-nombre{font-size:clamp(40px,8vw,96px);line-height:1.05;font-weight:800;color:var(--rc-rojo);overflow-wrap:anywhere}
+.rc-modulo{font-size:1.5em;font-weight:800;color:var(--rc-azul)}
+.rc-nombres{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;width:100%;max-height:48dvh;overflow-y:auto;padding:6px 6px 14px;overscroll-behavior:contain}
+.rc-btn-nombre{min-height:96px;padding:14px 20px;justify-content:flex-start;text-align:left;font-size:1.05em}
+.rc-btn-nombre span{min-width:0;overflow-wrap:anywhere}
+
+.rc-btn{font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:88px;min-width:88px;padding:18px 44px;border:0;border-radius:28px;cursor:pointer;color:var(--rc-blanco);background:var(--rc-azul);box-shadow:0 8px 0 rgba(11,30,79,.25);line-height:1.1;touch-action:manipulation}
+.rc-btn .rc-icon{width:1.3em;height:1.3em}
+.rc-btn:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(11,30,79,.25)}
+.rc-btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.rc-btn-rojo{background:var(--rc-rojo)}
+.rc-btn-azul{background:var(--rc-azul)}
+.rc-btn-claro{background:var(--rc-blanco);color:var(--rc-azul);border:4px solid var(--rc-azul);box-shadow:none;min-height:72px}
+.rc-btn-gigante{font-size:1.5em;min-height:128px;padding:24px 72px;border-radius:40px;max-width:100%}
+.rc-tramites{display:grid;gap:22px;width:min(100%,780px)}
+.rc-btn-tramite{font-size:1.35em;min-height:140px;justify-content:flex-start;padding:24px 40px;text-align:left}
+.rc-btn-tramite .rc-icon{width:1.7em;height:1.7em}
+.rc-acciones{display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+
+.rc-campo{width:min(100%,780px)}
+.rc-campo input{width:100%;font:inherit;font-size:1.5em;font-weight:700;text-align:center;padding:22px 24px;border:6px solid var(--rc-azul);border-radius:28px;color:var(--rc-tinta);background:var(--rc-blanco)}
+.rc-check{display:flex;align-items:center;gap:20px;font-size:1.15em;font-weight:700;padding:20px 28px;border:4px solid var(--rc-azul);border-radius:24px;background:var(--rc-blanco);cursor:pointer;text-align:left}
+.rc-check input{width:48px;height:48px;accent-color:var(--rc-rojo);flex:none}
+
+.rc-aviso{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:16px 28px 0;padding:18px 24px;border-radius:24px;background:#FFE9E6;border:4px solid var(--rc-rojo);color:#7a1209;font-weight:700;font-size:.85em}
+.rc-aviso .rc-icon{width:1.6em;height:1.6em;color:var(--rc-rojo)}
+.rc-aviso span{flex:1;min-width:12ch}
+.rc-aviso-grande{margin:auto;max-width:640px;font-size:1.2em}
+.rc-vacio{justify-content:center}
+
+.rc-lista{list-style:none;margin:0;padding:0;width:min(100%,780px);max-height:46dvh;overflow:auto;display:grid;gap:12px}
+.rc-lista li{display:flex;align-items:center;gap:20px;padding:14px 24px;border-radius:22px;background:var(--rc-blanco);border:3px solid #c7d4f3;text-align:left}
+.rc-lista li strong{color:var(--rc-rojo);font-size:1.3em;min-width:4ch}
+.rc-lista li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-lista .rc-vacia{justify-content:center;color:#4A5A8A}
+.rc-revision{max-width:min(100%,640px);max-height:52dvh;border-radius:24px;border:6px solid var(--rc-azul)}
+.rc-carnet-vista{width:min(100%,900px);height:auto;border-radius:12px;box-shadow:0 14px 40px rgba(11,30,79,.3);background:#fff}
+.rc-estado-subida{margin:0;font-size:.85em;color:#33447a;min-height:1.4em}
+.rc-pie{padding:20px;text-align:center;font-size:.6em;color:#4A5A8A}
+
+.rc-camara{flex:1;min-height:0;height:calc(100dvh - 130px)}
+.rc-camara .feria-panel{--feria-ink:var(--rc-azul);padding:3% 4%}
+.rc-camara .feria-camera-frame{width:min(100%,calc(56dvh * 3 / 4));aspect-ratio:3/4;margin-inline:auto}
+
+.rc-print{display:none}
+
+@media (max-width:700px){.rc-btn-gigante{padding:20px 28px}.rc-btn{padding-inline:28px}}
+@media (orientation:landscape) and (max-height:700px){.rc-numero-enorme{font-size:clamp(90px,28vh,200px)}.rc-centro{gap:12px;padding-block:16px}}
+/* Tablet acostada: la lista y los botones tienen que caber sin mover la página. */
+@media (orientation:landscape) and (max-height:900px){
+  .rc-top{padding-block:10px}
+  .rc-centro{gap:10px;padding-block:12px}
+  .rc h1{font-size:clamp(28px,6.5vh,52px)}
+  .rc-numero-enorme{font-size:clamp(80px,18vh,150px)}
+  .rc-llamando{padding:8px 6vw;gap:0}
+  .rc-llamado-nombre{font-size:clamp(30px,6.5vh,56px)}
+  .rc-modulo,.rc-esperan{font-size:1em}
+  .rc-evento{display:none}
+  .rc-btn-gigante{min-height:84px;padding-block:10px;font-size:1.2em}
+  .rc-btn-claro{min-height:60px;padding-block:6px}
+  .rc-nombres{max-height:40dvh;padding-bottom:10px}
+  .rc-btn-nombre{min-height:68px;padding-block:6px;font-size:.92em}
+  .rc-pie{padding:6px}
+}
+@media (prefers-reduced-motion:reduce){.rc *{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rc-btn:active{transform:none}}
+@media (prefers-reduced-motion:no-preference){.rc-numero-tuyo{animation:rc-pop .5s ease-out}@keyframes rc-pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}}
+
+/* Impresión: dos carnets por hoja 10 x 15 cm de la Selphy, en vertical y uno sobre otro, cada uno de 100 x 66,7 mm (Luis, 11-nov-2026). */
+@page{size:100mm 148mm;margin:0}
+@media print{
+  html,body{background:#fff;height:auto}
+  .rc>*:not(.rc-print){display:none!important}
+  .rc{background:none;min-height:0;display:block}
+  .rc-print{display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;width:100mm;height:148mm;overflow:hidden;break-inside:avoid}
+  .rc-print img{display:block;width:100mm;height:66.67mm;object-fit:contain}
+}
+.rc-fs.feria-fullscreen{width:64px;height:64px;color:var(--rc-azul);font-size:38px}
+.rc-fs.feria-fullscreen span{font-size:38px;line-height:1}
+
+/* ── Cine retro (Luis, 14-nov-2026): la misma cabina vestida de sala de cine antigua, con la paleta del afiche
+   «Matiné de Plata»: terciopelo vino, oro viejo y plata sepia. Solo cuando la feria se llama «cine». ── */
+.rc-cine{--rc-azul:#7A1E22;--rc-rojo:#B8892F;--rc-tinta:#F3E6C8;--rc-papel:#140C0C;--cine-oro:#D9B25C;--cine-vino:#5A1418;--cine-plata:#EFE3C8;
+  color:var(--cine-plata);position:relative;isolation:isolate;background:
+  radial-gradient(ellipse 70% 55% at 50% 38%,rgba(217,178,92,.16),transparent 70%),
+  repeating-linear-gradient(90deg,#3a0f12 0 34px,#4d1418 34px 60px,#3a0f12 60px 90px);
+  background-color:#140C0C}
+/* Cinta perforada arriba y abajo, en vez de las franjas azul y roja del registro. */
+.rc-cine::before,.rc-cine::after{content:"";position:absolute;left:0;right:0;height:18px;z-index:2;pointer-events:none;
+  background:radial-gradient(circle,#140C0C 0 4px,transparent 4.5px) 0 50%/26px 18px repeat-x,#0b0606}
+.rc-cine::before{top:0}
+.rc-cine::after{bottom:0}
+.rc-cine .rc-top{background:#0b0606;color:var(--cine-oro);border-bottom:3px solid var(--cine-oro);margin-top:18px;font-family:'Limelight','Baloo 2',serif;letter-spacing:.04em}
+.rc-cine .rc-insignia{background:var(--cine-oro);color:#140C0C}
+.rc-cine .rc-centro{padding-bottom:44px}
+.rc-cine h1{font-family:'Limelight','Baloo 2',serif;font-weight:400;color:var(--cine-oro);letter-spacing:.03em;text-shadow:0 3px 0 #3a1a0a,0 0 22px rgba(217,178,92,.35)}
+.rc-cine .rc-ayuda,.rc-cine .rc-evento,.rc-cine .rc-estado-subida{color:#E4D3AE}
+.rc-cine .rc-numero-enorme,.rc-cine .rc-numero-tuyo{font-family:'Limelight','Baloo 2',serif;font-weight:400;color:var(--cine-oro);text-shadow:0 4px 0 #3a1a0a}
+/* Marquesina: el título dentro de un marco de focos, como la entrada de un cine de barrio. */
+.rc-marquesina{padding:20px 28px;border-radius:22px;border:3px solid var(--cine-oro);background:
+  radial-gradient(circle,#FFE7A3 0 5px,#8a6a2a 6px,transparent 7px) 0 0/30px 30px,#2a1416;box-shadow:0 0 30px rgba(217,178,92,.25)}
+.rc-marquesina h1{background:#160b0c;padding:10px 42px 14px;border-radius:12px;border:2px solid #8a6a2a}
+@media (prefers-reduced-motion:no-preference){.rc-marquesina{animation:rc-focos 1.6s steps(2) infinite}@keyframes rc-focos{50%{background-position:15px 15px,0 0}}}
+.rc-cine .rc-btn{box-shadow:0 8px 0 rgba(0,0,0,.45)}
+.rc-cine .rc-btn-rojo{background:linear-gradient(#8E2328,#5A1418);border:3px solid var(--cine-oro);color:#FFF4D6}
+.rc-cine .rc-btn-azul{background:#221212;border:3px solid var(--cine-oro);color:var(--cine-oro)}
+.rc-cine .rc-btn-claro{background:transparent;border-color:var(--cine-oro);color:var(--cine-oro)}
+.rc-cine .rc-btn-nombre{background:#221212;border:3px solid #8a6a2a;color:var(--cine-plata)}
+.rc-cine .rc-btn-nombre .rc-icon{color:var(--cine-oro)}
+.rc-cine .rc-campo input{background:#F3E6C8;color:#2a1416;border-color:var(--cine-oro)}
+.rc-cine .rc-check{background:#221212;border-color:var(--cine-oro);color:var(--cine-plata)}
+.rc-cine .rc-revision{border-color:var(--cine-oro);filter:sepia(.35)}
+.rc-cine .rc-carnet-vista{box-shadow:0 0 0 4px var(--cine-oro),0 18px 50px rgba(0,0,0,.6)}
+.rc-cine :focus-visible{outline-color:var(--cine-oro)}
+.rc-cine .rc-fs.feria-fullscreen{color:var(--cine-oro);background:#221212;border:2px solid var(--cine-oro)}
+.rc-cine .rc-camara .feria-panel{--feria-ink:var(--cine-vino)}
+.rc-btn-pelicula{font-size:1.05em}
+/* La película a pantalla completa, con el botón de cerrar siempre a mano. */
+.rc-pelicula{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+.rc-pelicula video{width:100%;max-height:calc(100dvh - 120px);background:#000}
+.rc-pelicula-cerrar{min-height:64px}
+/* La pantalla de la cámara viene de la feria (tinta lila sobre blanco): en la sala oscura se lee en plata y oro. */
+.rc-cine .rc-camara .feria-panel{color:var(--cine-plata)}
+.rc-cine .rc-camara .feria-panel p{color:var(--cine-plata)}
+.rc-cine .rc-camara .feria-eyebrow{color:var(--cine-oro)}
+.rc-cine .rc-camara .feria-camera-frame{outline:4px solid var(--cine-oro);outline-offset:4px;border-radius:24px}
+.rc-pelicula:fullscreen{width:100vw;height:100vh}
+.rc-pelicula video{height:100%;object-fit:contain}
+/* El carnet o afiche listo cabe junto con sus botones sin deslizar (Luis, 15-nov: en la tablet acostada quedaban abajo). */
+.rc-carnet-vista{max-height:calc(100dvh - 330px);width:auto;max-width:min(100%,900px);object-fit:contain}
+@media (orientation:landscape) and (max-height:900px){.rc-carnet-vista{max-height:calc(100dvh - 380px)}.rc-estado-subida{min-height:1.1em}.rc-cine .rc-centro{padding-bottom:28px}.rc-acciones .rc-btn{min-height:72px;padding-block:8px}}
+
+/* Afiche de cine: una sola imagen a hoja completa de 10 x 15 acostada. Página con nombre: no toca la de los carnets. */
+@page afiche{size:148mm 100mm;margin:0}
+@media print{
+  .rc-print.rc-print-uno{page:afiche;width:148mm;height:100mm;justify-content:center}
+  .rc-print.rc-print-uno img{width:148mm;height:100mm}
+}

@@ -185,6 +185,10 @@ if ($party !== null && $partyId === null) {
 
 $album = null;
 $limits = cb_album_limits();
+if (!$errors && $partyId !== null && cb_album_fiesta_con_registro($partyId)) {
+    // Registro Civil del Jardín: fotos de menores con nombre; esta fiesta no tiene Álbum (falla cerrado).
+    $errors[] = 'Esta fiesta es un Registro Civil del Jardín: sus fotos no se pasan a un Álbum.';
+}
 if (!$errors && $partyId !== null) {
     try {
         $album = cb_album_ensure($partyId);

@@ -763,6 +763,7 @@ function cb_sanitize_theme_game($rawGame, string $base = '', string $diskDir = '
             'backyard-fiesta',
             'rooftop-city',
             'comic-city',
+            'navidad-nieve',
         ];
         $game['stage'] = in_array($stage, $allowedStages, true) ? $stage : 'neon-arena';
     }

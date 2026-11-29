@@ -4561,18 +4561,19 @@ Confeti, 29-nov). Si se sube el `lib.ferias.php` de esta rama tal cual, se borra
 `cb_registro_directo` y lo demás, y las ferias 3 y 4 se rompen.
 
 **Qué cambia:** fiestas y eventos pueden usar Navidad (seis personajes, bienvenida, saludos y despedida con la voz de
-Matilda v3, rompecabezas, ruleta, Asómate con el grupo pisando el piso de su escena y marco grande de 711 px). En el
+Matilda v3, rompecabezas, ruleta, Asómate con el grupo pisando el piso de su escena, marco grande de 711 px, El Show
+3D con escenario propio «El Show de Navidad» en el plan Full y foto grupal con marco dibujado por código). En el
 modo evento, el selector y el kiosco muestran el fondo de la temática (antes, el de Fiestas Patrias en todas) y los
 banderines de la franja toman sus colores. Sin migración.
 
 | Orden | Clase | Local | PROD (dentro de `public_html/`) |
 |---|---|---|---|
-| 1 | OBLIGATORIO | `CumpleBooth/public/themes/navidad/**` (38 archivos, 29 MB) | `app/themes/navidad/` (carpeta nueva) |
+| 1 | OBLIGATORIO | `CumpleBooth/public/themes/navidad/**` (39 archivos, 29 MB, con `fondo-grupal.jpg`) | `app/themes/navidad/` (carpeta nueva) |
 | 2 | OPCIONAL (recomendado) | `CumpleBooth/public/themes/<tema>/fondo-evento.jpg` de 17 temáticas: adulto-coqueteria-pop, adulto-estudio-bn, adulto-glam-dorado, adulto-noche-brujas, baby-nube, baby-osito, baby-rosas, baby-safari, carreras, casa-munecas, familia-canina, fiestas-patrias, heroes, hielo, kpop, spidey, tropical | `app/themes/<tema>/fondo-evento.jpg` (nuevos; sin ellos esa temática usa el fondo genérico) |
 | 3 | OBLIGATORIO | `CumpleBooth/public/data/themes.json` | `app/data/themes.json` (reemplaza; va después del 1, porque apunta a esos archivos) |
-| 4 | OBLIGATORIO | `CumpleBooth/public/lib.php` | `app/lib.php` (reemplaza; antes cotejar por sha256 que el de PROD sea el de `main`) |
+| 4 | OBLIGATORIO | `CumpleBooth/public/lib.php` (suelo de Asómate y escenario `navidad-nieve` de El Show) | `app/lib.php` (reemplaza; antes cotejar por sha256 que el de PROD sea el de `main`) |
 | 5 | OBLIGATORIO, **BLOQUEADO** | `CumpleBooth/public/lib.ferias.php` **mezclado** con el del PR de Confeti | `app/lib.ferias.php` (reemplaza; nunca el de esta rama solo) |
-| 6 | OBLIGATORIO | `CumpleBooth/dist/assets/main-C9n65iWB.js`, `feria-CQHvlagH.js`, `feria-_dTCl0xI.js`, `feria-CBK728aA.css` | `app/assets/` (nuevos) |
+| 6 | OBLIGATORIO | `CumpleBooth/dist/assets/main-B_IxinB2.js`, `feria-CQHvlagH.js`, `feria-_dTCl0xI.js`, `feria-CBK728aA.css` | `app/assets/` (nuevos) |
 | 7 | OBLIGATORIO, al final | `CumpleBooth/dist/index.html` y `CumpleBooth/dist/feria.html` | `app/index.html` y `app/feria.html` (reemplazan) |
 
 Los nombres de la fila 6 son los del build del 29-nov. **Después de mezclar con el PR de Confeti hay que volver a

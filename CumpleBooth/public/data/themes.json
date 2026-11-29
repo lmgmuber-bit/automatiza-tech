@@ -3194,6 +3194,23 @@
         "w": 0.7932,
         "h": 0.4894
       },
+      "fullGame": {
+        "kind": "concierto3d",
+        "stage": "navidad-nieve",
+        "label": "¡El Show de Navidad 3D!",
+        "seconds": 24,
+        "image": "fondo-banner.jpg"
+      },
+      "grupal": {
+        "fondo": "fondo-grupal.jpg",
+        "frameBox": {
+          "x": 0.1565,
+          "y": 0.2901,
+          "w": 0.687,
+          "h": 0.2417
+        },
+        "titulo": "La foto de todos"
+      },
       "marcoGrande": true,
       "fondoEscena": "fondo-escena.jpg",
       "musicaHint": "Pendiente: dos pistas instrumentales (Luis, Gemini)",

@@ -39,6 +39,8 @@ scope:
     - "CumpleBooth/public/lib.ferias.php"
     - "CumpleBooth/src/App.jsx"
     - "CumpleBooth/src/feria/**"
+    - "CumpleBooth/src/StageConcert3D.jsx"
+    - "CumpleBooth/src/themeFlow.js"
     - "CumpleBooth/design/generadores/**"
     - "CumpleBooth/tests/**"
     - "CumpleBooth/docs/**"
@@ -57,6 +59,9 @@ scope:
     (pedido de Confeti, para no cerrarle puertas al orden eventos/cumpleaños). Le falta, frente a las temáticas más
     nuevas, la foto grupal (grupal, necesita fondo-grupal.jpg) y El Show 3D (fullGame); se le proponen a Luis aparte.
     La música (musica-fondo.mp3) falta: sin ella el kiosco queda en silencio (lib.php publica musica vacía).
+    El 29-nov Luis pidió sumar El Show 3D y la foto grupal: El Show va con escenario propio «navidad-nieve» (paleta en
+    StageConcert3D.jsx y en las listas de themeFlow.js y lib.php, con prueba de sincronía) y la foto grupal con marco
+    dibujado por código sobre fondo-escena.jpg (design/generadores/arte/marco-grupal-escena.py). Cero créditos.
 
 routing:
   complexity: C2
@@ -149,8 +154,8 @@ acceptance:
     - "Cómo suenan las voces de Matilda v3 en la tablet (se midió nivel y transcripción, no el acento)."
 
 decisions_for_luis:
-  - "Música: generarla en Gemini con docs/MUSICA-TEMATICAS-INFANTILES-PROMPTS.md o usar una pista CC0 de Freesound (con URL, autor y licencia en el repo)."
-  - "Si se suman a Navidad la foto grupal y El Show 3D (fondo-grupal.jpg costaría una generación; El Show podría reusar un escenario existente)."
+  - "Música: Luis eligió bajar dos CC0 de Freesound y probarlas (29-nov). Se le mandaron las dos versiones en loop; falta que elija una."
+  - "Resuelto (29-nov): El Show 3D y foto grupal, los dos sin créditos (se le mandaron capturas)."
   - "Go para mergear y desplegar, después de mezclar con el PR del Registro Civil de Confeti."
 
 progress:
@@ -160,3 +165,6 @@ progress:
   - "2026-11-29: Confeti (sesión principal) avisó que lib.ferias.php de PROD lleva el Registro Civil y el Cine Retro, que no están en main: este PR queda sin merge ni deploy de ese archivo hasta mezclar con el PR de Confeti."
   - "2026-11-29: revisión B de Codex por cargos sobre 107df3e: APTO CON AJUSTES (CX-1 y CX-2 BAJA, CX-3 MEDIA, sin defectos de implementación ni vulnerabilidades). Los tres se corrigieron en el commit siguiente; verificación del ciclo 2 pendiente."
   - "2026-11-29: Luis (AskUserQuestion): música = bajar las dos pistas CC0 de Freesound y probarlas; extras = sumar El Show 3D (reusando un escenario, sin créditos) y la foto grupal (cotizar el fondo antes de gastar)."
+  - "2026-11-29: CX-1, CX-2 y CX-3 resueltos en bd203b5 (feria-marcos mide el encaje: 8 temáticas a ≤ 3 px; rojo con la foto corrida 30 px)."
+  - "2026-11-29: El Show de Navidad (escenario navidad-nieve) y foto grupal (marco por código, frameBox {0.1565, 0.2901, 0.687, 0.2417}). Verificados en local con Chrome sin reduced motion y cámara falsa: show en juego y foto grupal compuesta, sin errores de página. Frontend 387: 383 pasan, 3 omitidas, 1 falla de main; 52 suites backend en verde; prueba de sincronía de escenarios en rojo si lib.php se queda atrás."
+  - "2026-11-29: música. Bajadas con el OK de Luis: Festive Loop 130bpm (SpatelyK4, freesound 490791) y Christmas tree music box (shaunlolz, freesound 328652), CC0 1.0 verificada en su página. Loops sin costura (recorte de extremos, cruce de 2 s, loudnorm -16 LUFS) enviados a Luis para elegir."

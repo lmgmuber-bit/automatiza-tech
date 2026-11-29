@@ -1,0 +1,117 @@
+ticket_id: AT-CUMPLECLICK-028
+title: "Navidad del Viejito Pascuero a main en un PR propio (sin Noche de Brujas ni Revista CLICK), con fondo propio por temática en eventos"
+origin: direct_luis
+portfolio: "AT"
+priority: P1
+status: IN_PROGRESS
+
+governance:
+  professional_standard: "Docs/ENGINEERING_STANDARDS/PROFESSIONAL_ENGINEERING_STANDARD.md"
+  quality_gate: C2
+
+objective: >
+  Dejar lista para PROD la temática «Navidad del Viejito Pascuero» (slug navidad), producida el 29 y 30-sep en
+  claude/tematicas-brujitas-navidad (ticket AT-CUMPLECLICK-025), para venderla en diciembre de 2026 en eventos de
+  colegios y jardines y en fiestas. Sale sola desde main: Noche de Brujas y Revista CLICK siguen en el PR #69 y el modo
+  adulto de claude/cumpleclick-sdd queda fuera. Pedido de Luis por Remote Control el 29-nov-2026, vía Claqueta.
+owner: claude
+reviewer: luis
+active_orchestrator: claude
+
+ownership:
+  current_owner: claude
+  previous_owners: []
+  takeover_allowed: false
+  takeover_count: 0
+  takeover_reason: null
+  urgency: high
+  resolution_status: pending
+  reassignment_authorized_by: null
+  handoff_ref: "Brief de Claqueta (29-nov) a la sesión «Confeti · temática Navidad»; AT-CUMPLECLICK-025; CumpleBooth/docs/PLAN-COLEGIOS-Y-JARDINES-2026-09-29.md"
+  handoff_quality: COMPLETE
+
+scope:
+  allowed_files:
+    - "CumpleBooth/public/themes/navidad/**"
+    - "CumpleBooth/public/themes/*/fondo-evento.jpg"
+    - "CumpleBooth/public/data/themes.json"
+    - "CumpleBooth/public/lib.php"
+    - "CumpleBooth/public/lib.ferias.php"
+    - "CumpleBooth/src/App.jsx"
+    - "CumpleBooth/src/feria/**"
+    - "CumpleBooth/design/generadores/**"
+    - "CumpleBooth/tests/**"
+    - "CumpleBooth/docs/**"
+    - "Docs/ORCHESTRATION/AT-CUMPLECLICK-028.yaml"
+  forbidden_files:
+    - "CumpleBooth/public/admin/ferias.php (lo está cambiando Confeti con el Registro Civil del Jardín)"
+    - "CumpleBooth/public/themes/brujitas/** (va en el PR #69)"
+    - "Cualquier renombre de «Ferias» a «Eventos» (lo toma Confeti con Luis, PR aparte)"
+  locked_files: []
+  branch: "claude/tematica-navidad"
+  base_commit: "b861f5d"
+  depends_on:
+    - "PR de Confeti con el Registro Civil del Jardín y el Cine Retro (EN PROD desde el 9 y el 13-nov, NO en main): toca lib.ferias.php. Este PR no se mergea ni se sube lib.ferias.php hasta mezclar con ese."
+  notes: >
+    themes.json: Navidad entra con los mismos campos que la rama del 30-sep; no se inventa un campo «solo evento»
+    (pedido de Confeti, para no cerrarle puertas al orden eventos/cumpleaños). Le falta, frente a las temáticas más
+    nuevas, la foto grupal (grupal, necesita fondo-grupal.jpg) y El Show 3D (fullGame); se le proponen a Luis aparte.
+    La música (musica-fondo.mp3) falta: sin ella el kiosco queda en silencio (lib.php publica musica vacía).
+
+routing:
+  complexity: C2
+  risk: medium
+  uncertainty: low
+  reversibility: easy
+  selected_profile: orchestrator
+  selected_model: "claude-opus-5-5"
+  rationale: "Integración en varios módulos (themes.json con conflicto, PHP, React, pruebas) sobre un main que va 896 commits adelante; el despliegue es C3 y va con gate de Luis."
+  independent_review: true
+  human_gate: true
+  runtime_record: "Ruta: C2 · riesgo medio · incert. baja · reversible → Confeti (claude-opus-5-5, orquestador) integra y verifica; deploy C3 con gate de Luis y revisión B por cargos de Codex."
+
+roles:
+  # Método del piloto CumpleClick (at-agent-company). Se registra quién hizo de verdad cada parte.
+  lienzo:
+    parte: "Temática en el kiosco: themes.json, Asómate (suelo en App.jsx), fondo y banderines del modo evento (src/feria/*)."
+    hecho_por: "Orquestador Claude (Confeti · temática Navidad) como integrador; el material es de AT-CUMPLECLICK-025 (Claude, 29-30 sep). Cargo nativo at-lienzo-claude NO convocado: NOT_RUN como cargo."
+  forja:
+    parte: "lib.php (asomate.suelo con rango 0,6 a 0,95) y lib.ferias.php (fondo del evento y de cada mundo)."
+    hecho_por: "Orquestador Claude como integrador. Cargo nativo at-forja-claude NOT_RUN."
+  centinela:
+    parte: "Pruebas unitarias, backend y de navegador; pruebas nuevas verificadas en rojo."
+    hecho_por: "Orquestador Claude. Cargo nativo at-centinela-claude NOT_RUN."
+  vigia:
+    parte: "Lo nuevo que se expone: la ruta del fondo que llega del servidor termina dentro de un url() de CSS; fondo.js solo acepta themes/<slug>/fondo-evento.jpg. Sin datos personales nuevos."
+    hecho_por: "Revisión del orquestador. Cargo nativo NOT_RUN; queda para la revisión B."
+  contralor:
+    parte: "Gates: sin merge ni deploy sin el OK de Luis; choque con lib.ferias.php de PROD documentado; lista FTP con orden."
+    hecho_por: "Orquestador Claude. Cargo nativo NOT_RUN."
+  balance:
+    parte: "No aplica mientras la música sea CC0 o la genere Luis. Si se paga una generación, se avisa a Balance."
+  revision_b:
+    estado: "PEER_REVIEW_PENDING"
+    pedida_a: "Homólogos de Codex por cargo (Lienzo, Forja, Centinela, Vigía, Contralor) sobre el commit del PR."
+
+acceptance:
+  criteria:
+    - "Navidad en themes.json sin tocar las demás temáticas (diff solo de inserción)."
+    - "Asómate de Navidad: seis cuerpos, hueco transparente por dentro y sobre la figura por fuera, grupo de tres de 560 px o más, suelo 0,865 (asomate-infantiles.test.mjs)."
+    - "Toda temática con marcoGrande deja la foto en 650 px o más sobre 1080 (Navidad: 711 px). Verificada en rojo con w=0,6."
+    - "El evento y cada mundo publican su fondo; el kiosco de Navidad recibe el suyo; un suelo fuera de rango no se publica (ferias-http.php)."
+    - "Foto real de Navidad dentro del marco pintado por el recorrido del kiosco de evento (feria-marcos.test.mjs)."
+    - "Build de Vite sin errores; los chunks que no cambian son iguales a PROD."
+  pending_physical:
+    - "Tablet física con un niño: Asómate con cámara real, marco grande, selector que baja solo."
+    - "Cómo suenan las voces de Matilda v3 en la tablet (se midió nivel y transcripción, no el acento)."
+
+decisions_for_luis:
+  - "Música: generarla en Gemini con docs/MUSICA-TEMATICAS-INFANTILES-PROMPTS.md o usar una pista CC0 de Freesound (con URL, autor y licencia en el repo)."
+  - "Si se suman a Navidad la foto grupal y El Show 3D (fondo-grupal.jpg costaría una generación; El Show podría reusar un escenario existente)."
+  - "Go para mergear y desplegar, después de mezclar con el PR del Registro Civil de Confeti."
+
+progress:
+  - "2026-11-29: rama claude/tematica-navidad desde main b861f5d. Commits b0a8752 (fondo propio por temática en eventos: fondo.js, lib.ferias.php, banderines, 17 fondo-evento.jpg, 3 de ellos derivados sin créditos) y 4b4c2b5 (Navidad: themes.json, assets, suelo de Asómate, pruebas, docs)."
+  - "2026-11-29: pruebas. Frontend 382: 377 pasan, 3 saltadas (las de navegador sin backend) y 1 falla preexistente de main (casa-munecas sin musica-fondo.mp3, ignorada a propósito en .gitignore:182). Backend ferias-http 136 OK. Navegador con backend local (feria-marcos, feria-integracion, feria-browser, fiestas-patrias): 9/9."
+  - "2026-11-29: revisión visual en local (servidor de prueba en el scratchpad): bienvenida, ruleta, rompecabezas y Asómate de una fiesta; portada y elección de mundo de un evento con fondo navideño; foto real con marco grande y banderines rojo, verde y amarillo. Capturas en Documents/AT-Informes/CumpleClick/2026-11-29-tematica-navidad-evidencias/ (fuera del repo)."
+  - "2026-11-29: Confeti (sesión principal) avisó que lib.ferias.php de PROD lleva el Registro Civil y el Cine Retro, que no están en main: este PR queda sin merge ni deploy de ese archivo hasta mezclar con el PR de Confeti."

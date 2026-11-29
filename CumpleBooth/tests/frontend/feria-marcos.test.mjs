@@ -6,8 +6,10 @@ import { resolve, join, extname, sep } from 'node:path'
 import { spawn, execFileSync } from 'node:child_process'
 import http from 'node:http'
 import puppeteer from 'puppeteer-core'
+import { getSquarePhotoGeometry } from '../../src/frameGeometry.js'
 
 const root = resolve(import.meta.dirname, '../..')
+const TEMAS = JSON.parse(readFileSync(join(root, 'public/data/themes.json'), 'utf8')).themes
 const backend = process.env.CC_FERIA_BACKEND_ROOT
 const php = process.env.PHP_PATH || 'C:/wamp64/bin/php/php8.3.28/php.exe'
 const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
@@ -146,6 +148,35 @@ test('marcos: la foto de cada temática infantil cae dentro del marco pintado', 
     await button('Tomar mi foto');await page.waitForSelector('.feria-result')
     const src=await page.$eval('.feria-result',(i)=>i.src)
     if (artifacts) { mkdirSync(artifacts,{recursive:true}); writeFileSync(join(artifacts,'marco-'+tema+'.jpg'),Buffer.from(src.split(',')[1],'base64')) }
+    // Encaje medido (revisión B de Codex, CX-3, 29-11): antes la prueba solo guardaba la imagen. Con la cámara falsa de
+    // Chrome (fondo verde) la foto es el único bloque verde grande; sus bordes tienen que caer donde el frameBox de la
+    // temática pone la foto (inset de frameGeometry.js), con la escena achicada y centrada como la deja la franja de
+    // recuerdo (media.js: alto * 0,87). Con un retrato propio (CC_FERIA_PORTRAIT) no hay verde que medir y se omite.
+    if (!portrait) {
+      const [W,H]=await page.$eval('.feria-result',(i)=>[i.naturalWidth,i.naturalHeight])
+      const g=getSquarePhotoGeometry(TEMAS[tema].frameBox,W,H), alto=H-Math.round(H*0.13), esc=alto/H, ox=(W-W*esc)/2
+      const esperado={left:ox+g.photoLeft*esc,top:g.photoTop*esc,right:ox+(g.photoLeft+g.photoSide)*esc,bottom:(g.photoTop+g.photoSide)*esc}
+      const medido=await page.evaluate(async(src,e)=>{
+        const img=new Image();img.src=src;await img.decode()
+        const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight
+        const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const d=ctx.getImageData(0,0,c.width,c.height).data
+        const verde=(x,y)=>{const i=(y*c.width+x)*4,r=d[i],g=d[i+1],b=d[i+2];return g>90&&r<100&&b<100&&g>r*1.6&&g>b*1.6}
+        const x0=Math.max(0,Math.floor(e.left-60)),x1=Math.min(c.width,Math.ceil(e.right+60)),y0=Math.max(0,Math.floor(e.top-60)),y1=Math.min(c.height,Math.ceil(e.bottom+60))
+        const minimo=(e.right-e.left)*0.5, corrida=(n,f)=>{let mejor=0,act=0;for(let k=0;k<n;k++){if(f(k)){act++;if(act>mejor)mejor=act}else act=0}return mejor}
+        const filas=[],cols=[]
+        for(let y=y0;y<y1;y++) if(corrida(x1-x0,(k)=>verde(x0+k,y))>minimo) filas.push(y)
+        for(let x=x0;x<x1;x++) if(corrida(y1-y0,(k)=>verde(x,y0+k))>minimo) cols.push(x)
+        // El bloque continuo más largo, no la primera fila verde: en Navidad la cinta del marco tiene un borde verde
+        // de una fila justo encima de la foto, y con la primera fila el borde de arriba salía 19 px corrido.
+        const bloque=(v)=>{let mejor=null,ini=0;for(let k=1;k<=v.length;k++){if(k===v.length||v[k]!==v[k-1]+1){if(!mejor||k-ini>mejor[1]-mejor[0]+1)mejor=[v[ini],v[k-1]];ini=k}}return mejor}
+        const f=bloque(filas),co=bloque(cols)
+        return f&&co?{left:co[0],right:co[1]+1,top:f[0],bottom:f[1]+1}:null
+      },src,esperado)
+      assert.ok(medido,`${tema}: no se encontró la foto (bloque verde de la cámara falsa) cerca de donde la pone el frameBox`)
+      for (const lado of ['left','top','right','bottom']) assert.ok(Math.abs(medido[lado]-esperado[lado])<=12,`${tema}: el borde ${lado} de la foto está en ${Math.round(medido[lado])} px y el frameBox lo pone en ${Math.round(esperado[lado])} px`)
+      evidence.cases.push({ tema, encaje: { medido, esperado: Object.fromEntries(Object.entries(esperado).map(([k,v])=>[k,Math.round(v)])) } })
+      t.diagnostic(`encaje ${tema}: medido ${JSON.stringify(medido)} esperado ${JSON.stringify(evidence.cases.at(-1).encaje.esperado)}`)
+    }
   }
   assert.deepEqual(pageErrors,[])
 })

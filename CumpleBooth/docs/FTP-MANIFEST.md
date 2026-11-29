@@ -4597,11 +4597,13 @@ existente (`api.php?p=<slug>`) igual que antes; una feria de prueba con Navidad 
 `images.fondoEvento`; las ferias 3 y 4 (Registro Civil y Cine Retro) siguen funcionando. El despliegue va por SSH con
 llave (alias `at`, `C:/Users/luis_/respaldos/deploy-scripts/_comun/prod_ssh.py`), sin mostrar usuario ni host.
 
-**Pruebas en local (29-nov):** frontend 382: 377 pasan, 3 omitidas (las de navegador sin backend) y 1 falla que ya
+**Pruebas en local (29-nov):** frontend 382: 378 pasan, 3 omitidas (las de navegador sin backend) y 1 falla que ya
 viene de `main` (`casa-munecas` sin `musica-fondo.mp3`, ignorado a propósito en `.gitignore`). `ferias-http.php`:
 136 comprobaciones OK. Con backend local (`CC_FERIA_BACKEND_ROOT`): `feria-marcos` (ahora con foto de Navidad),
 `feria-integracion`, `feria-browser` y `fiestas-patrias`, 9/9. Pruebas nuevas en rojo antes de dejarlas: marco grande
-(con `w` 0,6 falla) y el rango del suelo de Asómate.
+(con `w` 0,6 falla), el rango del suelo de Asómate y el encaje medido de la foto en `feria-marcos` (las 8 temáticas
+infantiles a 3 px o menos de su `frameBox`; en rojo con la foto corrida 30 px). Revisión B de Codex: APTO CON AJUSTES,
+resueltos (`Documents/Codex/Shared-Tools/Revision-B-Codex-AT-CUMPLECLICK-028.md`).
 
 ### No probado
 

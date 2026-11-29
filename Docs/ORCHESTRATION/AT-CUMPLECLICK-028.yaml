@@ -90,8 +90,51 @@ roles:
   balance:
     parte: "No aplica mientras la música sea CC0 o la genere Luis. Si se paga una generación, se avisa a Balance."
   revision_b:
-    estado: "PEER_REVIEW_PENDING"
-    pedida_a: "Homólogos de Codex por cargo (Lienzo, Forja, Centinela, Vigía, Contralor) sobre el commit del PR."
+    estado: "APTO CON AJUSTES (ciclo 1, sobre 107df3e); ajustes resueltos en el commit siguiente, verificación del ciclo 2 pendiente"
+    hecha_por: "Codex por codex exec (codex-cli 0.167.0-alpha.3.2), cinco cargos nativos gpt-6.1-sol: Lienzo, Forja y Centinela medium, Vigía xhigh, Contralor high. Plataforma cruzada (cuenta como revisión B)."
+    encargo: "C:/Users/luis_/Documents/Codex/Shared-Tools/Revision-Codex-AT-CUMPLECLICK-028.md"
+    informe: "C:/Users/luis_/Documents/Codex/Shared-Tools/Revision-B-Codex-AT-CUMPLECLICK-028.md (sin cambios; sha256 en la constancia)"
+    hallazgos:
+      - "CX-1 BAJA: recuento 382 mal sumado (377+3+1). Corregido: la suite final da 382 = 378 pasan + 3 omitidas + 1 falla de main."
+      - "CX-2 BAJA: faltaba el checklist A formal. Agregado abajo (checklist_a)."
+      - "CX-3 MEDIA: feria-marcos solo guardaba la foto y no medía el encaje. Corregido: mide el bloque verde de la cámara falsa y exige que sus cuatro bordes caigan a 12 px o menos de donde el frameBox pone la foto. Las 8 temáticas infantiles quedan a 3 px o menos; en rojo con la foto corrida 30 px."
+    sin_vulnerabilidades: "Vigía-Codex: 78 aserciones negativas sobre rutaFondo (URL externas, data:, javascript:, traversal, cierres CSS): todas rechazadas."
+
+checklist_a:
+  # Controles del autor e integrador real (orquestador Claude, «Confeti · temática Navidad»). Estado sobre el HEAD del PR.
+  - control: "themes.json: Navidad insertada sin tocar otras temáticas"
+    estado: PASS
+    evidencia: "git diff: 276 inserciones, 0 eliminaciones (confirmado también por Lienzo-Codex)."
+  - control: "Asómate de Navidad (cuerpos, huecos, grupo, suelo)"
+    estado: PASS
+    evidencia: "tests/frontend/asomate-infantiles.test.mjs: 5/5."
+  - control: "Marco grande ≥ 650 px"
+    estado: PASS
+    evidencia: "Navidad 711 px; prueba en rojo con frameBox.w 0,6 (538 px)."
+  - control: "Fondo por temática y rango del suelo en el servidor"
+    estado: PASS
+    evidencia: "tests/backend/ferias-http.php: 136 comprobaciones OK."
+  - control: "Encaje real de la foto en el marco, por recorrido de kiosco de evento"
+    estado: PASS
+    evidencia: "feria-marcos.test.mjs: Navidad medido {236,240,850,855} contra esperado {233,238,852,857}; 8 temáticas a ≤ 3 px."
+  - control: "Suite frontend completa"
+    estado: PASS_CON_FALLA_PREEXISTENTE
+    evidencia: "382 pruebas: 378 pasan, 3 omitidas (navegador sin backend), 1 falla de main (casa-munecas sin musica-fondo.mp3, .gitignore)."
+  - control: "Suites de navegador con backend local"
+    estado: PASS
+    evidencia: "feria-marcos, feria-integracion, feria-browser, fiestas-patrias: 9/9 (feria-marcos se volvió a correr tras CX-3)."
+  - control: "Build y paridad con PROD"
+    estado: PASS
+    evidencia: "npm run build sin errores; un build de main da el mismo index.html que PROD; solo cambian 4 assets."
+  - control: "Revisión visual"
+    estado: PASS
+    evidencia: "7 capturas en Documents/AT-Informes/CumpleClick/2026-11-29-tematica-navidad-evidencias/ (INDICE.md)."
+  - control: "Barrido de secretos y patrones de riesgo del CI"
+    estado: PASS
+    evidencia: "0 coincidencias; las cadenas largas son rutas. GitHub Actions no corrió por el bloqueo de facturación."
+  - control: "Tablet física, acento de las voces, música"
+    estado: NOT_RUN
+    evidencia: "Pendientes declarados."
 
 acceptance:
   criteria:
@@ -112,6 +155,8 @@ decisions_for_luis:
 
 progress:
   - "2026-11-29: rama claude/tematica-navidad desde main b861f5d. Commits b0a8752 (fondo propio por temática en eventos: fondo.js, lib.ferias.php, banderines, 17 fondo-evento.jpg, 3 de ellos derivados sin créditos) y 4b4c2b5 (Navidad: themes.json, assets, suelo de Asómate, pruebas, docs)."
-  - "2026-11-29: pruebas. Frontend 382: 377 pasan, 3 saltadas (las de navegador sin backend) y 1 falla preexistente de main (casa-munecas sin musica-fondo.mp3, ignorada a propósito en .gitignore:182). Backend ferias-http 136 OK. Navegador con backend local (feria-marcos, feria-integracion, feria-browser, fiestas-patrias): 9/9."
+  - "2026-11-29: pruebas. Frontend 382: 378 pasan, 3 saltadas (las de navegador sin backend) y 1 falla preexistente de main (casa-munecas sin musica-fondo.mp3, ignorada a propósito en .gitignore:182). Backend ferias-http 136 OK. Navegador con backend local (feria-marcos, feria-integracion, feria-browser, fiestas-patrias): 9/9."
   - "2026-11-29: revisión visual en local (servidor de prueba en el scratchpad): bienvenida, ruleta, rompecabezas y Asómate de una fiesta; portada y elección de mundo de un evento con fondo navideño; foto real con marco grande y banderines rojo, verde y amarillo. Capturas en Documents/AT-Informes/CumpleClick/2026-11-29-tematica-navidad-evidencias/ (fuera del repo)."
   - "2026-11-29: Confeti (sesión principal) avisó que lib.ferias.php de PROD lleva el Registro Civil y el Cine Retro, que no están en main: este PR queda sin merge ni deploy de ese archivo hasta mezclar con el PR de Confeti."
+  - "2026-11-29: revisión B de Codex por cargos sobre 107df3e: APTO CON AJUSTES (CX-1 y CX-2 BAJA, CX-3 MEDIA, sin defectos de implementación ni vulnerabilidades). Los tres se corrigieron en el commit siguiente; verificación del ciclo 2 pendiente."
+  - "2026-11-29: Luis (AskUserQuestion): música = bajar las dos pistas CC0 de Freesound y probarlas; extras = sumar El Show 3D (reusando un escenario, sin créditos) y la foto grupal (cotizar el fondo antes de gastar)."

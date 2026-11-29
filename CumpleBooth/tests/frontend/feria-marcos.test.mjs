@@ -69,7 +69,7 @@ test('marcos: la foto de cada temática infantil cae dentro del marco pintado', 
     CC_INVITATION_DIR: join(temp, 'invitations'), CUMPLECLICK_CONFIG_FILE: join(temp, 'no-config.php'),
     CC_AJUSTES_PATH: join(temp, 'ajustes.json'), CC_SMTP_HOST: '', CC_TEST_BACKEND: backend }
   const setup = join(temp, 'fixture.php')
-  writeFileSync(setup, "<?php\n$r=getenv('CC_TEST_BACKEND');\nrequire $r.'/public/lib.php';\nrequire $r.'/public/lib.ferias.php';\nrequire $r.'/tests/backend/_migraciones.php';\ncb_test_migrar_todo(cb_pdo());\n$hoy=(new DateTimeImmutable('now',new DateTimeZone('America/Santiago')))->format('Y-m-d');\ncb_save_parties(['parties'=>['normal-prueba'=>['nombre'=>'Celebración de prueba','tema'=>'hielo','fecha'=>$hoy,'activa'=>true,'invitados'=>[['name'=>'Ana','g'=>'f']],'creada'=>gmdate('Y-m-d H:i:s')]]]);\n[$datos,$errores]=cb_feria_validar(['nombre'=>'Prueba técnica de feria','organizador'=>'Equipo de prueba','organizador_ig'=>'prueba_local','lugar'=>'Entorno local','fecha'=>$hoy,'hora_inicio'=>'10:00','mesa'=>'1','mundos_infantil'=>['hielo','spidey','kpop','familia-canina','tropical','carreras','heroes','fiestas-patrias'],'mundos_adulto'=>['hielo','adulto-estudio-bn','adulto-glam-dorado','adulto-noche-brujas','fiestas-patrias'],'max_fotos'=>50,'activa'=>'1']);\nif($errores)throw new RuntimeException(implode(' ',$errores));\n$feria=cb_feria_guardar($datos,null,'test');\necho json_encode(['slug'=>$feria['slug']]);\n")
+  writeFileSync(setup, "<?php\n$r=getenv('CC_TEST_BACKEND');\nrequire $r.'/public/lib.php';\nrequire $r.'/public/lib.ferias.php';\nrequire $r.'/tests/backend/_migraciones.php';\ncb_test_migrar_todo(cb_pdo());\n$hoy=(new DateTimeImmutable('now',new DateTimeZone('America/Santiago')))->format('Y-m-d');\ncb_save_parties(['parties'=>['normal-prueba'=>['nombre'=>'Celebración de prueba','tema'=>'hielo','fecha'=>$hoy,'activa'=>true,'invitados'=>[['name'=>'Ana','g'=>'f']],'creada'=>gmdate('Y-m-d H:i:s')]]]);\n[$datos,$errores]=cb_feria_validar(['nombre'=>'Prueba técnica de feria','organizador'=>'Equipo de prueba','organizador_ig'=>'prueba_local','lugar'=>'Entorno local','fecha'=>$hoy,'hora_inicio'=>'10:00','mesa'=>'1','mundos_infantil'=>['hielo','spidey','kpop','familia-canina','tropical','carreras','heroes','fiestas-patrias','navidad'],'mundos_adulto'=>['hielo','adulto-estudio-bn','adulto-glam-dorado','adulto-noche-brujas','fiestas-patrias'],'max_fotos'=>50,'activa'=>'1']);\nif($errores)throw new RuntimeException(implode(' ',$errores));\n$feria=cb_feria_guardar($datos,null,'test');\necho json_encode(['slug'=>$feria['slug']]);\n")
   const fixture = JSON.parse(execFileSync(php, [setup], { env, encoding: 'utf8' }))
   backendProcess = spawn(php, ['-S', '127.0.0.1:' + backendPort, '-t', join(backend, 'public')], { env, windowsHide: true, stdio: ['ignore','ignore','ignore'] })
   for (let i=0;i<50;i++) { try { const res=await fetch(origin+'/feria-api.php?f='+fixture.slug); if(res.status!==502)break } catch {} await new Promise((done)=>setTimeout(done,100)) }
@@ -128,20 +128,20 @@ test('marcos: la foto de cada temática infantil cae dentro del marco pintado', 
   const pasarIntro=async()=>{await page.waitForFunction(()=>document.querySelector('main')?.dataset.step!=='name');if(await page.$('[data-step=welcome]')){await page.waitForSelector('[data-feria-welcome]');await page.click('[data-feria-welcome]')}}
   // Una foto por temática infantil, por el recorrido real de la cabina: la guardamos para mirarla y medimos
   // que el cuadro de la foto quede dentro de la abertura del marco pintado en fondo-sala.jpg.
-  for (const tema of ['hielo','spidey','kpop','familia-canina','tropical','carreras','heroes']) {
+  for (const tema of ['hielo','spidey','kpop','familia-canina','tropical','carreras','heroes','navidad']) {
     await page.goto(origin+'/?'+new URLSearchParams({p:fixture.slug,tema,modo:'infantil'}),{waitUntil:'networkidle0'})
     await page.click('input[type=checkbox]');await button('Saltar');await pasarIntro()
     await page.waitForFunction(()=>['menu','roulette','camera'].includes(document.querySelector('main')?.dataset.step))
     if (await page.$('[data-step=menu]')) await button('Foto con tu personaje')
     await page.waitForSelector('[data-step=roulette]');await button('¡Me gusta!');await button('Continuar')
     await page.waitForFunction(()=>['juego','camera'].includes(document.querySelector('main')?.dataset.step))
-    if (await page.$('[data-step=juego]')) {
-      // Con «reducir movimiento» (headless en Windows lo reporta) el juego de ritmo no corre y ofrece
-      // directo «Ir a mi foto», sin «Saltar»: se acepta cualquiera de los dos.
-      const salida = await page.waitForFunction(() => [...document.querySelectorAll('button')].find((b) => !b.disabled && (b.textContent.includes('Saltar') || b.textContent.includes('Ir a mi foto'))))
-      await salida.asElement().click()
-      await page.waitForFunction(()=>document.querySelector('main')?.dataset.step==='camera'||[...document.querySelectorAll('button')].some((b)=>b.textContent.includes('Ir a mi foto')))
-      if (await page.$('[data-step=juego]')) await button('Ir a mi foto')
+    // 29-09: el personaje estrella trae tres juegos y entre uno y otro la cabina pregunta '¿Jugamos otro?'. La prueba
+    // solo sabía saltar uno y quedaba parada según el personaje que sacara la ruleta. Ahora salta hasta llegar a la cámara.
+    // Con «reducir movimiento» (headless en Windows lo reporta) el juego de ritmo no corre y ofrece directo «Ir a mi foto»,
+    // sin «Saltar»: en cada vuelta se toca el que haya, prefiriendo «Ir a mi foto».
+    for (let i=0;i<8&&await page.$('[data-step=juego]');i++) {
+      const cual=await (await page.waitForFunction(()=>{const b=[...document.querySelectorAll('button')].filter((n)=>!n.disabled);const ir=b.find((n)=>n.textContent.includes('Ir a mi foto'));const saltar=b.find((n)=>n.textContent.includes('Saltar'));return document.querySelector('main')?.dataset.step!=='juego'?'listo':ir?'Ir a mi foto':saltar?'Saltar':false})).jsonValue()
+      if (cual!=='listo') { await button(cual); await new Promise((done)=>setTimeout(done,250)) }
     }
     await button('Tomar mi foto');await page.waitForSelector('.feria-result')
     const src=await page.$eval('.feria-result',(i)=>i.src)

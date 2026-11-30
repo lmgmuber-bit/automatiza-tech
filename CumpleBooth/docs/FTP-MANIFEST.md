@@ -21,9 +21,26 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
-## NO DESPLEGADO — Panel responsivo, parte A: menú común, tarjeta de fiesta corta y tamaños (rama `claude/eventos-y-responsivo`, 30-nov-2026, AT-CUMPLECLICK-029)
+## DESPLEGADO 2026-11-30 14:34 — Panel responsivo, parte A: menú común, tarjeta de fiesta corta y tamaños (rama `claude/eventos-y-responsivo`, 30-nov-2026, AT-CUMPLECLICK-029)
 
-**Estado:** todo en la rama, nada en PROD. Sin migración y sin reconstruir el kiosco (`public/admin/` se sirve tal cual;
+**Estado:** EN PROD desde el 30-nov-2026 a las 14:34 (`cumpleclick.com/app/admin/`), con el OK de Luis («sube directo a prod
+al dominio propio»), commit `b3170a3`. Rama sin mezclar (PR #154). Subió Confeti por SSH con llave, con
+`C:/Users/luis_/respaldos/deploy-scripts/2026-11-30-cumpleclick-panel/desplegar_panel.py`.
+
+**Evidencia del pase:**
+- Cotejo previo: los 17 archivos que se sobrescribieron eran la base de la rama (`b861f5d`; 8 solo diferían en fines de
+  línea), los 4 nuevos no existían, y `_acceso.php`, `lib.admin-usuarios.php` y `lib.php` de PROD eran los de la rama.
+- Respaldo en el servidor: `~/respaldos/admin-panel-antes-20261130-1434/` (17 archivos). Volver atrás: copiarlos a
+  `app/admin/` y borrar `_iconos.php`, `_marco.php`, `_fiestas.php` y `marco.js`.
+- Después de subir: sha256 igual en 21 de 21; `php -l` sin errores en los 20 PHP (PHP 8.3.37 de consola); cinco íconos y
+  `admin_fecha_corta()` responden en el PHP del servidor; cero errores fatales del día en `admin/error_log`.
+- Desde afuera: `login.php` y `recuperar.php` 200 con las reglas nuevas y sin errores; `index.php`, `usuarios.php`,
+  `agenda.php`, `leads.php`, `ferias.php` y `album.php` redirigen a `login.php` como antes; `marco.js` con el mismo
+  sha256 que la rama; `_marco.php`, `_fiestas.php` e `_iconos.php` pedidos directo devuelven 0 bytes.
+- 🔴 **Nadie ha entrado al panel nuevo en PROD con sesión iniciada** al escribir esto: ninguna página con menú se vio
+  correr en el servidor real. Lo primero es que Luis entre desde el celular y la tablet.
+
+Sin migración y sin reconstruir el kiosco (`public/admin/` se sirve tal cual;
 no pasa por Vite). Destino en PROD: `public_html/app/admin/`. Cómo se usa y cómo se mantiene: `docs/PANEL-ADMIN-USO.md`.
 
 **Antes de subir:** respaldar los 17 archivos que se sobrescriben (todos menos los cuatro nuevos). Volver atrás es

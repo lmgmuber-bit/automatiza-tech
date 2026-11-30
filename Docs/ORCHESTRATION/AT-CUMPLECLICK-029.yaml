@@ -37,6 +37,9 @@ ownership:
   handoff_quality: COMPLETE
 
 approvals:
+  - date: "2026-11-30"
+    by: luis
+    what: "Pase directo de la parte A a PROD en cumpleclick.com, sin pasar por la pre-producción. No incluye mezclar el PR #154."
   - date: "2026-11-29"
     by: luis
     what: "Orden de trabajo de la auditoría y nombre «Eventos» con tres tipos"
@@ -64,7 +67,7 @@ checks:
   parte_b_implementada: NOT_RUN
   revision_b_codex: "Parte A, 2026-11-30 — Codex (lanzado por at-contralor-claude con codex exec; cargos Lienzo y Vigía). Primera vuelta sobre 5ded28c (gpt-6.1-sol, xhigh): NO APTO, 0 críticos, 2 importantes, 1 menor; permisos y seguridad PASS por lectura. Corregidos en 8844ed7. Segunda vuelta sobre 8844ed7 (misma sesión; salió con gpt-6.2-sol, medium): APTO CON AJUSTES, 1 menor (menú del celular y cuadro «Más» abiertos a la vez). Ese ajuste se corrigió después y se comprobó en Chrome con una página mínima (11 pasos de teclado); Codex NO revisó ese último commit. Codex no corrió las suites HTTP ni la medición (sandbox de solo lectura). Informes en la bóveda privada."
   prueba_en_celular_y_tablet_reales: NOT_RUN
-  despliegue_prod: NOT_RUN
+  despliegue_prod: "Parte A: DONE 2026-11-30 14:34 por el orquestador (Confeti, claude-fable-5-2), con el OK de Luis («sube directo a prod al dominio propio»). 21 archivos a cumpleclick.com/app/admin/ desde b3170a3; cotejo previo contra b861f5d limpio; respaldo ~/respaldos/admin-panel-antes-20261130-1434; sha256 21/21; php -l 20/20; verificado por HTTP desde afuera sin sesión. Con sesión iniciada: NOT_RUN. Parte B: NOT_RUN."
 
 scope:
   allowed_files:

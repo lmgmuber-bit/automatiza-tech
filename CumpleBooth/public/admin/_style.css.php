@@ -952,3 +952,87 @@ html:has(.profile-savebar) { scroll-padding-bottom:110px; }
 .foto-kiosco__marca input:focus-visible ~ img { outline: 3px solid var(--cta); outline-offset: -3px; }
 .foto-kiosco .tile-body { padding: 8px 10px 10px; }
 .foto-kiosco .tile-nombre { margin: 0 0 2px; font-size: .86rem; overflow-wrap: anywhere; }
+
+/* ── Marco 2026-11 ── */
+/* Marco común (AT-CUMPLECLICK-029): barra en celular, menú fijo desde 768px. Cortes únicos: 768 y 1100. */
+.marco { min-height: 100vh; }
+.marco-barra {
+  position: sticky; top: 0; z-index: 30; height: 56px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card-bg); border-bottom: 1px solid var(--border);
+}
+.marco-isotipo { display: block; flex: none; }
+.marco-barra-titulo { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.marco-boton {
+  min-height: 44px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--card-bg); color: var(--text); font: inherit; font-size: 1rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-decoration: none;
+}
+.marco-boton:hover { background: var(--primary-soft); }
+.marco-boton svg, .marco-item svg, .marco-perfil svg { flex: none; }
+.marco a:focus-visible, .marco button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.marco-menu {
+  background: var(--card-bg); padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 2px;
+  border-bottom: 1px solid var(--border);
+}
+.marco-menu-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 4px; }
+.marco-marca { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 1.4rem; font-weight: 800; color: var(--primary-dark); }
+.marco-cerrar { display: none; }
+.marco-grupo { margin: 14px 0 2px 12px; font-size: .8125rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+.marco-item {
+  min-height: 44px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 10px;
+  padding: 0 12px; font-size: 1rem; font-weight: 600; color: var(--text); text-decoration: none;
+}
+.marco-item:hover { background: var(--bg2); }
+.marco-item.activa { background: var(--primary-soft); font-weight: 700; }
+.marco-contador {
+  margin-left: auto; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px;
+  background: var(--cta-dark); color: #fff; font-size: .8125rem; font-weight: 700; display: grid; place-items: center;
+}
+.marco-pie {
+  margin-top: 12px; padding: 12px 12px 0; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.marco-pie form { margin: 0; }
+.marco-quien { display: flex; flex-direction: column; min-width: 0; }
+.marco-nombre { font-weight: 700; overflow-wrap: anywhere; }
+.marco-perfil { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: .9375rem; font-weight: 600; color: var(--text-muted); text-decoration: none; }
+.marco-perfil:hover { color: var(--primary-dark); }
+
+.marco-contenido { padding: 16px; min-width: 0; }
+.marco-titulo { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+/* En celular el título ya está en la barra: el h1 queda para lectores de pantalla. */
+.marco-titulo h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.marco-subtitulo { margin: 2px 0 0; font-size: .9375rem; font-weight: 500; color: var(--text-muted); }
+.marco-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Con JavaScript, en celular el menú parte plegado y se abre como panel sobre el contenido. */
+@media (max-width: 767.98px) {
+  .js .marco-menu {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; width: min(320px, 86vw);
+    overflow-y: auto; border-right: 1px solid var(--border); border-bottom: 0;
+    box-shadow: var(--shadow-hover); transform: translateX(-102%); visibility: hidden;
+    transition: transform .2s ease, visibility 0s linear .2s;
+  }
+  .js .marco-menu.abierto { transform: none; visibility: visible; transition: transform .2s ease, visibility 0s; }
+  .js .marco-cerrar { display: inline-flex; }
+}
+@media (min-width: 768px) {
+  .marco { display: flex; align-items: flex-start; }
+  .marco-barra, .marco-cerrar, .js .marco-cerrar { display: none; }
+  .marco-menu {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto; flex: none; width: 212px;
+    border-bottom: 0; border-right: 1px solid var(--border); padding: 18px 14px 16px;
+  }
+  .marco-pie { margin-top: auto; flex-wrap: wrap; }
+  .marco-contenido { flex: 1; padding: 24px 28px; }
+  .marco-titulo h1 { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+}
+@media (min-width: 1100px) {
+  .marco-menu { width: 240px; }
+  .marco-contenido { padding: 28px 32px; max-width: 1200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .marco-menu, .js .marco-menu.abierto { transition: none; }
+}

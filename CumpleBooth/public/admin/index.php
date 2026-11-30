@@ -1914,6 +1914,8 @@ echo admin_marco_abrir($marcoClave, $marcoTitulo, ['acciones' => $marcoAcciones]
                           <input type="hidden" name="action" value="invitados_agregar">
                           <input type="hidden" name="slug" value="<?= h($publicSlug) ?>">
                           <label class="hoja-etiqueta" for="inv-n-<?= h($publicSlug) ?>"><?= admin_icono('user-plus', 18) ?> Agregar un invitado (<?= count($p['invitados'] ?? []) ?> anotados)</label>
+                          <?php // Quién ya está anotado: el operador lo consulta antes de agregar (estaba en la tarjeta anterior). ?>
+                          <p class="muted small hoja-anotados"><?= h(implode(' · ', array_map(static fn($i) => (string) ($i['name'] ?? ''), $p['invitados'] ?? [])) ?: 'Sin invitados anotados.') ?></p>
                           <input type="text" id="inv-n-<?= h($publicSlug) ?>" name="nombre" required maxlength="60" placeholder="Nombre del invitado">
                           <select name="genero" aria-label="<?= $esAdulto ? 'Mujer u hombre' : 'Niño o niña' ?>"><option value="f"><?= $esAdulto ? 'Mujer' : 'Niña' ?></option><option value="m"><?= $esAdulto ? 'Hombre' : 'Niño' ?></option></select>
                           <button type="submit" class="btn btn-primary"><?= admin_icono('plus', 18) ?> Agregar</button>
@@ -2006,15 +2008,22 @@ echo admin_marco_abrir($marcoClave, $marcoTitulo, ['acciones' => $marcoAcciones]
   }
 
   // --- Copiar URL al portapapeles (con fallback) ---
-  function fallbackCopy(text, done) {
+  // El campo auxiliar va DENTRO del <dialog> abierto si el botón está en uno: con un diálogo modal, lo que queda
+  // fuera está inerte y no se puede enfocar ni copiar. Y solo se avisa «copiado» si de verdad se copió.
+  function fallbackCopy(text, done, origen) {
+    var donde = (origen && origen.closest && origen.closest('dialog[open]')) || document.body;
     var ta = document.createElement('textarea');
     ta.value = text;
+    ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
     ta.style.opacity = '0';
-    document.body.appendChild(ta);
+    donde.appendChild(ta);
     ta.focus(); ta.select();
-    try { document.execCommand('copy'); done(); } catch (e) { /* noop */ }
-    document.body.removeChild(ta);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    donde.removeChild(ta);
+    if (origen && origen.focus) { origen.focus(); }
+    if (ok) { done(); }
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (btn) {
     btn.addEventListener('click', function () {
@@ -2032,9 +2041,9 @@ echo admin_marco_abrir($marcoClave, $marcoTitulo, ['acciones' => $marcoAcciones]
         }, 1600);
       };
       if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done, btn); });
       } else {
-        fallbackCopy(text, done);
+        fallbackCopy(text, done, btn);
       }
     });
   });
@@ -2048,9 +2057,9 @@ echo admin_marco_abrir($marcoClave, $marcoTitulo, ['acciones' => $marcoAcciones]
         setTimeout(function () { btn.innerHTML = original; }, 1400);
       };
       if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(field.value).then(done, function () { fallbackCopy(field.value, done); });
+        navigator.clipboard.writeText(field.value).then(done, function () { fallbackCopy(field.value, done, btn); });
       } else {
-        fallbackCopy(field.value, done);
+        fallbackCopy(field.value, done, btn);
       }
     });
   });

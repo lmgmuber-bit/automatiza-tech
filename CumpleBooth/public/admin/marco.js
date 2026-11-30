@@ -54,9 +54,19 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') { return; }
     var menu = document.querySelector('nav.abierto');
-    if (menu) { e.preventDefault(); cerrar(menu); }
+    if (!menu) { return; }
+    if (e.key === 'Escape') { e.preventDefault(); cerrar(menu); return; }
+    // Menú del celular abierto (cubre la página): Tab y Mayús+Tab dan la vuelta dentro del menú.
+    if (e.key !== 'Tab' || getComputedStyle(menu).position !== 'fixed') { return; }
+    var foco = Array.prototype.filter.call(
+      menu.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]), select, textarea'),
+      function (x) { return x.offsetParent !== null; });
+    if (!foco.length) { return; }
+    var primero = foco[0], ultimo = foco[foco.length - 1];
+    if (!menu.contains(document.activeElement)) { e.preventDefault(); primero.focus(); }
+    else if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
   });
 
   // <dialog> se cierra solo con Escape: mantener aria-expanded y el foco al día.

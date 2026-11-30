@@ -1,0 +1,94 @@
+ticket_id: AT-CUMPLECLICK-029
+title: "Panel de administración responsivo y pestaña «Eventos» (celebración = una temática; evento = varios mundos)"
+origin: direct_luis
+portfolio: "AT"
+priority: P1
+status: IN_PROGRESS
+
+governance:
+  professional_standard: "Docs/ENGINEERING_STANDARDS/PROFESSIONAL_ENGINEERING_STANDARD.md"
+  quality_gate: C2
+
+objective: >
+  Que el panel de CumpleClick se use cómodo desde el celular, la tablet y el computador, con un solo menú para todas las
+  páginas y una tarjeta de fiesta corta; y que los eventos (feria o fecha especial, colegio o jardín, empresa) vivan en su
+  propia pestaña «Eventos», separados de las celebraciones de una sola temática.
+owner: claude
+reviewer: luis
+active_orchestrator: claude
+
+routing:
+  clase: C2
+  riesgo: medio
+  incertidumbre: media
+  reversibilidad: reversible
+  ruta: "C2 · riesgo medio · incert. media · reversible → Confeti (claude-fable-5-2) diseña, planifica e integra; ejecución en at-lienzo-claude y at-forja-claude (claude-sonnet-5-5/medium) · motivo: toca todas las páginas del panel y el orden de eventos"
+
+ownership:
+  current_owner: claude
+  previous_owners: []
+  takeover_allowed: false
+  takeover_count: 0
+  takeover_reason: null
+  urgency: normal
+  resolution_status: pending
+  reassignment_authorized_by: null
+  handoff_ref: "Docs/superpowers/specs/2026-11-29-cumpleclick-panel-responsivo-eventos-design.md"
+  handoff_quality: COMPLETE
+
+approvals:
+  - date: "2026-11-29"
+    by: luis
+    what: "Orden de trabajo de la auditoría y nombre «Eventos» con tres tipos"
+  - date: "2026-11-29"
+    by: luis
+    what: "Maqueta (artifact AqLE5i77Wz8tN4S9izxkfX), regla de mundos (todas menos baby shower; adultos solo en Adultos) y orden de PR (#152 antes que #151)"
+
+cargos:
+  lienzo: "Marco común, menú, tarjeta de fiesta, «Más», reglas de tamaño y arreglos puntuales (at-lienzo-claude)"
+  forja: "Tipo de evento, migración 031, regla de mundos, slugs ancla y filtros en el servidor (at-forja-claude)"
+  calibre: "Revisión de la migración 031 y de las consultas nuevas; no implementa (at-calibre-claude)"
+  centinela: "Medición de la auditoría (22 pantallas, cinco anchos) y pruebas HTTP por rol (at-centinela-claude)"
+  vigia: "Que ningún rol gane acceso y que el menú no filtre opciones ni datos (at-vigia-claude)"
+  contralor: "Trazabilidad y revisión B: Codex revisa lo que Claude implementa (at-contralor-claude / at-contralor-codex)"
+  no_activados: "Balance (sin gasto), Plano (sin video), Atlas y Nexo (el diseño lo hizo el orquestador)"
+
+checks:
+  diseno_aprobado_por_luis: DONE
+  builder_check: "DONE 2026-11-29 (subagente general-purpose, claude-sonnet-5-5; una contradicción corregida: Contenido es solo de super; sin preguntas para Luis)"
+  plan: "ESCRITO 2026-11-29, pendiente de la revisión de Luis: Docs/superpowers/plans/2026-11-29-cumpleclick-panel-responsivo-eventos.md"
+  parte_a_implementada: NOT_RUN
+  parte_b_implementada: NOT_RUN
+  revision_b_codex: NOT_RUN
+  prueba_en_celular_y_tablet_reales: NOT_RUN
+  despliegue_prod: NOT_RUN
+
+scope:
+  allowed_files:
+    - "CumpleBooth/public/admin/**"
+    - "CumpleBooth/public/lib.ferias.php"
+    - "CumpleBooth/public/lib.admin-usuarios.php"
+    - "CumpleBooth/database/migrations/031_*"
+    - "CumpleBooth/scripts/generar-iconos-admin.mjs"
+    - "CumpleBooth/tests/**"
+    - "CumpleBooth/docs/**"
+    - "CumpleBooth/package.json"
+    - "CumpleBooth/package-lock.json"
+    - "Docs/superpowers/**"
+    - "Docs/ORCHESTRATION/AT-CUMPLECLICK-029.yaml"
+  forbidden_files:
+    - "Superficies públicas (invitacion.php, galeria.php, album, subir.php, kiosco, feria.html, src/styles.css, sitio/): son de la sesión «Confeti · temática Navidad»"
+    - "feria-api.php y feria.html: si el orden de eventos obliga a tocarlos, se avisa antes a esa sesión"
+    - "Nombres reales de clientes, niños o jardines en cualquier archivo versionado"
+    - ".claude/launch.json (la entrada admin-responsivo-local es de pruebas locales y no se versiona)"
+  locked_files: []
+  branch: "claude/eventos-y-responsivo"
+  base_commit: "b861f5d"
+  depends_on:
+    - "PR #152 (AT-CUMPLECLICK-027, Registro Civil y Cine) y PR #151 (AT-CUMPLECLICK-028, Navidad) en main, en ese orden, antes de la parte B"
+  notes: >
+    Dos partes con PR propio. Parte A (marco, tarjeta, reglas, arreglos) no toca admin/ferias.php ni admin/album.php, que
+    el PR #152 modifica, y puede empezar ya. Parte B (Eventos) empieza cuando main tenga #152 y #151, porque los tres
+    tocan lib.ferias.php. Nada se despliega ni se mezcla sin el OK de Luis. Maqueta aprobada:
+    https://claude.ai/artifact/AqLE5i77Wz8tN4S9izxkfX (privada). Diagnóstico:
+    CumpleBooth/docs/AUDITORIA-RESPONSIVA-ADMIN-2026-11-29.md.

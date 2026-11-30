@@ -4575,6 +4575,8 @@ banderines de la franja toman sus colores. Sin migración.
 | 5 | OBLIGATORIO, **BLOQUEADO** | `CumpleBooth/public/lib.ferias.php` **mezclado** con el del PR de Confeti | `app/lib.ferias.php` (reemplaza; nunca el de esta rama solo) |
 | 6 | OBLIGATORIO | `CumpleBooth/dist/assets/main-B_IxinB2.js`, `feria-CQHvlagH.js`, `feria-_dTCl0xI.js`, `feria-CBK728aA.css` | `app/assets/` (nuevos) |
 | 7 | OBLIGATORIO, al final | `CumpleBooth/dist/index.html` y `CumpleBooth/dist/feria.html` | `app/index.html` y `app/feria.html` (reemplazan) |
+| 8 | OBLIGATORIO | `CumpleBooth/public/data/event-profile-presets.json` y `CumpleBooth/public/invitacion.php` (invitación de Navidad: lámina en el marco y recorrido de videos) | `app/data/event-profile-presets.json`, `app/invitacion.php` (reemplazan; cotejar antes por sha256 contra `main`) |
+| 9 | OPCIONAL (recomendado) | `CumpleBooth/sitio/index.php`, `CumpleBooth/sitio/css/styles.css`, `CumpleBooth/sitio/assets/img/mundo-navidad.webp` y `mundo-navidad-c620.webp` (tarjeta en «Elige tu mundo») | `index.php`, `css/styles.css`, `assets/img/` en la RAÍZ de `public_html/` (el sitio, no `app/`). Si se sube, cambiar también el prompt del chatbot en n8n para que conozca Navidad |
 
 Los nombres de la fila 6 son los del build del 29-nov. **Después de mezclar con el PR de Confeti hay que volver a
 armar el build** y sacar la lista otra vez, cotejando `dist/` contra `app/` por sha256: cambian en cada build. Los

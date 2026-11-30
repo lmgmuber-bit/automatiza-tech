@@ -180,6 +180,9 @@ CumpleBooth/public/themes/*/voces-fiesta-*/
 CumpleBooth/public/themes/*/invitation/intro-fiesta-*
 # Musica de Casa de Munecas: es la cancion de la serie (con derechos). Solo en el servidor.
 CumpleBooth/public/themes/casa-munecas/musica-fondo.mp3
+# Registro Civil (027): voces con nombres de niños y bienvenida con el nombre del jardín, solo en el servidor.
+CumpleBooth/public/voz-registro/n-*.mp3
+CumpleBooth/public/voz-registro/bienvenida-*-*.mp3
 
 # Python: bytecode generado al compilar o importar scripts
 __pycache__/

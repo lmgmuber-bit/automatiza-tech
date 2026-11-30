@@ -2,6 +2,7 @@
 /** Endpoint de fotos: PNG real, cuota por fiesta, rate limit persistente y storage privado. */
 require __DIR__ . '/lib.php';
 require __DIR__ . '/lib.ferias.php';
+require __DIR__ . '/lib.registro.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -48,6 +49,16 @@ if (empty($party['activa'])) {
 // las tablets del stand salen todas por la misma red. Sin feria, todo igual que siempre.
 $feria = cb_feria_de_fiesta_segura($partySlug);
 $maxFotos = $feria !== null ? $feria['max_fotos'] : 200;
+
+// Registro Civil del Jardín (027): en una feria con turnos solo sube la cabina, con su clave en la cabecera.
+// Una fiesta o feria normal no pasa por acá y sigue exactamente igual.
+// De un evento marcado: además de la clave de cabina, la ventana de la feria y un turno en atención ya autorizado.
+if ($feria !== null && cb_registro_es_evento($feria['id'])
+    && (cb_registro_rol_de_clave($partySlug, cb_registro_clave_de_cabecera()) !== 'cabina'
+        || !cb_registro_en_plazo($feria)
+        || !cb_registro_turno_listo_para_foto($feria['id'], $data['registro_turno'] ?? null))) {
+    cb_upload_error(403, 'no_disponible');
+}
 
 $limit = cb_rate_limit('photo-upload:' . $partySlug, cb_request_identity(), $feria !== null ? 90 : 30, 600, 600);
 if (!$limit['allowed']) {

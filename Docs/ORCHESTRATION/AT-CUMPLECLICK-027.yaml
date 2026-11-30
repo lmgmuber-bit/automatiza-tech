@@ -1,0 +1,84 @@
+ticket_id: AT-CUMPLECLICK-027
+title: "Registro Civil del Jardín: tótem con número y cabina de carnet de juego"
+origin: direct_luis
+portfolio: "AT"
+priority: P1
+status: IN_PROGRESS
+
+governance:
+  professional_standard: "Docs/ENGINEERING_STANDARDS/PROFESSIONAL_ENGINEERING_STANDARD.md"
+  quality_gate: C2
+
+objective: >
+  Simulacro de Registro Civil para un jardín infantil sobre CumpleClick: una tablet como tótem y otra como cabina que
+  emite un carnet de juego. Diseño en Docs/superpowers/specs/2026-11-09-cumpleclick-registro-civil-jardin-design.md.
+owner: claude
+reviewer: luis
+active_orchestrator: claude
+
+routing: "C2 · riesgo alto (fotos de menores) · incertidumbre media · reversible"
+
+cargos:
+  forja: {perfil: at-forja-claude, parte: "migración 029, lib.registro.php, registro-api.php, borrado a 7 días, enlaces en admin/ferias.php"}
+  lienzo: {perfil: at-lienzo-claude, parte: "registro.html, src/registro/*, carnet y certificados"}
+  centinela: {perfil: at-centinela-claude, parte: "prueba de punta a punta local con dos pantallas y cámara simulada"}
+  vigia: {perfil: at-vigia-claude, parte: "acceso por clave, datos de menores, borrado", revision_b: "at-vigia-codex"}
+  calibre: {perfil: at-calibre-claude, parte: "migración 029 y largos de campo"}
+  contralor: {perfil: at-contralor-claude, parte: "trazabilidad y gates al cierre"}
+  balance: {estado: NOT_APPLICABLE, motivo: "sin gasto de créditos: el carnet se dibuja por código"}
+
+scope:
+  allowed_files:
+    - "CumpleBooth/registro.html"
+    - "CumpleBooth/src/registro/**"
+    - "CumpleBooth/vite.config.js"
+    - "CumpleBooth/public/registro-api.php"
+    - "CumpleBooth/public/lib.registro.php"
+    - "CumpleBooth/public/.htaccess"
+    - "CumpleBooth/public/admin/ferias.php"
+    - "CumpleBooth/database/migrations/029_registro_turnos*.php"
+    - "CumpleBooth/database/aplicar-029.php"
+    - "CumpleBooth/database/migrations/030_registro_personas*.php"
+    - "CumpleBooth/database/aplicar-030.php"
+    - "CumpleBooth/public/lib.ferias.php (solo separar cb_feria_normalizar_nombre)"
+    - "CumpleBooth/scripts/registro-borrar-vencidos.php"
+    - "CumpleBooth/tests/**"
+    - "CumpleBooth/docs/**"
+    - "CumpleBooth/public/registro-carnets-api.php, registro-carnets.html, registro-carnets.js, registro-carnets.css (QR de carnets, 10-nov)"
+    - "CumpleBooth/public/voz-registro/** (letras, sin audios con nombre)"
+    - "CumpleBooth/public/lib.sala.php (solo guarda para ferias; hallazgo M1 de Vigía, 10-nov)"
+    - ".gitignore (audios con nombre)"
+    - "CumpleBooth/public/upload.php (solo guarda para ferias con turnos; hallazgo M2 de Vigía)"
+    - "CumpleBooth/public/feria-api.php (solo guarda para ferias con turnos; M2)"
+    - "CumpleBooth/public/ver.php (solo cabecera noindex; M6)"
+    - "CumpleBooth/public/admin/album.php y public/lib.album.php (solo guarda para ferias; M3)"
+  forbidden:
+    - "CumpleBooth/src/App.jsx"
+    - "Datos reales del jardín, de los niños o de sus apoderados en el repositorio"
+
+gates:
+  - "Luis aprueba antes de desplegar a PROD; la migración va antes que el código"
+  - "Sin merge sin el ok de Luis"
+  - "Revisión B de Vigía en Codex antes de PROD"
+
+review_record:
+  vigia_claude: "A y revalidación sobre los arreglos: sin bloqueos de seguridad en el código (9-nov-2026). Mismo host, no cuenta como cruzada."
+  vigia_codex: "Primera vuelta real: NO APROBADO, cinco hallazgos, todos corregidos. Segunda vuelta NOT_RUN: Codex agotó su cuota y Luis pidió el 9-nov-2026 tomar el ok del otro agente para no gastar más."
+  calibre_claude: "MySQL 8.4 y MariaDB 11.4: migración, llamar y borrado OK. El arreglo atómico de funcionaria usa la variante que Calibre probó; la versión final solo corrió en SQLite."
+  centinela_claude: "Punta a punta local con cámara simulada; fallos corregidos y reverificados por Confeti."
+  lista_y_voz:
+    calibre_claude: "9-nov-2026: migración 030 probada en MySQL 8.4 y MariaDB 11.4 con 3000 turnos, subida y reversión, carreras reproducidas. Sin bloqueos; M-1, B-1, B-2 y B-7 corregidos; después se agregó retirado_at, columna nula en CREATE TABLE, sin repetir esa prueba. PEER_REVIEW_PENDING (Calibre-Codex)."
+    vigia_claude: "9-nov-2026: APROBADO CON CONDICIONES. Corregidos A1, M1 (día de la feria), M2, M3, M4 (texto y filtro de voces remotas), M5, L4 y L5. Abiertos: B1 permiso escrito de apoderados, A2 confirmar la tarea diaria, cuidado de M1 con la clave en el historial. PEER_REVIEW_PENDING (Vigía-Codex)."
+    centinela: "Confeti, mismo host: recorrido local con dos pantallas, 25 nombres y speechSynthesis simulado, vertical y horizontal."
+  desplegado_lista_y_voz: "9-nov-2026 23:43, por Luis con desplegar-lista-voz.py; respaldo ~/respaldos/*-20261109-2343*."
+  simulacro_tutorial: "10-nov-2026, Confeti, mismo host: recorrido local completo con base propia y cámara simulada con imágenes de IA, sin tocar PROD; video de tutorial fuera del repo (datos privados). Plano NOT_RUN: el montaje lo hizo Confeti."
+  qr_carnets_y_voz:
+    forja_claude: "10-nov-2026: API, admin, ver.php, sala y borrado de voces. registro-carnets-http 114, registro-http 203, ferias-http 124, salas 73, galeria-http 25, album 174, en SQLite."
+    lienzo_claude: "10-nov-2026: pantalla de carnets y nombre pregrabado en el llamador. registro.test.mjs 45."
+    vigia_claude: "10-nov-2026: primera vuelta NO subir; revalidación APROBADO CON CONDICIONES, sin bloqueos de código. Mismo host. Condiciones de Luis: permiso escrito que cubra teléfonos de funcionarias, envío a apoderados y proveedor de voz; tarea diaria de borrado. PEER_REVIEW_PENDING (Vigía-Codex)."
+    centinela: "Confeti, mismo host: recorrido local de la pantalla de carnets y del nombre pregrabado, con y sin archivo."
+    permiso_apoderados: "10-nov-2026: Luis declara que tiene la autorización escrita de los apoderados (incluye nombre con voz de Matilda). No verificada por agentes."
+    sin_voz_tablet: "10-nov-2026, decisión de Luis: el nombre solo suena con Matilda; sin audio se llama por número (llamador.js). Cambio chico posterior a la revalidación de Vigía, sin nueva revisión; registro.test.mjs 45."
+  not_run: ["tablets físicas", "cámara real", "impresión Selphy", "voz real en la tablet", "teléfono real con QR y compartir", "CDN sobre ver.php y voz-registro", "panel admin con sesión mostrando el QR"]
+  verificado_en_prod: "9-nov-2026: la cabecera X-Registro-Key pasa por Hostinger (humo: 404 sin ella, 200 con ella, sin nombres), en una feria de prueba."
+

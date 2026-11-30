@@ -53,12 +53,19 @@
   # heurística sobre Last-Modified y sigue pidiendo el bundle viejo tras un
   # deploy: la tablet queda con una versión anterior aunque el servidor ya tenga
   # la nueva. Los assets llevan hash en el nombre, así que sí se cachean fuerte.
+  # registro.html (Registro Civil del Jardín, 27) igual.
   # feria.html (selector de la feria, 26-09) tiene el mismo problema: sin esto las tablets seguían en la versión anterior.
-  <FilesMatch "^(index|feria)\.html$">
+  <FilesMatch "^(index|feria|registro)\.html$">
     Header always set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
   <FilesMatch "\.(js|css|woff2?)$">
     Header always set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # Carnets para las funcionarias (027): página, script y estilos SIN hash en el nombre, así que no pueden quedar en caché
+  # inmutable; y fuera de los buscadores (el meta robots de la página no basta si el script se indexa).
+  <FilesMatch "^registro-carnets\.(html|js|css)$">
+    Header always set Cache-Control "no-cache, must-revalidate"
+    Header always set X-Robots-Tag "noindex, nofollow"
   </FilesMatch>
 </IfModule>
 

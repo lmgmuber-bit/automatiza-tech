@@ -4,7 +4,7 @@
  *   GET  ?f=<slug>                                   → datos de la feria y sus mundos por modo.
  *   POST {accion:"numero", f, modo, tema, nombre}   → reserva el número F-### de un visitante.
  */
-require __DIR__ . '/lib.ferias.php';
+require __DIR__ . '/lib.registro.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -32,6 +32,10 @@ function cb_feria_api_cargar(string $slug): array
         cb_feria_api_error(503, 'service_unavailable');
     }
     if ($feria === null || !cb_feria_abierta($feria)) {
+        cb_feria_api_error(404, 'feria_no_disponible');
+    }
+    // Una feria con Registro Civil es de niños con nombre y autorización: el selector abierto no aplica (falla cerrado).
+    if (cb_registro_es_evento($feria['id'])) {
         cb_feria_api_error(404, 'feria_no_disponible');
     }
     return $feria;

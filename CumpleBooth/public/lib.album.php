@@ -925,6 +925,9 @@ function cb_album_resolve_token(string $token, string $purpose): ?array
     if ($album === null) {
         return null;
     }
+    if (cb_album_fiesta_con_registro((int) $album['party_id'])) {
+        return null;
+    }
     return ['album' => $album, 'party_slug' => (string) $row['public_slug']];
 }
 
@@ -1073,12 +1076,36 @@ function cb_album_record_media(int $albumId, int $partyId, array $media): string
 }
 
 /**
+ * Registro Civil del Jardín (027): los carnets son fotos de menores con nombre y autorización puntual. Una fiesta de feria
+ * con turnos NO puede tener Álbum: ni enlazar sus fotos de cabina, ni recibir aportes, ni abrirse con un token.
+ * Falla CERRADO: sin la tabla de turnos (migración 029 sin aplicar) no hay registro, pero cualquier otro error cuenta
+ * como "tiene registro".
+ */
+function cb_album_fiesta_con_registro(int $partyId): bool
+{
+    try {
+        $st = cb_album_require_db()->prepare('SELECT 1 FROM cc_registro_eventos e JOIN cc_ferias f ON f.id = e.feria_id WHERE f.party_id = ? LIMIT 1');
+        $st->execute([$partyId]);
+        return (bool) $st->fetchColumn();
+    } catch (PDOException $e) {
+        if (preg_match('/no such table|doesn.t exist|base table or view not found/i', $e->getMessage())) {
+            return false;
+        }
+        error_log('CumpleClick album registro: ' . $e->getMessage());
+        return true;
+    }
+}
+
+/**
  * Incorpora al álbum las fotos de cabina que todavía no estén referenciadas.
  * No copia archivos ni bytes: solo enlaza cc_photos por id. Idempotente.
  * Devuelve cuántas se agregaron.
  */
 function cb_album_sync_booth_photos(int $albumId, int $partyId): int
 {
+    if (cb_album_fiesta_con_registro($partyId)) {
+        return 0;
+    }
     $pdo = cb_album_require_db();
     $stmt = $pdo->prepare(
         'SELECT ph.id, ph.byte_size, ph.width, ph.height, ph.sha256, ph.original_name, ph.created_at

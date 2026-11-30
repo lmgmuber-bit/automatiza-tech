@@ -11,6 +11,11 @@
     });
   }
   function abrir(el, boton) {
+    if (el.tagName === 'DIALOG') {
+      // Un <dialog> y el menú del celular no conviven abiertos: el menú se cierra primero.
+      var menuAbierto = document.querySelector('nav.abierto');
+      if (menuAbierto) { menuAbierto.classList.remove('abierto'); marcar(menuAbierto.id, false); }
+    }
     origen = boton || null;
     if (el.tagName === 'DIALOG') {
       if (typeof el.showModal === 'function') { el.showModal(); } else { el.setAttribute('open', ''); }
@@ -54,6 +59,8 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    // Con un <dialog> abierto manda el diálogo: su manejo nativo de Tab y Escape no se toca.
+    if (document.querySelector('dialog[open]')) { return; }
     var menu = document.querySelector('nav.abierto');
     if (!menu) { return; }
     if (e.key === 'Escape') { e.preventDefault(); cerrar(menu); return; }

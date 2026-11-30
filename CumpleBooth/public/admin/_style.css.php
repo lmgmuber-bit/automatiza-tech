@@ -1114,3 +1114,11 @@ code { font-size: max(12px, .88em); }
   .fiestas-barra { flex-direction: row; align-items: center; justify-content: space-between; }
   .buscador { width: 360px; }
 }
+
+/* ── Arreglos puntuales 2026-11 ── */
+/* Temáticas: con `inline-flex` cada <strong> del aviso de límites era una columna; en celular el aviso es un párrafo. */
+@media (max-width: 767px) { .upload-limits { display: block; } .upload-limits svg { vertical-align: -3px; margin-right: 6px; } }
+/* Perfil del protagonista: la barra «Guardar» mide 128px cuando el texto se parte (bajo 1100px) y 72px en una línea; el formulario reserva su alto más 16px para que no tape el último campo. */
+#profile-form { --barra-guardar: 128px; padding-bottom: calc(var(--barra-guardar) + 16px); }
+#profile-form .profile-savebar { margin-bottom: calc(var(--barra-guardar) * -1); }
+@media (min-width: 1100px) { #profile-form { --barra-guardar: 72px; } }

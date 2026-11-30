@@ -137,6 +137,8 @@ function comprobar_marco(string $etiqueta, array $r, string $activa): void
     h_check(!str_contains($html, 'class="tabs"'), $etiqueta . ': sin la barra de pestañas vieja');
     h_check(!str_contains($html, 'Volver a fiestas'), $etiqueta . ': sin «Volver a fiestas»');
     h_check(!str_contains($html, 'CumpleBooth'), $etiqueta . ': sin «CumpleBooth»');
+    h_check(substr_count($html, '<main class="marco-contenido"') === 1, $etiqueta . ': exactamente un <main class="marco-contenido" (' . substr_count($html, '<main class="marco-contenido"') . ')');
+    h_check(preg_match_all('/<main[\s>]/', $html) === 1, $etiqueta . ': ningún otro <main (hay ' . preg_match_all('/<main[\s>]/', $html) . ' en total)');
     $titulo = preg_match('/<title>(.*?)<\/title>/s', $html, $m) ? html_entity_decode($m[1], ENT_QUOTES, 'UTF-8') : '';
     h_check(str_starts_with($titulo, 'CumpleClick Admin'), $etiqueta . ': <title> empieza por «CumpleClick Admin» («' . $titulo . '»)');
     preg_match_all('/<a class="marco-item[^"]*" href="([^"]*)" aria-current="page"/', $html, $actuales);
@@ -242,6 +244,66 @@ if (!$solo || in_array('index.php', $solo, true)) {
     h_check(!str_contains($r3['html'], 'id="mas-qa-evento"'), 'terminadas no lista a qa-evento (sin fecha)');
     $r4 = $admin->pedir('GET', '/admin/index.php?q=zzzz-no-existe');
     h_check(!str_contains($r4['html'], 'id="mas-qa-evento"') && str_contains($r4['html'], 'Ninguna fiesta'), 'búsqueda sin resultados: aviso y sin tarjetas');
+}
+
+// ── Permisos del operador por URL directa y por POST (A7, Vigía) ───────────────────────────────
+// Solo-super: la lista de _acceso.php + las que se cuidan solas (usuarios, contenido, index con view/action).
+if (!$solo || in_array('permisos', $solo, true) || in_array('index.php', $solo, true)) {
+    $soloSuper = ['/admin/invitations.php?party=qa-evento', '/admin/comprobante.php?p=qa-evento', '/admin/aceptaciones.php?party=qa-evento',
+        '/admin/leads.php', '/admin/planes.php', '/admin/finanzas.php', '/admin/ajustes.php', '/admin/marca.php', '/admin/usuarios.php',
+        '/admin/contenido.php', '/admin/index.php?view=temas', '/admin/index.php?action=nueva', '/admin/index.php?action=editar&slug=qa-evento'];
+    foreach ($soloSuper as $ruta) {
+        $r = $operador->pedir('GET', $ruta);
+        h_check($r['estado'] === 403, 'operador, ' . $ruta . ': 403 (fue ' . $r['estado'] . ')');
+    }
+    // Fiesta ajena: las páginas por fiesta responden 403.
+    foreach (['/admin/album.php?party=qa-ajeno', '/admin/mensajes.php?p=qa-ajeno', '/admin/event-profile.php?party=qa-ajeno'] as $ruta) {
+        $r = $operador->pedir('GET', $ruta);
+        h_check($r['estado'] === 403, 'operador, fiesta ajena, ' . $ruta . ': 403 (fue ' . $r['estado'] . ')');
+    }
+    // Acciones POST de la tarjeta con un CSRF válido de la sesión del operador: sin efecto.
+    $pagOp = $operador->pedir('GET', '/admin/index.php');
+    $csrfOp = $operador->csrf($pagOp['html']);
+    if ($csrfOp === '') { $csrfOp = $operador->csrf($operador->pedir('GET', '/admin/perfil.php')['html']); }
+    h_check($csrfOp !== '', 'el operador obtiene un CSRF válido de su sesión');
+    $contar = static fn(): int => (int) cb_pdo()->query('SELECT COUNT(*) FROM cc_parties')->fetchColumn();
+    $estadoFiesta = static function (string $slug): array {
+        $d = cb_load_parties();
+        $f = ($d['parties'] ?? $d)[$slug] ?? null;
+        return $f === null ? ['existe' => false] : ['existe' => true, 'invitados' => count($f['invitados'] ?? []), 'juegos3d' => $f['juegos3d'] ?? null];
+    };
+    $antes = $estadoFiesta('qa-ajeno');
+    $total = $contar();
+    h_check($antes['existe'], 'qa-ajeno existe antes de las acciones');
+    $acciones = [
+        'duplicar' => ['action' => 'duplicar', 'slug' => 'qa-ajeno'],
+        'eliminar' => ['action' => 'eliminar', 'slug' => 'qa-ajeno'],
+        'juegos3d' => ['action' => 'juegos3d', 'slug' => 'qa-ajeno', 'prender' => '1'],
+        'invitados_agregar' => ['action' => 'invitados_agregar', 'slug' => 'qa-ajeno', 'nombre' => 'Invitado QA', 'genero' => 'f'],
+    ];
+    foreach ($acciones as $nombre => $datos) {
+        $r = $operador->pedir('POST', '/admin/index.php', $datos + ['csrf' => $csrfOp]);
+        h_check($r['estado'] !== 500, 'operador, ' . $nombre . ' sobre fiesta ajena: no revienta (' . $r['estado'] . ')');
+        h_check(!str_contains($r['ubicacion'], 'ok=duplicada') && !str_contains($r['ubicacion'], 'ok=eliminada') && !str_contains($r['ubicacion'], 'ok=envio'),
+            'operador, ' . $nombre . ' sobre fiesta ajena: no redirige a un aviso de éxito («' . $r['ubicacion'] . '»)');
+        h_check($estadoFiesta('qa-ajeno') === $antes, 'operador, ' . $nombre . ' sobre fiesta ajena: la fiesta no cambió en la base');
+        h_check($contar() === $total, 'operador, ' . $nombre . ' sobre fiesta ajena: no cambió la cantidad de fiestas (' . $contar() . ' de ' . $total . ')');
+    }
+    // Sobre su PROPIA fiesta, duplicar y eliminar son solo del super.
+    $propia = $estadoFiesta('qa-evento');
+    foreach (['duplicar', 'eliminar'] as $nombre) {
+        $r = $operador->pedir('POST', '/admin/index.php', ['action' => $nombre, 'slug' => 'qa-evento', 'csrf' => $csrfOp]);
+        h_check(!str_contains($r['ubicacion'], 'ok=duplicada') && !str_contains($r['ubicacion'], 'ok=eliminada'),
+            'operador, ' . $nombre . ' sobre su fiesta: no redirige a un aviso de éxito («' . $r['ubicacion'] . '»)');
+        h_check($estadoFiesta('qa-evento') === $propia, 'operador, ' . $nombre . ' sobre su fiesta: sin efecto en la base');
+        h_check($contar() === $total, 'operador, ' . $nombre . ' sobre su fiesta: no cambió la cantidad de fiestas');
+    }
+    // El HTML del operador no trae la fiesta ajena ni enlaces a páginas solo-super.
+    $html = $operador->pedir('GET', '/admin/index.php')['html'];
+    h_check(!str_contains($html, 'id="mas-qa-ajeno"'), 'operador: index.php sin id="mas-qa-ajeno"');
+    foreach (['usuarios.php', 'finanzas.php', 'ajustes.php', 'planes.php', 'leads.php', 'marca.php', 'contenido.php', 'view=temas'] as $enlace) {
+        h_check(!str_contains($html, $enlace), 'operador: index.php sin enlace a «' . $enlace . '»');
+    }
 }
 
 echo "admin-marco-http: $pruebas comprobaciones, $fallos fallos\n";

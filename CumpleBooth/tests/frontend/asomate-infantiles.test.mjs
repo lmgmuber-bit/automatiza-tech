@@ -130,3 +130,18 @@ test('marco grande: toda temática con marcoGrande deja la foto en 650 px o más
     assert.ok(photoSide >= 650, `${slug}: la foto mide ${Math.round(photoSide)} px`)
   }
 })
+
+// Invitación de Navidad (29-11): sin preset propio caía a theme_fallback, sin base_image, y la página mostraba dos veces el
+// mismo fondo en vez de los datos dentro del marco. El texto va dentro del marco rojo de fondo-sala.jpg, centrado donde el
+// kiosco centra la foto (misma tolerancia que la prueba de baby shower en themeFlow: 2 % del lienzo).
+test('navidad: la invitación tiene lámina propia, con el texto centrado en el marco de la sala', () => {
+  const presets = JSON.parse(readFileSync(new URL('data/event-profile-presets.json', RAIZ), 'utf8')).themes
+  const preset = presets.navidad
+  assert.ok(preset, 'navidad no está en event-profile-presets.json')
+  assert.ok(preset.base_image && existsSync(new URL(`themes/navidad/${preset.base_image}`, RAIZ)), 'base_image existe')
+  const a = preset.text_area
+  const foto = getSquarePhotoGeometry(TEMAS.navidad.frameBox, 1080, 1920)
+  const cx = (foto.photoLeft + foto.photoSide / 2) / 1080, cy = (foto.photoTop + foto.photoSide / 2) / 1920
+  assert.ok(Math.abs(a.x + a.w / 2 - cx) <= 0.02, `centro x ${a.x + a.w / 2} vs ${cx}`)
+  assert.ok(Math.abs(a.y + a.h / 2 - cy) <= 0.02, `centro y ${a.y + a.h / 2} vs ${cy}`)
+})

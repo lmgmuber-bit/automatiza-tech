@@ -55,6 +55,10 @@ $casos = [
     ['rev-heroes',         'heroes',         'Vicente', 'm', 'child_birthday', 'Cumpleanos — Heroes'],
     ['rev-familia-canina', 'familia-canina', 'Emilia',  'f', 'child_birthday', 'Cumpleanos — Familia Canina'],
     ['rev-tropical',       'tropical',       'Joaquin', 'm', 'child_birthday', 'Cumpleanos — Tropical'],
+    ['rev-spidey',         'spidey',         'Benjamin','m', 'child_birthday', 'Cumpleanos — Aventura Aracnida'],
+    ['rev-casa-munecas',   'casa-munecas',   'Sofia',   'f', 'child_birthday', 'Cumpleanos — Casa de Munecas'],
+    ['rev-navidad',        'navidad',        'Martina', 'f', 'child_birthday', 'Cumpleanos — Navidad del Viejito Pascuero'],
+    ['rev-baby-osito',     'baby-osito',     'Agustin', 'm', 'baby_shower',    'Baby shower — Osito · nino CON nombre'],
 ];
 
 /** Compone una lámina 1080x1920 sobre el banner real del tema. */

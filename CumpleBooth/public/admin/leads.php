@@ -339,9 +339,11 @@ function cc_lead_solo_fecha(?string $iso): string
                   <?= admin_icono('phone') ?> <?= h((string) ($lead['phone'] ?? '')) ?>
                 </a>
               <?php endif; ?>
+              <?php if (trim((string) ($lead['email'] ?? '')) !== ''): ?>
               <a class="btn btn-ghost btn-sm" href="mailto:<?= h((string) ($lead['email'] ?? '')) ?>">
                 <?= admin_icono('envelope-simple') ?> <?= h((string) ($lead['email'] ?? '')) ?>
               </a>
+              <?php endif; ?>
 
               <form method="post" action="leads.php<?= $filtro !== '' ? '?estado=' . h($filtro) : '' ?>" class="lead-estado-form">
                 <?= admin_csrf_field() ?>

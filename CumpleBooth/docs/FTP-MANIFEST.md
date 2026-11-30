@@ -40,6 +40,8 @@ al dominio propio»), commit `b3170a3`. Rama sin mezclar (PR #154). Subió Confe
 - 🔴 **Nadie ha entrado al panel nuevo en PROD con sesión iniciada** al escribir esto: ninguna página con menú se vio
   correr en el servidor real. Lo primero es que Luis entre desde el celular y la tablet.
 
+**Pendiente de subir (1 archivo, OPCIONAL hasta que salga el formulario corto del rediseño):** `admin/leads.php` → `app/admin/leads.php`. Desde el 30-nov la rama oculta el botón de correo cuando la solicitud no trae correo; PROD todavía lo muestra siempre. No cambia nada mientras el correo siga siendo obligatorio en el formulario.
+
 Sin migración y sin reconstruir el kiosco (`public/admin/` se sirve tal cual;
 no pasa por Vite). Destino en PROD: `public_html/app/admin/`. Cómo se usa y cómo se mantiene: `docs/PANEL-ADMIN-USO.md`.
 

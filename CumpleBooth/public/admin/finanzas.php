@@ -22,6 +22,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($s): string
 {
@@ -40,24 +42,6 @@ function admin_csrf_check(): bool
 function admin_csrf_field(): string
 {
     return '<input type="hidden" name="csrf" value="' . h(admin_csrf_token()) . '">';
-}
-
-/** Los mismos iconos de línea del resto del admin. */
-function admin_icon(string $name): string
-{
-    $paths = [
-        'party' => '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12v0c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11v0c-.11.7-.72 1.22-1.43 1.22H16"/><path d="M11 2 9.89 4.11a2.9 2.9 0 0 0 .5 3.4l.5.5a2.9 2.9 0 0 1 .5 3.4L9 14"/>',
-        'palette' => '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
-        'chat' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-        'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-        'copy' => '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-        'check' => '<path d="M20 6 9 17l-5-5"/>',
-        'chart' => '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
-        'trash' => '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>',
-    ];
-    $d = $paths[$name] ?? '';
-    if ($d === '') { return ''; }
-    return '<svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $d . '</svg>';
 }
 
 // ================== SESIÓN (mismo contrato que index.php y planes.php) ==================
@@ -113,12 +97,12 @@ if (!$loggedIn) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleBooth Admin · Ingresar</title>
+<title>CumpleClick Admin · Ingresar</title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 </head>
 <body class="login-body">
   <form class="login-card" method="post" action="finanzas.php">
-    <h1>CumpleBooth</h1>
+    <h1>CumpleClick</h1>
     <p class="muted">Finanzas</p>
     <?php if ($loginError !== ''): ?><p class="alert alert-error"><?= h($loginError) ?></p><?php endif; ?>
     <input type="hidden" name="csrf" value="<?= h(admin_csrf_token()) ?>">
@@ -200,7 +184,7 @@ $meses = array_slice($r['meses'], -12);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Finanzas · CumpleBooth</title>
+<title><?= h(admin_titulo_pestana('Finanzas')) ?></title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 <style>
   /* Solo lo que no existe en la hoja compartida. */
@@ -214,13 +198,13 @@ $meses = array_slice($r['meses'], -12);
     color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
   }
   .fin-kpi span { display: block; font-size: .78rem; font-weight: 700; color: var(--text-muted); margin-top: 4px; }
-  .fin-kpi small { display: block; font-size: .74rem; color: var(--text-muted); margin-top: 6px; line-height: 1.35; }
+  .fin-kpi small { display: block; font-size: .75rem; color: var(--text-muted); margin-top: 6px; line-height: 1.35; }
   .fin-kpi--bien strong { color: var(--success); }
   .fin-kpi--mal strong { color: var(--danger); }
   .fin-kpi--regalo strong { color: var(--warn); }
 
   .fin-graficos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 860px) { .fin-graficos { grid-template-columns: 1fr; } }
+  @media (max-width: 1099px) { .fin-graficos { grid-template-columns: 1fr; } }
   .fin-svg { width: 100%; height: auto; display: block; overflow: visible; }
   .fin-leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; font-weight: 700;
     color: var(--text-muted); margin: 0 0 10px; }
@@ -241,7 +225,7 @@ $meses = array_slice($r['meses'], -12);
   .fin-tabla-marco { overflow-x: auto; margin: 4px -4px 0; padding: 0 4px; }
   .fin-tabla { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 560px; }
   .fin-tabla th, .fin-tabla td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
-  .fin-tabla th { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em;
+  .fin-tabla th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em;
     color: var(--text-muted); font-weight: 700; }
   .fin-tabla tbody tr:last-child td { border-bottom: 0; }
   .fin-tabla .fin-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -249,28 +233,12 @@ $meses = array_slice($r['meses'], -12);
   .fin-ingreso { color: var(--success); font-weight: 700; }
   .fin-vacio { padding: 22px 4px; color: var(--text-muted); font-size: .92rem; }
   .fin-borrar { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--text-muted);
-    border-radius: 8px; line-height: 0; }
+    border-radius: 8px; line-height: 0; min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
   .fin-borrar:hover { color: var(--danger); background: var(--danger-soft); }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div>
-      <h1>Finanzas</h1>
-      <p class="muted">
-        Lo que se invierte se carga acá. Lo que entra por las fiestas se lee solo del cobro de
-        cada ficha, así que no hay que anotarlo dos veces.
-      </p>
-    </div>
-    <form method="post" class="inline-form">
-      <?= admin_csrf_field() ?>
-      <input type="hidden" name="action" value="logout">
-      <button class="btn btn-ghost" type="submit"><?= admin_icon('logout') ?> Salir</button>
-    </form>
-  </header>
-
-  <?= admin_nav('finanzas') ?>
+<?= admin_marco_abrir('finanzas', 'Finanzas', ['subtitulo' => 'Lo que se invierte se carga acá. Lo que entra por las fiestas se lee solo del cobro de cada ficha, así que no hay que anotarlo dos veces.']) ?>
 
   <?php if ($aviso !== ''): ?><p class="alert alert-ok"><?= h($aviso) ?></p><?php endif; ?>
   <?php foreach ($errores as $e): ?><p class="alert alert-error"><?= h($e) ?></p><?php endforeach; ?>
@@ -281,7 +249,6 @@ $meses = array_slice($r['meses'], -12);
     </p>
   <?php endif; ?>
 
-  <main>
 
     <!-- ============ LOS CUATRO NÚMEROS ============ -->
     <section class="fin-kpis">
@@ -365,7 +332,7 @@ $meses = array_slice($r['meses'], -12);
             <text x="<?= $x + 32 ?>" y="<?= $altoBarras + 20 ?>" text-anchor="middle"
                   font-size="12" font-weight="700" fill="var(--text-muted)"><?= h(fin_mes_corto($m['mes'])) ?></text>
           <?php endforeach; ?>
-          <text x="<?= $margenIzq ?>" y="<?= $altoBarras + 33 ?>" font-size="11" fill="var(--text-muted)">
+          <text x="<?= $margenIzq ?>" y="<?= $altoBarras + 33 ?>" font-size="12" fill="var(--text-muted)">
             Barra más alta: <?= h(cb_format_clp($tope)) ?>
           </text>
         </svg>
@@ -491,7 +458,7 @@ $meses = array_slice($r['meses'], -12);
                   <?= admin_csrf_field() ?>
                   <input type="hidden" name="action" value="borrar">
                   <input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
-                  <button class="fin-borrar" type="submit" title="Borrar" aria-label="Borrar"><?= admin_icon('trash') ?></button>
+                  <button class="fin-borrar" type="submit" title="Borrar" aria-label="Borrar"><?= admin_icono('trash', 16) ?></button>
                 </form>
               </td>
             </tr>
@@ -543,7 +510,6 @@ $meses = array_slice($r['meses'], -12);
       <?php endif; ?>
     </section>
 
-  </main>
-</div>
+<?= admin_marco_cerrar() ?>
 </body>
 </html>

@@ -144,12 +144,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cambi
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Recuperar la contraseña · CumpleBooth</title>
+<title>CumpleClick Admin · Recuperar la contraseña</title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 </head>
 <body class="login-body">
   <div class="login-card">
-    <h1>CumpleBooth</h1>
+    <h1>CumpleClick</h1>
     <p class="muted">Recuperar la contraseña</p>
 
     <?php foreach ($errores as $e): ?><p class="alert alert-error"><?= h($e) ?></p><?php endforeach; ?>

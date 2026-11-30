@@ -17,6 +17,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($s): string
 {
@@ -40,25 +42,6 @@ function admin_csrf_check(): bool
 function admin_csrf_field(): string
 {
     return '<input type="hidden" name="csrf" value="' . h(admin_csrf_token()) . '">';
-}
-
-function admin_icon(string $name): string
-{
-    $icons = [
-        'copy' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-        'chart' => '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
-        'external' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>',
-        'logout' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
-        'check' => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-        'warn' => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><circle cx="12" cy="12" r="10"/><path d="M12 17h.01"/></svg>',
-        'lock' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-        'party' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12v0c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 9"/><path d="m6 16 6.5-6.5"/></svg>',
-        'palette' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/></svg>',
-        'download' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>',
-        'link' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
-        'sign' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3-1 5-3 7-6l7-10a2 2 0 0 0-3-3L4 12c-2 2-2 6-1 9Z"/><path d="M14 8l2 2"/><path d="M3 21h18"/></svg>',
-    ];
-    return $icons[$name] ?? '';
 }
 
 function admin_status_class(string $status): string
@@ -129,11 +112,11 @@ if (!$loggedIn) {
 <body class="login-body">
   <main class="login-card">
     <div class="login-logo">
-      <span class="logo-mark"><?= admin_icon('party') ?></span>
+      <span class="logo-mark"><?= admin_icono('confetti') ?></span>
       CumpleClick <span>Admin</span>
     </div>
     <?php if ($loginError !== ''): ?>
-      <p class="alert alert-error"><?= admin_icon('warn') ?> <?= h($loginError) ?></p>
+      <p class="alert alert-error"><?= admin_icono('warning', 16) ?> <?= h($loginError) ?></p>
     <?php endif; ?>
     <form method="post" action="aceptaciones.php" class="login-form">
       <?= admin_csrf_field() ?>
@@ -141,7 +124,7 @@ if (!$loggedIn) {
       <input type="hidden" name="return_to" value="<?= h($returnTo) ?>">
       <label for="password">Contraseña</label>
       <div class="input-icon">
-        <?= admin_icon('lock') ?>
+        <?= admin_icono('lock') ?>
         <input type="password" id="password" name="password" required autofocus placeholder="••••••••">
       </div>
       <button type="submit" class="btn btn-cta btn-block">Ingresar</button>
@@ -357,7 +340,7 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleClick Admin · Aceptación de Términos</title>
+<title><?= h(admin_titulo_pestana('Aceptación de Términos')) ?></title>
 <style>
 <?php require __DIR__ . '/_style.css.php'; ?>
 .acc-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .75rem 1rem; }
@@ -371,30 +354,15 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div class="logo">
-      <img src="../brand/cumpleclick-mark.svg" alt="CumpleClick" width="36" height="36" style="display:block">
-      CumpleClick <span>Admin</span>
-    </div>
-    <form method="post" action="<?= h($selfUrl) ?>" class="inline-form logout-btn">
-      <?= admin_csrf_field() ?><input type="hidden" name="action" value="logout">
-      <button class="btn btn-ghost" type="submit"><?= admin_icon('logout') ?> Salir</button>
-    </form>
-  </header>
-
-  <?= admin_nav('aceptaciones') ?>
-
-  <main>
-    <a class="detail-back" href="index.php">← Volver a fiestas</a>
+<?= admin_marco_abrir('fiestas', 'Aceptación de Términos') ?>
     <?php if ($okMessage): ?>
-      <p class="alert alert-ok"><?= admin_icon('check') ?> <?= h($okMessage) ?></p>
+      <p class="alert alert-ok"><?= admin_icono('check', 16) ?> <?= h($okMessage) ?></p>
     <?php endif; ?>
     <?php if (!empty($errors)): ?>
-      <div class="alert alert-error"><?= admin_icon('warn') ?><ul><?php foreach ($errors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
+      <div class="alert alert-error"><?= admin_icono('warning', 16) ?><ul><?php foreach ($errors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>
     <?php if ($legalError): ?>
-      <div class="alert alert-error"><?= admin_icon('warn') ?> Documentos legales inconsistentes: <?= h($legalError) ?>. No se pueden emitir enlaces hasta corregirlo.</div>
+      <div class="alert alert-error"><?= admin_icono('warning', 16) ?> Documentos legales inconsistentes: <?= h($legalError) ?>. No se pueden emitir enlaces hasta corregirlo.</div>
     <?php endif; ?>
 
     <?php if ($party !== null && empty($errors)): ?>
@@ -416,8 +384,8 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
           <p class="muted small">Envíalo por WhatsApp o correo a <?= h($state['row']['client_email'] ?? '') ?>. Mientras esté pendiente, lo puedes volver a copiar desde el historial.</p>
           <div class="acc-link">
             <input type="text" readonly value="<?= h($flash['url']) ?>" onclick="this.select()" aria-label="Enlace de aceptación">
-            <button type="button" class="btn btn-icon" data-copy="<?= h($flash['url']) ?>" title="Copiar enlace"><?= admin_icon('copy') ?></button>
-            <a class="btn btn-icon" href="<?= h($flash['url']) ?>" target="_blank" rel="noopener" title="Abrir"><?= admin_icon('external') ?></a>
+            <button type="button" class="btn btn-icon" data-copy="<?= h($flash['url']) ?>" title="Copiar enlace"><?= admin_icono('copy', 16) ?></button>
+            <a class="btn btn-icon" href="<?= h($flash['url']) ?>" target="_blank" rel="noopener" title="Abrir"><?= admin_icono('arrow-square-out', 16) ?></a>
           </div>
           <?php /* El enlace va oculto en el formulario porque ya está a la vista en esta misma
                    pantalla: mandarlo de vuelta no expone nada nuevo, y es la única vez que
@@ -427,13 +395,13 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
             <input type="hidden" name="action" value="enviar_firma">
             <input type="hidden" name="id" value="<?= (int) $flash['id'] ?>">
             <input type="hidden" name="url" value="<?= h($flash['url']) ?>">
-            <button class="btn btn-primary" type="submit"><?= admin_icon('check') ?> Enviar por correo a <?= h($state['row']['client_email'] ?? '') ?></button>
+            <button class="btn btn-primary" type="submit"><?= admin_icono('check', 16) ?> Enviar por correo a <?= h($state['row']['client_email'] ?? '') ?></button>
           </form>
           <?php $textoFirmaWa = $mensajeFirmaWa($state['row'] ?? [], $flash['url']); ?>
           <div class="inline-form" style="margin-top:10px">
             <a class="btn btn-ghost" target="_blank" rel="noopener"
                href="<?= h($hrefWa($state['row'] ?? [], $textoFirmaWa)) ?>">Mandar por WhatsApp</a>
-            <button type="button" class="btn btn-ghost" data-copy="<?= h($textoFirmaWa) ?>"><?= admin_icon('copy') ?> Copiar el mensaje</button>
+            <button type="button" class="btn btn-ghost" data-copy="<?= h($textoFirmaWa) ?>"><?= admin_icono('copy', 16) ?> Copiar el mensaje</button>
           </div>
         </section>
       <?php endif; ?>
@@ -442,9 +410,9 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
         <h2><?= h($party['admin_label'] ?: $party['nombre']) ?> <span class="badge <?= admin_status_class($state['status']) ?>"><?= h(cb_acceptance_status_label($state['status'])) ?></span></h2>
         <p class="muted small"><?= h($party['birthday_person_name']) ?> · <?= h($party['fecha'] ?: 'sin fecha') ?> · <?= h(cb_acceptance_plan_labels()[(string) ($party['service_plan'] ?? 'booth')] ?? $party['service_plan']) ?> · slug: <?= h($publicSlug) ?></p>
         <?php if (in_array($state['status'], ['accepted', 'waived'], true)): ?>
-          <p><?= admin_icon('check') ?> La fiesta puede activarse. <?= $state['status'] === 'waived' ? 'Motivo de exención: <em>' . h($state['row']['waived_reason'] ?? '') . '</em>' : 'Aceptó <strong>' . h($state['row']['signer_name'] ?? '') . '</strong> (RUT ' . h($state['row']['signer_rut'] ?? '') . ') el ' . h(cb_chile_datetime((string) ($state['row']['accepted_at'] ?? ''))) . '.' ?></p>
+          <p><?= admin_icono('check', 16) ?> La fiesta puede activarse. <?= $state['status'] === 'waived' ? 'Motivo de exención: <em>' . h($state['row']['waived_reason'] ?? '') . '</em>' : 'Aceptó <strong>' . h($state['row']['signer_name'] ?? '') . '</strong> (RUT ' . h($state['row']['signer_rut'] ?? '') . ') el ' . h(cb_chile_datetime((string) ($state['row']['accepted_at'] ?? ''))) . '.' ?></p>
         <?php else: ?>
-          <p><?= admin_icon('warn') ?> <strong>Esta fiesta no puede activarse</strong> hasta que el cliente acepte los Términos y firme, o la eximas explícitamente (solo demos o uso interno).</p>
+          <p><?= admin_icono('warning', 16) ?> <strong>Esta fiesta no puede activarse</strong> hasta que el cliente acepte los Términos y firme, o la eximas explícitamente (solo demos o uso interno).</p>
         <?php endif; ?>
       </section>
 
@@ -476,9 +444,9 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
                 <td>
                   <div class="acc-actions">
                     <?php if ($row['status'] === 'accepted'): ?>
-                      <a class="btn btn-ghost btn-sm" href="<?= h($selfUrl) ?>&amp;action=comprobante&amp;id=<?= (int) $row['id'] ?>"><?= admin_icon('download') ?> Comprobante</a>
-                      <a class="btn btn-ghost btn-sm" href="<?= h($selfUrl) ?>&amp;action=pdf&amp;id=<?= (int) $row['id'] ?>"><?= admin_icon('download') ?> PDF</a>
-                      <a class="btn btn-ghost btn-sm" href="<?= h($selfUrl) ?>&amp;action=firma&amp;id=<?= (int) $row['id'] ?>" target="_blank" rel="noopener"><?= admin_icon('sign') ?> Firma</a>
+                      <a class="btn btn-ghost btn-sm" href="<?= h($selfUrl) ?>&amp;action=comprobante&amp;id=<?= (int) $row['id'] ?>"><?= admin_icono('download-simple', 18) ?> Comprobante</a>
+                      <a class="btn btn-ghost btn-sm" href="<?= h($selfUrl) ?>&amp;action=pdf&amp;id=<?= (int) $row['id'] ?>"><?= admin_icono('download-simple', 18) ?> PDF</a>
+                      <a class="btn btn-ghost btn-sm" href="<?= h($selfUrl) ?>&amp;action=firma&amp;id=<?= (int) $row['id'] ?>" target="_blank" rel="noopener"><?= admin_icono('signature', 18) ?> Firma</a>
                     <?php elseif (in_array($row['status'], ['pending', 'waived'], true)): ?>
                       <form method="post" action="<?= h($selfUrl) ?>" class="inline-form" data-confirm="¿Revocar el registro #<?= (int) $row['id'] ?>?">
                         <?= admin_csrf_field() ?><input type="hidden" name="action" value="revocar"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
@@ -498,18 +466,18 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
                       <?php $textoFila = $mensajeFirmaWa($row, $enlaceFila); ?>
                       <div class="acc-link">
                         <input type="text" readonly value="<?= h($enlaceFila) ?>" onclick="this.select()" aria-label="Enlace de aceptación #<?= (int) $row['id'] ?>">
-                        <button type="button" class="btn btn-icon" data-copy="<?= h($enlaceFila) ?>" title="Copiar enlace"><?= admin_icon('copy') ?></button>
-                        <a class="btn btn-icon" href="<?= h($enlaceFila) ?>" target="_blank" rel="noopener" title="Abrir"><?= admin_icon('external') ?></a>
+                        <button type="button" class="btn btn-icon" data-copy="<?= h($enlaceFila) ?>" title="Copiar enlace"><?= admin_icono('copy', 16) ?></button>
+                        <a class="btn btn-icon" href="<?= h($enlaceFila) ?>" target="_blank" rel="noopener" title="Abrir"><?= admin_icono('arrow-square-out', 16) ?></a>
                       </div>
                       <div class="inline-form" style="margin-top:8px">
                         <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="<?= h($hrefWa($row, $textoFila)) ?>">Mandar por WhatsApp</a>
-                        <button type="button" class="btn btn-ghost btn-sm" data-copy="<?= h($textoFila) ?>"><?= admin_icon('copy') ?> Copiar el mensaje</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-copy="<?= h($textoFila) ?>"><?= admin_icono('copy', 16) ?> Copiar el mensaje</button>
                         <form method="post" action="<?= h($selfUrl) ?>" class="inline-form">
                           <?= admin_csrf_field() ?>
                           <input type="hidden" name="action" value="enviar_firma">
                           <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
                           <input type="hidden" name="url" value="<?= h($enlaceFila) ?>">
-                          <button class="btn btn-ghost btn-sm" type="submit"><?= admin_icon('check') ?> Enviar por correo</button>
+                          <button class="btn btn-ghost btn-sm" type="submit"><?= admin_icono('check', 16) ?> Enviar por correo</button>
                         </form>
                       </div>
                     <?php else: ?>
@@ -518,7 +486,7 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
                           : 'Este enlace se emitió antes de que el admin pudiera volver a mostrarlo. Para copiarlo o mandarlo por WhatsApp, emite uno nuevo: el anterior deja de funcionar.' ?></p>
                       <form method="post" action="<?= h($selfUrl) ?>" class="inline-form" data-confirm="Se emite un enlace nuevo para el registro #<?= (int) $row['id'] ?> y el anterior deja de funcionar, también si ya lo mandaste por correo. ¿Seguir?">
                         <?= admin_csrf_field() ?><input type="hidden" name="action" value="reemitir"><input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
-                        <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icon('link') ?> Emitir enlace nuevo</button>
+                        <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icono('link', 18) ?> Emitir enlace nuevo</button>
                       </form>
                     <?php endif; ?>
                   </td>
@@ -533,10 +501,10 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
 
       <?php if ($state['status'] !== 'accepted' && !$legalError): ?>
       <section class="card form-card">
-        <h2><?= admin_icon('link') ?> Generar enlace de aceptación</h2>
+        <h2><?= admin_icono('link', 18) ?> Generar enlace de aceptación</h2>
         <p class="muted small">Documentos versión <strong><?= h($bundle['version']) ?></strong> · hash <code><?= h(substr($bundle['sha256'], 0, 16)) ?>…</code>. El cliente verá este Resumen del Plan junto a los documentos; revisa que coincida con lo acordado.</p>
         <?php if ($formErrors): ?>
-          <div class="alert alert-error"><?= admin_icon('warn') ?><ul><?php foreach ($formErrors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
+          <div class="alert alert-error"><?= admin_icono('warning', 16) ?><ul><?php foreach ($formErrors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
         <?php endif; ?>
         <form method="post" action="<?= h($selfUrl) ?>" class="party-form">
           <?= admin_csrf_field() ?>
@@ -561,7 +529,7 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
             <?php endforeach; ?>
           </div>
           <div class="form-actions">
-            <button type="submit" class="btn btn-cta"><?= admin_icon('link') ?> Generar enlace</button>
+            <button type="submit" class="btn btn-cta"><?= admin_icono('link', 18) ?> Generar enlace</button>
           </div>
         </form>
       </section>
@@ -578,8 +546,7 @@ $relationships = ['madre' => 'Madre', 'padre' => 'Padre', 'tutor' => 'Tutor/a le
       </section>
       <?php endif; ?>
     <?php endif; ?>
-  </main>
-</div>
+<?= admin_marco_cerrar() ?>
 <script>
 (function () {
   function fallbackCopy(text, done) {

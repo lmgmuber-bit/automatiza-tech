@@ -337,7 +337,7 @@ input[type="number"].frame-value {
   border: 1.5px solid var(--border); border-radius: var(--radius-sm);
   padding: 9px 12px; font: inherit; font-weight: 400; min-height: 42px; background: #fff; color: var(--text);
 }
-@media (max-width: 720px) { .contacto-fila { grid-template-columns: 1fr; } }
+@media (max-width: 767px) { .contacto-fila { grid-template-columns: 1fr; } }
 
 /* --- Lista de fiestas --- */
 .list-header {
@@ -355,17 +355,6 @@ input[type="number"].frame-value {
   background: var(--primary-soft); color: var(--primary);
 }
 .empty-state p { margin: 0; font-size: .98rem; }
-
-.party-list { display: flex; flex-direction: column; gap: 14px; }
-.party-card {
-  display: flex; flex-direction: column; gap: 14px;
-  transition: box-shadow .2s, transform .2s;
-  border-top: 3px solid var(--chip-accent, var(--primary));
-}
-.party-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
-.party-main { display: flex; flex-direction: column; gap: 4px; }
-.party-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.party-title strong { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; }
 
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -562,12 +551,12 @@ input[type="number"].frame-value {
 .prompt-history-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .prompt-history-text { margin: 0 0 8px; font: .78rem/1.4 ui-monospace, Consolas, monospace; color: var(--text-muted); white-space: pre-wrap; word-break: break-word; }
 
-/* --- Responsive: a 480px las cards apilan --- */
-@media (max-width: 480px) {
+/* --- Responsive: en celular (menos de 768px) las cards apilan --- */
+@media (max-width: 767px) {
   .topbar { flex-direction: column; align-items: flex-start; }
   .kpis { margin-left: 0; width: 100%; }
   .kpi-card { flex: 1; }
-  .party-title, .party-url, .party-actions { flex-direction: column; align-items: stretch; }
+  .party-url, .party-actions { flex-direction: column; align-items: stretch; }
   .party-url input { min-width: 0; }
   .btn { width: 100%; }
   /* Sin `wrap`, una barra con varios botones los deja a todos al 100% en una sola fila:
@@ -576,7 +565,6 @@ input[type="number"].frame-value {
   .inline-form .btn { width: 100%; }
   .themes-grid { grid-template-columns: 1fr; }
   .theme-detail-head, .detail-section-head { flex-direction: column; align-items: stretch; }
-  .detail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .asset-detail-grid { grid-template-columns: 1fr; }
   .detail-upload-form { justify-content: flex-start; }
   .production-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -584,8 +572,9 @@ input[type="number"].frame-value {
   .asset-slot-upload { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 820px) and (min-width: 481px) { .detail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 900px) { .production-studio { grid-template-columns: 1fr; } }
+/* Excepción a los dos cortes: con el menú lateral de 212px, 4 estadísticas en fila no caben bajo 1100px (contenido de ~500 a ~830px; la medición original fue 820px sin menú) y el estudio de producción, que pide 686px de contenido, tampoco cabe en dos columnas hasta ahí. Los números salen de las medidas del menú y de la regla antigua, no de un navegador: confirmar con la medición automática. */
+@media (max-width: 1099px) { .detail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1099px) { .production-studio { grid-template-columns: 1fr; } }
 
 /* Calibrador visual persistente de frameBox. */
 .frame-calibrator { border: 1px solid #ddd6fe; border-radius: 16px; padding: 16px; }
@@ -595,7 +584,7 @@ input[type="number"].frame-value {
 .frame-grid { display: grid; grid-template-columns: repeat(4, minmax(72px, 1fr)); gap: 10px; }
 .frame-grid label { display: grid; gap: 4px; font-size: .8rem; font-weight: 700; }
 .frame-grid input { width: 100%; }
-@media (max-width: 520px) { .frame-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 767px) { .frame-grid { grid-template-columns: repeat(2, 1fr); } }
 
 /* --- Modal vista previa de imágenes en inventario de assets --- */
 .asset-preview { cursor: pointer; transition: opacity .15s; }
@@ -637,7 +626,7 @@ input[type="number"].frame-value {
 }
 .modal-close:hover { background: rgba(255,255,255,.28); }
 
-@media (max-width: 480px) {
+@media (max-width: 767px) {
   .modal-overlay { padding: 8px; }
   .modal-content { max-width: 98vw; max-height: 88vh; border-radius: var(--radius-sm); }
   .modal-content img { max-width: 98vw; max-height: 84vh; }
@@ -659,7 +648,7 @@ input[type="number"].frame-value {
 .modal-prev { left: 8px; }
 .modal-next { right: 8px; }
 
-@media (max-width: 480px) {
+@media (max-width: 767px) {
   .modal-nav { width: 36px; height: 46px; border-radius: 8px; font-size: 1.6rem; }
   .modal-prev { left: 4px; }
   .modal-next { right: 4px; }
@@ -708,7 +697,7 @@ input[type="number"].frame-value {
 .plain-list li { font-size: .92rem; color: var(--text-muted); }
 .plain-list strong { color: var(--text); }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .album-context { margin-left: 0; width: 100%; }
   .album-back { margin-left: 0; }
 }
@@ -873,7 +862,7 @@ html:has(.profile-savebar) { scroll-padding-bottom:110px; }
 /* `1fr` respeta el min-content del hijo: el select de tipo de evento, con
    opciones largas, inflaba la columna y hacía scrollear la página entera en
    horizontal. `minmax(0,1fr)` deja que el contenido se encoja. */
-@media(max-width:760px){.profile-grid--2,.profile-grid--3{grid-template-columns:minmax(0,1fr)}.profile-field-row,.profile-sort-row{grid-template-columns:minmax(0,1fr)}.profile-field-row{align-items:stretch}.profile-order-actions{justify-content:flex-end}.privacy-card{grid-template-columns:1fr}.profile-savebar{bottom:4px}.event-profile-admin .btn{white-space:normal}.profile-page-actions{justify-content:flex-start;width:100%}.profile-status{width:100%}}
+@media(max-width:767px){.profile-grid--2,.profile-grid--3{grid-template-columns:minmax(0,1fr)}.profile-field-row,.profile-sort-row{grid-template-columns:minmax(0,1fr)}.profile-field-row{align-items:stretch}.profile-order-actions{justify-content:flex-end}.privacy-card{grid-template-columns:1fr}.profile-savebar{bottom:4px}.event-profile-admin .btn{white-space:normal}.profile-page-actions{justify-content:flex-start;width:100%}.profile-status{width:100%}}
 .event-profile-admin .field,.event-profile-admin .field select,.event-profile-admin .field input,.event-profile-admin .field textarea { max-width:100%;min-width:0; }
 .event-profile-admin select { text-overflow:ellipsis; }
 @media(prefers-reduced-motion:reduce){.profile-switch span,.profile-switch span::after{transition:none}}
@@ -952,3 +941,185 @@ html:has(.profile-savebar) { scroll-padding-bottom:110px; }
 .foto-kiosco__marca input:focus-visible ~ img { outline: 3px solid var(--cta); outline-offset: -3px; }
 .foto-kiosco .tile-body { padding: 8px 10px 10px; }
 .foto-kiosco .tile-nombre { margin: 0 0 2px; font-size: .86rem; overflow-wrap: anywhere; }
+
+/* ── Marco 2026-11 ── */
+/* Marco común (AT-CUMPLECLICK-029): barra en celular, menú fijo desde 768px. Cortes únicos: 768 y 1100. */
+.marco { min-height: 100vh; }
+.marco-barra {
+  position: sticky; top: 0; z-index: 30; height: 56px; padding: 0 16px;
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card-bg); border-bottom: 1px solid var(--border);
+}
+.marco-isotipo { display: block; flex: none; }
+.marco-barra-titulo { flex: 1; min-width: 0; font-size: 1.15rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.marco-boton {
+  min-height: 44px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--card-bg); color: var(--text); font: inherit; font-size: 1rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-decoration: none;
+}
+.marco-boton:hover { background: var(--primary-soft); }
+.marco-boton svg, .marco-item svg, .marco-perfil svg { flex: none; }
+.marco a:focus-visible, .marco button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.marco-menu {
+  background: var(--card-bg); padding: 12px 14px 0; display: flex; flex-direction: column; gap: 2px;
+  border-bottom: 1px solid var(--border);
+}
+.marco-menu-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 4px; }
+.marco-marca { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 1.4rem; font-weight: 800; color: var(--primary-dark); }
+.marco-cerrar { display: none; }
+.marco-grupo { margin: 10px 0 0 12px; font-size: .8125rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+.marco-item {
+  min-height: 44px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 10px;
+  padding: 0 12px; font-size: 1rem; font-weight: 600; color: var(--text); text-decoration: none;
+}
+.marco-item:hover { background: var(--bg2); }
+.marco-item.activa { background: var(--primary-soft); font-weight: 700; }
+.marco-contador {
+  margin-left: auto; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px;
+  background: var(--cta-dark); color: #fff; font-size: .8125rem; font-weight: 700; display: grid; place-items: center;
+}
+.marco-pie {
+  margin-top: 12px; padding: 12px 12px 16px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  /* Pegado al borde de abajo: en una pantalla baja el menú se desliza y «Salir» sigue a la mano. */
+  position: sticky; bottom: 0; background: var(--card-bg);
+}
+.marco-pie form { margin: 0; }
+.marco-quien { display: flex; flex-direction: column; min-width: 0; }
+.marco-nombre { font-weight: 700; overflow-wrap: anywhere; }
+.marco-perfil { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: .9375rem; font-weight: 600; color: var(--text-muted); text-decoration: none; }
+.marco-perfil:hover { color: var(--primary-dark); }
+
+.marco-contenido { padding: 16px; min-width: 0; }
+.marco-titulo { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+/* En celular el título ya está en la barra: el h1 queda para lectores de pantalla. */
+.marco-titulo h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.marco-subtitulo { margin: 2px 0 0; font-size: .9375rem; font-weight: 500; color: var(--text-muted); }
+.marco-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Sin JavaScript el menú ya está desplegado: el botón «Menú» de la barra no hace falta. */
+html:not(.js) .marco-boton[data-abre] { display: none; }
+
+/* Con JavaScript, en celular el menú parte plegado y se abre como panel sobre el contenido. */
+@media (max-width: 767.98px) {
+  .js .marco-menu {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; width: min(320px, 86vw);
+    overflow-y: auto; border-right: 1px solid var(--border); border-bottom: 0;
+    box-shadow: var(--shadow-hover); transform: translateX(-102%); visibility: hidden;
+    transition: transform .2s ease, visibility 0s linear .2s;
+  }
+  .js .marco-menu.abierto { transform: none; visibility: visible; transition: transform .2s ease, visibility 0s; }
+  .js .marco-cerrar { display: inline-flex; }
+}
+@media (min-width: 768px) {
+  .marco { display: flex; align-items: flex-start; }
+  .marco-barra, .marco-cerrar, .js .marco-cerrar { display: none; }
+  .marco-menu {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto; flex: none; width: 212px;
+    border-bottom: 0; border-right: 1px solid var(--border); padding: 18px 14px 0;
+  }
+  .marco-pie { margin-top: auto; flex-wrap: wrap; }
+  .marco-menu { overscroll-behavior: contain; }
+  .marco-contenido { flex: 1; padding: 24px 28px; }
+  .marco-titulo h1 { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+}
+@media (min-width: 1100px) {
+  .marco-menu { width: 240px; }
+  .marco-contenido { padding: 28px 32px; max-width: 1200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .marco-menu, .js .marco-menu.abierto { transition: none; }
+}
+
+/* ── Reglas de tamaño 2026-11 ── */
+/* Reglas comunes (AT-CUMPLECLICK-029, spec §7): campos a 16px, controles de 44px, foco visible, piso de 12px. */
+/* `!important` solo en font-size y min-height: hay reglas con clase (`.cobro-grid input`, `.fotos-opcion select`, los campos de archivo) y estilos de cada página que, con más especificidad, harían perder estas reglas sin avisar. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: max(16px, 1rem) !important; }
+.btn, .tab, .filtro, .asset-filter,
+label:has(> input[type="checkbox"]), label:has(> input[type="radio"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select,
+input[type="file"]::file-selector-button { min-height: 44px !important; }
+input[type="file"]::file-selector-button { font: inherit; cursor: pointer; }
+/* Casillas: se dibujan chicas, pero la etiqueta que las envuelve da la zona de toque de 44px. */
+.checkbox-field, .check-row, .fotos-todas, .fotos-opcion { min-height: 44px; }
+.tile-marca { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.small, .muted.small { font-size: max(12px, .85rem); }
+.badge, .chip { font-size: max(12px, .75rem); }
+/* Piso de 12px: cada selector con letra menor sube a .75rem (12px). */
+.kpi-text span, .production-steps span, .asset-group-label, .asset-meta-list dt,
+.envios__pdf, .profile-field-cell > span, .production-studio .eyebrow { font-size: .75rem; }
+code { font-size: max(12px, .88em); }
+
+/* ── Fiestas 2026-11 ── */
+/* Lista de fiestas (AT-CUMPLECLICK-029, tarea A5): tarjeta corta, filtros, buscador y cuadro «Más». */
+.fiestas-barra { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.filtros { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.filtro {
+  flex: none; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px;
+  background: var(--primary-soft); color: var(--text); font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.filtro:hover { background: var(--border); }
+.filtro.activo { background: var(--primary); color: #fff; }
+.buscador { display: flex; gap: 8px; }
+.buscador input[type="search"] {
+  flex: 1; min-width: 0; padding: 0 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  background: #fff; color: var(--text); font-family: var(--font-body);
+}
+.buscador .btn { width: auto; flex: none; }
+
+/* 300 px y no 320: a 1280 px el contenido mide 976 px y con 320 solo caben dos columnas (la maqueta aprobada trae tres). */
+.fiestas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.fiesta { display: flex; flex-direction: column; gap: 10px; min-width: 0; border-top: 3px solid var(--chip-accent, var(--primary)); }
+.fiesta-cabeza { display: flex; flex-direction: column; gap: 6px; }
+.fiesta-nombre { margin: 0; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.fiesta-pastillas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fiesta-datos { margin: 0; overflow-wrap: anywhere; }
+.fiesta-acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: auto; }
+.fiesta-op { width: 100%; justify-content: center; gap: 8px; min-width: 0; }
+.fiesta-op svg { flex: none; }
+.fiesta-op.copied { background: var(--success-soft); color: var(--success); }
+.fiesta-peligro { color: var(--danger); background: var(--danger-soft); }
+
+/* El cuadro «Más»: hoja desde abajo en celular, cuadro centrado de 420px desde tablet. */
+.hoja {
+  border: 0; padding: 0; background: var(--card-bg); color: var(--text); box-shadow: var(--shadow-hover);
+  width: 100%; max-width: none; max-height: 85dvh; margin: auto 0 0; overflow: auto;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.hoja::backdrop { background: rgba(40, 20, 70, .45); }
+.hoja-cuerpo { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.hoja-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.hoja-cabeza h2 { margin: 0; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.hoja-cabeza .btn { width: auto; flex: none; }
+.hoja-grupo { display: flex; flex-direction: column; gap: 8px; }
+.hoja-grupo h3 { margin: 0; font-size: .8125rem; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+.hoja .fiesta-op { justify-content: flex-start; }
+.hoja-form { display: flex; margin: 0; }
+.hoja-form .btn { width: 100%; }
+.hoja-invitado { flex-direction: column; gap: 8px; }
+.hoja-etiqueta { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.hoja-invitado input[type="text"], .hoja-invitado select {
+  min-width: 0; padding: 0 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  background: #fff; color: var(--text); font-family: var(--font-body);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hoja[open] { animation: hoja-sube .2s ease; }
+  @keyframes hoja-sube { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+@media (min-width: 768px) {
+  .hoja { width: 420px; max-width: calc(100vw - 32px); margin: auto; border-radius: var(--radius); }
+}
+@media (min-width: 1100px) {
+  .fiestas-barra { flex-direction: row; align-items: center; justify-content: space-between; }
+  .buscador { width: 360px; }
+}
+
+/* ── Arreglos puntuales 2026-11 ── */
+/* Temáticas: con `inline-flex` cada <strong> del aviso de límites era una columna; en celular el aviso es un párrafo. */
+@media (max-width: 767px) { .upload-limits { display: block; } .upload-limits svg { vertical-align: -3px; margin-right: 6px; } }
+/* Perfil del protagonista: la barra «Guardar» mide 128px cuando el texto se parte (bajo 1100px) y 72px en una línea; el formulario reserva su alto más 16px para que no tape el último campo. */
+#profile-form { --barra-guardar: 128px; padding-bottom: calc(var(--barra-guardar) + 16px); }
+#profile-form .profile-savebar { margin-bottom: calc(var(--barra-guardar) * -1); }
+@media (min-width: 1100px) { #profile-form { --barra-guardar: 72px; } }

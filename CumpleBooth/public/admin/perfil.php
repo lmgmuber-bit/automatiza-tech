@@ -18,6 +18,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($s): string
 {
@@ -85,29 +87,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleClick Admin · Mi perfil</title>
+<title><?= h(admin_titulo_pestana('Mi perfil')) ?></title>
 <style>
 <?php require __DIR__ . '/_style.css.php'; ?>
 </style>
+<style>
+/* Contraseña temporal pendiente: solo la barra con «Salir», sin menú (el portero no deja ir a otra página). */
+.marco-minimo { display: block; }
+.marco-minimo .marco-barra { display: flex; }
+.marco-minimo .marco-contenido { max-width: 720px; margin: 0 auto; }
+</style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div class="logo">
-      <img src="../brand/cumpleclick-mark.svg" alt="CumpleClick" width="36" height="36" style="display:block">
-      CumpleClick <span>Admin</span>
-    </div>
-    <div class="inline-form logout-btn">
-      <form method="post" action="perfil.php" class="inline-form">
-        <?= admin_csrf_field() ?><input type="hidden" name="action" value="logout">
-        <button class="btn btn-ghost" type="submit">Salir</button>
-      </form>
-    </div>
+<?php if ($yo['debe_cambiar']): ?>
+<div class="marco marco-minimo">
+  <header class="marco-barra">
+    <img class="marco-isotipo" src="../brand/cumpleclick-mark.svg" alt="" width="32" height="32">
+    <span class="marco-barra-titulo">Mi perfil</span>
+    <form method="post" action="perfil.php">
+      <?= admin_csrf_field() ?><input type="hidden" name="action" value="logout">
+      <button type="submit" class="marco-boton"><?= admin_icono('sign-out', 18) ?><span>Salir</span></button>
+    </form>
   </header>
-
-  <?php if (!$yo['debe_cambiar']): ?><?= admin_nav('') ?><?php endif; ?>
-
-  <main>
+  <main class="marco-contenido">
+    <div class="marco-titulo"><div><h1>Mi perfil</h1></div></div>
+<?php else: ?>
+<?= admin_marco_abrir('', 'Mi perfil') ?>
+<?php endif; ?>
     <?php if ($ok !== ''): ?><p class="alert alert-ok"><?= h($ok) ?></p><?php endif; ?>
     <?php if ($errores): ?>
       <div class="alert alert-error"><ul><?php foreach ($errores as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
@@ -117,7 +123,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <section class="card form-card">
         <h2>Clave maestra</h2>
         <p class="muted">Entraste con la clave maestra del superadministrador. No tiene nombre ni correo: para cambiarla usa <a href="recuperar.php">recuperar.php</a>. Si quieres entrar con tu correo, créate un usuario superadministrador en <a href="usuarios.php">Usuarios</a>.</p>
-        <p><a class="btn btn-ghost" href="index.php">Volver a las fiestas</a></p>
       </section>
     <?php else: ?>
       <?php if ($pendiente): ?>
@@ -181,7 +186,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </section>
       <?php endif; ?>
     <?php endif; ?>
-  </main>
-</div>
+<?= admin_marco_cerrar() ?>
 </body>
 </html>

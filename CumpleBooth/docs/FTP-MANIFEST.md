@@ -21,6 +21,58 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
+## NO DESPLEGADO — Panel responsivo, parte A: menú común, tarjeta de fiesta corta y tamaños (rama `claude/eventos-y-responsivo`, 30-nov-2026, AT-CUMPLECLICK-029)
+
+**Estado:** todo en la rama, nada en PROD. Sin migración y sin reconstruir el kiosco (`public/admin/` se sirve tal cual;
+no pasa por Vite). Destino en PROD: `public_html/app/admin/`. Cómo se usa y cómo se mantiene: `docs/PANEL-ADMIN-USO.md`.
+
+**Antes de subir:** respaldar los 17 archivos que se sobrescriben (todos menos los cuatro nuevos). Volver atrás es
+restaurar ese respaldo y borrar los cuatro nuevos; no hay cambios en la base.
+
+**Orden.** Las páginas nuevas necesitan los cuatro archivos nuevos: si una página llega antes que `_marco.php`, da error
+fatal. La hoja de estilos nueva cambia el aspecto de las páginas viejas (solo cosmético) durante el minuto que dure la subida.
+
+| # | Ruta local (`CumpleBooth/public/admin/`) | Destino (`app/admin/`) | | Nota |
+|---|---|---|---|---|
+| 1 | `_iconos.php` | `_iconos.php` | OBLIGATORIO | Nuevo. Generado; no editar a mano |
+| 1 | `_marco.php` | `_marco.php` | OBLIGATORIO | Nuevo |
+| 1 | `_fiestas.php` | `_fiestas.php` | OBLIGATORIO | Nuevo |
+| 1 | `marco.js` | `marco.js` | OBLIGATORIO | Nuevo. Estático |
+| 2 | `_style.css.php` | `_style.css.php` | OBLIGATORIO | Bloques nuevos al final; se quitaron las reglas de la tarjeta vieja |
+| 3 | `index.php` | `index.php` | OBLIGATORIO | Marco, tarjeta corta, «Más», filtros y buscador |
+| 3 | `aceptaciones.php`, `agenda.php`, `ajustes.php`, `comprobante.php`, `contenido.php`, `finanzas.php`, `mensajes.php`, `perfil.php`, `planes.php`, `usuarios.php` | mismo nombre | OBLIGATORIO | Marco común |
+| 3 | `leads.php`, `marca.php`, `invitations.php`, `event-profile.php` | mismo nombre | OBLIGATORIO | Marco común (antes no tenían menú) |
+| 3 | `recuperar.php` | `recuperar.php` | OPCIONAL | Solo el título y el encabezado visible («CumpleClick») |
+
+**No se sube:** `tests/`, `scripts/generar-iconos-admin.mjs`, `package.json`, `package-lock.json`, `node_modules/`, `docs/`,
+`Docs/`. **No se tocan en PROD:** `_acceso.php`, `ferias.php`, `album.php` (parte B), `lib.*.php`.
+
+**Verificación después de subir** (desde afuera, con sesión): `admin/index.php` abre con el menú nuevo; en un celular el
+menú se pliega tras «Menú»; «Más» de una fiesta abre y cada acción lleva a su página; un operador ve solo sus fiestas; y
+`sha256` de los 21 archivos igual al de la rama. `admin/ferias.php` y `admin/album.php` deben seguir abriendo con su
+encabezado anterior.
+
+**Probado** (30-nov-2026, PHP 8.2.29 sobre SQLite):
+`admin-marco-http.php` 258 comprobaciones, 0 fallos (cada página por rol; 403 de un operador en las páginas de
+superadministrador; acciones POST sobre una fiesta ajena sin efecto en la base; un solo `<main>` por página);
+`admin-iconos` 106, `admin-marco` 53, `admin-fiestas` 31, `backoffice-http` 35, `agenda-http` 30, `agenda` 158, `finanzas` 26,
+`comprobante` 23, `leads` 47, `event-profiles` 32, `cumple-adulto-http` 59, `ferias-http` 124, `album` 174; `lint.php` 244
+archivos. Medición con Chrome (`panel-responsivo.cjs --estricto`): 105 mediciones (21 pantallas, cinco anchos), 0
+incumplimientos fuera de Eventos y Álbum; lista de 8 fiestas a 360 px de 9.949 a 2.391 px; el menú del celular termina en
+el píxel 56. `npm test`: 367 pasan, 3 omitidas, 1 falla ajena y anterior («casa-munecas: falta musica-fondo.mp3», archivo
+que vive solo en el servidor).
+
+**No probado:**
+- En un celular y una tablet reales (todo es Chrome de escritorio con anchos simulados). El cuadro «Más» usa `<dialog>`;
+  en iOS existe desde la versión 15.4 y no se probó en un iPhone.
+- En MySQL ni con los datos de PROD (las pruebas usan SQLite y fiestas de ejemplo).
+- Con JavaScript desactivado (el menú queda desplegado por diseño; no se midió).
+- El cuadro «Más» y los `<details>` no entran en la medición automática; «Más» se revisó con dos capturas (360 y 1280).
+- Las capturas de página completa muestran el fondo del menú lateral cortado a una pantalla de alto: se midió con ventana
+  real a 1280×800, 768×1024 y 1024×600 y «Salir» queda alcanzable, pero nadie lo usó a mano.
+- En tablet y celular la tabla de Usuarios se desliza de lado dentro de su tarjeta; no se rediseñó.
+- Revisión B de Codex sobre esta rama: pendiente al escribir esto.
+
 ## Temática Casa de Muñecas: invitación, firma de Términos y kiosco (rama `claude/cumple-casa-gabby`, 29 al 31-oct-2026)
 
 Todo se sube con scripts privados (`herramientas/prod/cumple-gabby/`, fuera del repo) que cotejan con lo desplegado,

@@ -42,3 +42,25 @@ Pedido de Luis (29-nov-2026): que el panel se vea cómodo y profesional en cualq
 5. Roturas puntuales (hallazgo 9) y nombre de la marca (hallazgo 10).
 
 Estado (29-nov-2026): Luis aprobó este orden de trabajo y el nombre «Eventos» con tres tipos (feria o fecha especial, colegio o jardín, empresa). Maqueta del menú, la tarjeta, «Más» y la pestaña Eventos en celular, tablet y computador: https://claude.ai/artifact/AqLE5i77Wz8tN4S9izxkfX (privada, de Luis). Luis aprobó la maqueta, la regla de mundos y el orden de los PR el mismo día. Diseño: `Docs/superpowers/specs/2026-11-29-cumpleclick-panel-responsivo-eventos-design.md`; plan: `Docs/superpowers/plans/2026-11-29-cumpleclick-panel-responsivo-eventos.md`; ticket AT-CUMPLECLICK-029. Todavía no se cambió código del panel. Reparto con la sesión de Navidad: este trabajo cubre `public/admin/**`; las superficies públicas las ve esa sesión.
+
+## Después de la parte A (30-nov-2026)
+
+Misma medición, ahora como prueba del repositorio (`tests/backend/panel-responsivo.cjs`): 21 pantallas a 360, 390, 768,
+1024 y 1280 px con Chrome, base SQLite de ejemplo. Quedan fuera Eventos (`ferias.php`) y Álbum (`album.php`), que se migran
+en la parte B.
+
+| Hallazgo | Antes | Después |
+|---|---|---|
+| 1 y 2. Menú distinto por página; ocupa media pantalla | Terminaba entre el píxel 134 y el 734 según la página; cuatro páginas sin menú | Un solo menú; en el celular termina en el píxel 56 en las 19 pantallas medidas |
+| 3. Íconos incompletos | Dibujos distintos por página, repetidos | Phosphor 2.1.1, un ícono por opción; ninguna página define íconos propios |
+| 4. Tarjeta de 16 botones | Lista de 8 fiestas a 360 px: 9.949 px | 2.391 px; hasta cuatro botones por tarjeta y el resto en «Más» |
+| 5. Eventos dentro de «Fiestas» | — | Sin cambio: es la parte B |
+| 6. Campos bajo 16 px | 24 en Fiestas, 22 en Invitaciones y otros | 0 |
+| 7. Controles bajo 44 px | 104 en Temáticas y otros | 0 |
+| 8. Textos bajo 12 px | 62 en Temáticas, 36 en Perfil del protagonista y otros | 0 |
+| 9. Roturas puntuales | Aviso de límites en cinco columnas; «Guardar» tapaba una etiqueta | Corregidas |
+| 10. «CumpleBooth» en títulos | Cinco páginas | Ninguna |
+| 11. Cortes de ancho sueltos | Siete en la hoja común, más los de diez páginas | Dos (768 y 1100 px); dos excepciones a 1099 px comentadas |
+
+Incumplimientos del informe: 169 antes, 0 después (en modo estricto, sin contar las dos páginas de la parte B).
+Lo que la medición no cubre y sigue sin probarse está en `docs/FTP-MANIFEST.md`, apartado «No probado» de esta entrega.

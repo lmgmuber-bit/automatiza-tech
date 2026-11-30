@@ -57,7 +57,10 @@ checks:
   diseno_aprobado_por_luis: DONE
   builder_check: "DONE 2026-11-29 (subagente general-purpose, claude-sonnet-5-5; una contradicción corregida: Contenido es solo de super; sin preguntas para Luis)"
   plan: "ESCRITO 2026-11-29, pendiente de la revisión de Luis: Docs/superpowers/plans/2026-11-29-cumpleclick-panel-responsivo-eventos.md"
-  parte_a_implementada: NOT_RUN
+  parte_a_implementada: "DONE 2026-11-30 en la rama (sin desplegar). A1 íconos, A2 marco, A3 tamaños, A4 quince páginas al marco, A5 tarjeta corta y «Más», A6 arreglos puntuales. Implementó at-lienzo-claude (claude-sonnet-5-5) por tarea; revisó un subagente general-purpose (sonnet) en A1, A2, A3 y A4; A5 y A6 sin revisor de tarea propio (tope de agentes de Luis): las cubre la revisión B de Codex."
+  medicion_responsiva: "DONE 2026-11-30 — at-centinela-claude escribió tests/backend/panel-responsivo.cjs; el orquestador corrió la pasada estricta completa: 105 mediciones, 0 incumplimientos fuera de ferias.php y album.php."
+  permisos_por_rol: "DONE 2026-11-30 — at-centinela-claude: admin-marco-http.php 258/0 (403 de operador por URL directa, POST sobre fiesta ajena sin efecto, estructura). at-vigia-claude: NOT_RUN (no se convocó; lo suyo quedó cubierto como pruebas, sin dictamen de Vigía)."
+  calibre: "NOT_RUN — la parte A no toca la base."
   parte_b_implementada: NOT_RUN
   revision_b_codex: NOT_RUN
   prueba_en_celular_y_tablet_reales: NOT_RUN

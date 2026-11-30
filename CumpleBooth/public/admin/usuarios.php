@@ -197,7 +197,9 @@ usort($fiestasOrden, static function ($a, $b) use ($parties) {
 .usuarios-tabla { width: 100%; min-width: 900px; border-collapse: collapse; font-size: .92rem; }
 .usuarios-tabla th, .usuarios-tabla td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #ece6f3; vertical-align: top; }
 .usuarios-tabla th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
-.usuarios-tabla .acciones { display: flex; gap: 6px; flex-wrap: wrap; min-width: 190px; }
+/* Acciones apiladas y con texto que se parte: en fila la tabla no cabía ni a 1280 px y cortaba los botones. */
+.usuarios-tabla .acciones { display: flex; flex-direction: column; gap: 6px; width: 176px; }
+.usuarios-tabla .acciones .btn { width: 100%; white-space: normal; text-align: center; line-height: 1.2; }
 .usuarios-tabla .acciones form { display: inline; }
 .casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; }
 .casillas label { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; }

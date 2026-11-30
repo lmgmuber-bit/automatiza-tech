@@ -732,7 +732,6 @@ if (!empty($_SESSION['cc_predictions_token'])) {
   </div>
   <?php endif; ?>
 
-  <main>
     <?php if ($okMessage): ?>
       <p class="alert alert-ok"><?= admin_icono('check', 16) ?> <?= h($okMessage) ?></p>
     <?php endif; ?>

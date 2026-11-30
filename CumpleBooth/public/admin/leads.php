@@ -261,7 +261,7 @@ function cc_lead_solo_fecha(?string $iso): string
 .lead-correo { font-size:12.5px; color:#7A6E92; margin:8px 0 0; display:flex; align-items:center; gap:6px; }
 .lead-correo.is-error { color:#B4341C; }
 .lead-vacio { text-align:center; padding:44px 20px; color:#7A6E92; }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .lead-cuando { margin-left:0; width:100%; }
   .lead-estado-form { margin-left:0; width:100%; }
   .lead-estado-form select { flex:1; }

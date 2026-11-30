@@ -14,6 +14,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($s): string
 {
@@ -42,30 +44,6 @@ function admin_csrf_field(): string
 function admin_base_url(): string
 {
     return cb_public_base_url() . '/';
-}
-
-function admin_icon(string $name): string
-{
-    $icons = [
-        'edit' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-        'trash' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
-        'copy' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-        'external' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>',
-        'duplicate' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4a2 2 0 0 1 2-2h8"/></svg>',
-        'plus' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
-        'logout' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
-        'check' => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-        'warn' => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><circle cx="12" cy="12" r="10"/><path d="M12 17h.01"/></svg>',
-        'lock' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-        'party' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12v0c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 9"/><path d="m6 16 6.5-6.5"/></svg>',
-        'gallery' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
-        'download' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>',
-        'image' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
-        'video' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>',
-        'link' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
-        'refresh' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
-    ];
-    return $icons[$name] ?? '';
 }
 
 function admin_format_bytes(int $bytes): string
@@ -197,11 +175,11 @@ if (!$loggedIn) {
 <body class="login-body">
   <main class="login-card">
     <div class="login-logo">
-      <span class="logo-mark"><?= admin_icon('party') ?></span>
+      <span class="logo-mark"><?= admin_icono('confetti', 20) ?></span>
       CumpleClick <span>Admin</span>
     </div>
     <?php if ($loginError !== ''): ?>
-      <p class="alert alert-error"><?= admin_icon('warn') ?> <?= h($loginError) ?></p>
+      <p class="alert alert-error"><?= admin_icono('warning', 16) ?> <?= h($loginError) ?></p>
     <?php endif; ?>
     <form method="post" action="invitations.php" class="login-form">
       <?= admin_csrf_field() ?>
@@ -209,7 +187,7 @@ if (!$loggedIn) {
       <input type="hidden" name="return_to" value="<?= h($returnTo) ?>">
       <label for="password">Contraseña</label>
       <div class="input-icon">
-        <?= admin_icon('lock') ?>
+        <?= admin_icono('lock', 20) ?>
         <input type="password" id="password" name="password" required autofocus placeholder="••••••••">
       </div>
       <button type="submit" class="btn btn-cta btn-block">Ingresar</button>
@@ -628,7 +606,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleClick Admin · Invitaciones</title>
+<title><?= h(admin_titulo_pestana('Invitaciones')) ?></title>
 <style>
 <?php require __DIR__ . '/_style.css.php'; ?>
 .invite-wrap { max-width: 1180px; }
@@ -653,7 +631,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
 .status-rejected { background: var(--danger-soft); color: var(--danger); }
 
 .invite-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 22px; align-items: start; }
-@media (max-width: 900px) { .invite-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1099px) { .invite-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .invite-grid > * { min-width: 0; }
 .invite-grid input[type="file"] { width: 100%; min-width: 0; max-width: 100%; }
@@ -733,23 +711,12 @@ if (!empty($_SESSION['cc_predictions_token'])) {
 </style>
 </head>
 <body>
-<div class="wrap invite-wrap">
-  <header class="topbar">
-    <div class="logo">
-      <span class="logo-mark"><?= admin_icon('party') ?></span>
-      CumpleClick <span>Admin</span>
-    </div>
-    <form method="post" action="invitations.php?party=<?= rawurlencode($publicSlug) ?>" class="inline-form logout-btn">
-      <?= admin_csrf_field() ?><input type="hidden" name="action" value="logout">
-      <button class="btn btn-ghost" type="submit"><?= admin_icon('logout') ?> Salir</button>
-    </form>
-  </header>
+<?= admin_marco_abrir('fiestas', 'Invitaciones', ['subtitulo' => $party !== null ? (string) ($party['admin_label'] ?: $party['birthday_person_name']) : '']) ?>
+<div class="invite-wrap">
 
   <?php if ($party !== null): ?>
   <div class="invite-head" style="--chip-accent: <?= h($themeData['colors']['accent'] ?? '#7C3AED') ?>">
     <div>
-      <a class="back-link" href="index.php">← Volver a fiestas</a>
-      <h1>Invitaciones · <?= h($party['admin_label'] ?: $party['birthday_person_name']) ?></h1>
       <div class="invite-meta">
         <?= h($party['birthday_person_name']) ?> · <?= h($themeName) ?> · plan <?= h($party['service_plan']) ?>
         <?php if (!empty($party['gallery_enabled'])): ?> · galería habilitada<?php endif; ?>
@@ -757,9 +724,9 @@ if (!empty($_SESSION['cc_predictions_token'])) {
       </div>
     </div>
     <div class="party-actions">
-      <a class="btn btn-ghost" href="<?= h($baseUrl . '?p=' . rawurlencode($publicSlug)) ?>" target="_blank" rel="noopener"><?= admin_icon('external') ?> Fiesta</a>
+      <a class="btn btn-ghost" href="<?= h($baseUrl . '?p=' . rawurlencode($publicSlug)) ?>" target="_blank" rel="noopener"><?= admin_icono('arrow-square-out', 16) ?> Fiesta</a>
       <?php if (!empty($party['gallery_enabled'])): ?>
-        <a class="btn btn-ghost" href="<?= h($baseUrl . 'galeria.php?p=' . rawurlencode($publicSlug)) ?>" target="_blank" rel="noopener"><?= admin_icon('gallery') ?> Galería</a>
+        <a class="btn btn-ghost" href="<?= h($baseUrl . 'galeria.php?p=' . rawurlencode($publicSlug)) ?>" target="_blank" rel="noopener"><?= admin_icono('images', 18) ?> Galería</a>
       <?php endif; ?>
     </div>
   </div>
@@ -767,25 +734,24 @@ if (!empty($_SESSION['cc_predictions_token'])) {
 
   <main>
     <?php if ($okMessage): ?>
-      <p class="alert alert-ok"><?= admin_icon('check') ?> <?= h($okMessage) ?></p>
+      <p class="alert alert-ok"><?= admin_icono('check', 16) ?> <?= h($okMessage) ?></p>
     <?php endif; ?>
     <?php if (!empty($errors)): ?>
       <div class="alert alert-error">
-        <?= admin_icon('warn') ?>
+        <?= admin_icono('warning', 16) ?>
         <ul><?php foreach ($errors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul>
       </div>
     <?php endif; ?>
 
     <?php if ($party === null || $partyId === null): ?>
       <section class="card empty-state">
-        <span class="empty-icon"><?= admin_icon('warn') ?></span>
+        <span class="empty-icon"><?= admin_icono('warning', 16) ?></span>
         <p><strong>No se puede gestionar invitaciones.</strong><br><?= h($errors[0] ?? 'Verifica el enlace.') ?></p>
-        <a class="btn btn-ghost" href="index.php">Volver al panel</a>
       </section>
     <?php else: ?>
       <div class="invite-grid">
         <aside class="card">
-          <h2><?= admin_icon('plus') ?> Nueva invitación</h2>
+          <h2><?= admin_icono('plus', 18) ?> Nueva invitación</h2>
           <p class="muted small">Crea un registro de invitación. El enlace de descarga opaco se genera automáticamente y se mostrará una sola vez.</p>
           <form method="post" action="<?= h($invitationsUrl) ?>" enctype="multipart/form-data" class="invite-form">
             <?= admin_csrf_field() ?>
@@ -840,7 +806,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
           <h2>Invitaciones</h2>
           <?php if (empty($invitations)): ?>
             <div class="card empty-invitations">
-              <span class="empty-icon"><?= admin_icon('party') ?></span>
+              <span class="empty-icon"><?= admin_icono('confetti', 20) ?></span>
               <p><strong>Aún no hay invitaciones.</strong><br>Crea la primera con el formulario.</p>
             </div>
           <?php else: ?>
@@ -937,13 +903,13 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                   <label>Enlace público (se muestra una sola vez; guárdalo)</label>
                   <div class="token-row">
                     <input aria-label="Enlace público de la invitación" id="public-url-<?= (int) $inv['id'] ?>" type="text" readonly value="<?= h($publicUrl) ?>">
-                    <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('public-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icon('copy') ?> Copiar</button>
-                    <a class="btn btn-ghost btn-sm" href="<?= h($publicUrl) ?>" target="_blank" rel="noopener"><?= admin_icon('external') ?> Abrir</a>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('public-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icono('copy', 16) ?> Copiar</button>
+                    <a class="btn btn-ghost btn-sm" href="<?= h($publicUrl) ?>" target="_blank" rel="noopener"><?= admin_icono('arrow-square-out', 16) ?> Abrir</a>
                   </div>
                   <div class="token-row">
                     <input aria-label="Enlace de descarga" id="download-url-<?= (int) $inv['id'] ?>" type="text" readonly value="<?= h($downloadUrl) ?>">
-                    <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('download-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icon('copy') ?> Copiar descarga</button>
-                    <a class="btn btn-ghost btn-sm" href="<?= h($downloadUrl) ?>"><?= admin_icon('download') ?> Descargar</a>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('download-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icono('copy', 16) ?> Copiar descarga</button>
+                    <a class="btn btn-ghost btn-sm" href="<?= h($downloadUrl) ?>"><?= admin_icono('download-simple', 18) ?> Descargar</a>
                   </div>
                 </div>
                 <?php endif; ?>
@@ -951,7 +917,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                 <?php if ($shareUrl !== ''): ?>
                 <div class="token-row">
                   <input aria-label="Enlace para compartir" id="share-url-<?= (int) $inv['id'] ?>" type="text" readonly value="<?= h($shareUrl) ?>">
-                  <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('share-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icon('copy') ?> Copiar enlace</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('share-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icono('copy', 16) ?> Copiar enlace</button>
                 </div>
                 <p class="small muted">
                   Enlace de respaldo, por si el hosting pierde la regla de URL bonita:<br>
@@ -965,8 +931,8 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                   según el plan de la fiesta. Para cambiarla, cambia el plan en Editar fiesta.
                 </p>
                 <div class="token-row">
-                  <a class="btn btn-ghost btn-sm" href="<?= h($previewBasico) ?>" target="_blank" rel="noopener"><?= admin_icon('external') ?> Ver Básico (scroll)</a>
-                  <a class="btn btn-ghost btn-sm" href="<?= h($previewFull) ?>" target="_blank" rel="noopener"><?= admin_icon('external') ?> Ver Full (automática)</a>
+                  <a class="btn btn-ghost btn-sm" href="<?= h($previewBasico) ?>" target="_blank" rel="noopener"><?= admin_icono('arrow-square-out', 16) ?> Ver Básico (scroll)</a>
+                  <a class="btn btn-ghost btn-sm" href="<?= h($previewFull) ?>" target="_blank" rel="noopener"><?= admin_icono('arrow-square-out', 16) ?> Ver Full (automática)</a>
                 </div>
                 <p class="small muted">
                   Vista previa solo para ti: sirve para comparar los dos planes. No mandes
@@ -982,15 +948,15 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                     <p class="small"><strong>1. Tablero de predicciones</strong></p>
                     <div class="token-row">
                       <input aria-label="Tablero privado de predicciones" id="predictions-url-<?= (int) $inv['id'] ?>" type="text" readonly value="<?= h($predictionsUrl) ?>">
-                      <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('predictions-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icon('copy') ?> Copiar</button>
-                      <a class="btn btn-ghost btn-sm" href="<?= h($predictionsUrl) ?>" target="_blank" rel="noopener noreferrer"><?= admin_icon('external') ?> Abrir</a>
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('predictions-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icono('copy', 16) ?> Copiar</button>
+                      <a class="btn btn-ghost btn-sm" href="<?= h($predictionsUrl) ?>" target="_blank" rel="noopener noreferrer"><?= admin_icono('arrow-square-out', 16) ?> Abrir</a>
                     </div>
                     <?php if ($giftsUrl !== ''): ?>
                     <p class="small"><strong>2. Lista de regalos</strong></p>
                     <div class="token-row">
                       <input aria-label="Lista privada de regalos" id="gifts-url-<?= (int) $inv['id'] ?>" type="text" readonly value="<?= h($giftsUrl) ?>">
-                      <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('gifts-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icon('copy') ?> Copiar</button>
-                      <a class="btn btn-ghost btn-sm" href="<?= h($giftsUrl) ?>" target="_blank" rel="noopener noreferrer"><?= admin_icon('external') ?> Abrir</a>
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('gifts-url-<?= (int) $inv['id'] ?>').value)"><?= admin_icono('copy', 16) ?> Copiar</button>
+                      <a class="btn btn-ghost btn-sm" href="<?= h($giftsUrl) ?>" target="_blank" rel="noopener noreferrer"><?= admin_icono('arrow-square-out', 16) ?> Abrir</a>
                     </div>
                     <?php endif; ?>
                     <p class="small muted">Guárdalos ahora: por seguridad no se pueden reconstruir después. Emitir otro revoca el anterior. Igual, cada pantalla enlaza a la otra, así que con uno solo se llega a las dos.</p>
@@ -1000,7 +966,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                       <?= admin_csrf_field() ?>
                       <input type="hidden" name="action" value="emitir_tablero_predicciones">
                       <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                      <button type="submit" class="btn btn-primary btn-sm"><?= admin_icon('external') ?> Generar enlaces privados</button>
+                      <button type="submit" class="btn btn-primary btn-sm"><?= admin_icono('arrow-square-out', 16) ?> Generar enlaces privados</button>
                     </form>
                     <form method="post" action="<?= h($invitationsUrl) ?>#inv-<?= (int) $inv['id'] ?>" class="inline-form" data-confirm="¿Revocar el acceso actual de los papás? Se cierran las dos pantallas.">
                       <?= admin_csrf_field() ?>
@@ -1018,7 +984,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                       <?= admin_csrf_field() ?>
                       <input type="hidden" name="action" value="regenerar_token">
                       <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                      <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icon('refresh') ?> Regenerar enlace</button>
+                      <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icono('arrow-clockwise', 18) ?> Regenerar enlace</button>
                     </form>
                   <?php endif; ?>
                   <?php if ($canPublish): ?>
@@ -1026,7 +992,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                       <?= admin_csrf_field() ?>
                       <input type="hidden" name="action" value="publicar">
                       <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                      <button type="submit" class="btn btn-primary btn-sm"><?= admin_icon('external') ?> Publicar</button>
+                      <button type="submit" class="btn btn-primary btn-sm"><?= admin_icono('arrow-square-out', 16) ?> Publicar</button>
                     </form>
                   <?php endif; ?>
                   <?php if ($isPublished): ?>
@@ -1034,7 +1000,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                       <?= admin_csrf_field() ?>
                       <input type="hidden" name="action" value="revocar">
                       <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                      <button type="submit" class="btn btn-danger btn-sm"><?= admin_icon('warn') ?> Revocar</button>
+                      <button type="submit" class="btn btn-danger btn-sm"><?= admin_icono('warning', 16) ?> Revocar</button>
                     </form>
                   <?php endif; ?>
                   <?php if (!$isPublished && !$isArchived): ?>
@@ -1051,11 +1017,11 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                 </div>
 
                 <div class="prompt-box">
-                  <h4><?= admin_icon('edit') ?> Prompt compilado</h4>
+                  <h4><?= admin_icono('pencil-simple', 18) ?> Prompt compilado</h4>
                   <?php if ($compiled['ok']): ?>
                     <pre><?= h($compiled['prompt']) ?></pre>
                   <?php else: ?>
-                    <p class="small muted"><?= admin_icon('warn') ?> <?= h($compiled['error']) ?></p>
+                    <p class="small muted"><?= admin_icono('warning', 16) ?> <?= h($compiled['error']) ?></p>
                   <?php endif; ?>
                   <form method="post" action="<?= h($invitationsUrl) ?>#inv-<?= (int) $inv['id'] ?>" class="invite-form" style="margin-top:8px;">
                     <?= admin_csrf_field() ?>
@@ -1063,7 +1029,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                     <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
                     <label for="inv-field-1-<?= (int) $inv['id'] ?>">Plantilla del prompt</label>
                     <textarea id="inv-field-1-<?= (int) $inv['id'] ?>" name="prompt_template" maxlength="20000"><?= h(trim((string) ($inv['prompt_template'] ?? '')) !== '' ? (string) $inv['prompt_template'] : cb_default_invitation_prompt_template()) ?></textarea>
-                    <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icon('check') ?> Guardar plantilla</button>
+                    <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icono('check', 16) ?> Guardar plantilla</button>
                   </form>
                 </div>
 
@@ -1081,7 +1047,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                       ?>
                         <div class="output-row">
                           <div class="output-meta">
-                            <?= $oType === 'personalized_narration_intro' ? '🔊' : ($oType === 'personalized_video' ? admin_icon('video') : admin_icon('image')) ?>
+                            <?= $oType === 'personalized_narration_intro' ? '🔊' : ($oType === 'personalized_video' ? admin_icono('video', 18) : admin_icono('image', 18)) ?>
                             <code><?= h($o['asset_key']) ?></code> · <?= h($oType) ?> · <span class="status-badge <?= h(admin_status_class($oStatus)) ?>"><?= h(admin_status_label($oStatus)) ?></span>
                             · <?= admin_format_bytes((int) ($o['file_byte_size'] ?? 0)) ?>
                             · <?= h($o['file_mime'] ?: '—') ?>
@@ -1095,7 +1061,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                                 <input type="hidden" name="output_id" value="<?= (int) $o['id'] ?>">
                                 <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
                                 <input type="hidden" name="status" value="approved">
-                                <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icon('check') ?> Aprobar</button>
+                                <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icono('check', 16) ?> Aprobar</button>
                               </form>
                             <?php endif; ?>
                             <?php if ($oStatus !== 'rejected'): ?>
@@ -1113,7 +1079,7 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                               <input type="hidden" name="action" value="eliminar_output">
                               <input type="hidden" name="output_id" value="<?= (int) $o['id'] ?>">
                               <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                              <button type="submit" class="btn btn-danger btn-sm"><?= admin_icon('trash') ?></button>
+                              <button type="submit" class="btn btn-danger btn-sm"><?= admin_icono('trash', 18) ?></button>
                             </form>
                           </div>
                         </div>
@@ -1126,30 +1092,30 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                     <?= admin_csrf_field() ?>
                     <input type="hidden" name="action" value="subir_output_image">
                     <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                    <h4><?= admin_icon('image') ?> Subir imagen personalizada</h4>
+                    <h4><?= admin_icono('image', 18) ?> Subir imagen personalizada</h4>
                     <p class="small muted">JPG/PNG/WebP · máx. <?= number_format(cb_theme_image_max_bytes() / 1048576, 1) ?> MB · mín. 320×320px</p>
                     <input type="file" aria-label="Imagen personalizada de la invitación" name="archivo" accept=".jpg,.jpeg,.png,.webp" required>
-                    <button type="submit" class="btn btn-primary btn-sm"><?= admin_icon('plus') ?> Subir imagen</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><?= admin_icono('plus', 18) ?> Subir imagen</button>
                   </form>
 
                   <form method="post" action="<?= h($invitationsUrl) ?>#inv-<?= (int) $inv['id'] ?>" enctype="multipart/form-data" class="upload-output-form">
                     <?= admin_csrf_field() ?>
                     <input type="hidden" name="action" value="subir_output_video">
                     <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                    <h4><?= admin_icon('video') ?> Subir video personalizado (opcional)</h4>
+                    <h4><?= admin_icono('video', 18) ?> Subir video personalizado (opcional)</h4>
                     <p class="small muted">MP4 · máx. <?= number_format(cb_theme_upload_max_bytes() / 1048576, 1) ?> MB</p>
                     <input type="file" aria-label="Video personalizado de la invitación" name="archivo" accept=".mp4" required>
-                    <button type="submit" class="btn btn-primary btn-sm"><?= admin_icon('plus') ?> Subir video</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><?= admin_icono('plus', 18) ?> Subir video</button>
                   </form>
 
                   <form method="post" action="<?= h($invitationsUrl) ?>#inv-<?= (int) $inv['id'] ?>" enctype="multipart/form-data" class="upload-output-form">
                     <?= admin_csrf_field() ?>
                     <input type="hidden" name="action" value="subir_output_narracion">
                     <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                    <h4><?= admin_icon('video') ?> Subir narración de inicio (voz Alice, opcional)</h4>
+                    <h4><?= admin_icono('video', 18) ?> Subir narración de inicio (voz Alice, opcional)</h4>
                     <p class="small muted">MP3 · máx. 5 MB · generar con ElevenLabs, voice_id <code>Xb7hH8MSUJpSbSDYk0k2</code>, modelo <code>eleven_multilingual_v2</code>, texto: "Tenemos el agrado de invitarte a celebrar el cumpleaños de <?= h($inv['birthday_person_name'] ?: '[NOMBRE]') ?>. Es el <?= h($inv['event_date'] ?: '[FECHA]') ?><?= !empty($inv['event_time']) ? ' a las ' . h((string) $inv['event_time']) : '' ?>." — ver docs/INVITACION-MUSICA-Y-NARRACION-ALICE.md</p>
                     <input type="file" aria-label="Narración de la invitación" name="archivo" accept=".mp3" required>
-                    <button type="submit" class="btn btn-primary btn-sm"><?= admin_icon('plus') ?> Subir narración</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><?= admin_icono('plus', 18) ?> Subir narración</button>
                   </form>
                   <?php endif; ?>
                 </div>
@@ -1220,13 +1186,13 @@ if (!empty($_SESSION['cc_predictions_token'])) {
                       <?= admin_csrf_field() ?>
                       <input type="hidden" name="action" value="duplicar_invitacion">
                       <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                      <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icon('duplicate') ?> Duplicar</button>
+                      <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icono('copy-simple', 18) ?> Duplicar</button>
                     </form>
                     <form method="post" action="<?= h($invitationsUrl) ?>" class="inline-form" data-confirm="¿Eliminar la invitación de <?= h(addslashes($inv['birthday_person_name'] ?: 'este cumpleañero')) ?>?">
                       <?= admin_csrf_field() ?>
                       <input type="hidden" name="action" value="eliminar_invitacion">
                       <input type="hidden" name="invitation_id" value="<?= (int) $inv['id'] ?>">
-                      <button type="submit" class="btn btn-danger btn-sm"><?= admin_icon('trash') ?> Eliminar</button>
+                      <button type="submit" class="btn btn-danger btn-sm"><?= admin_icono('trash', 18) ?> Eliminar</button>
                     </form>
                   </div>
                 </details>
@@ -1236,8 +1202,8 @@ if (!empty($_SESSION['cc_predictions_token'])) {
         </section>
       </div>
     <?php endif; ?>
-  </main>
 </div>
+<?= admin_marco_cerrar() ?>
 
 <script>
 (function () {

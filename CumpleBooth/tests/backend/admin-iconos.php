@@ -6,7 +6,7 @@ if (!is_file($file)) { echo "FAIL: falta public/admin/_iconos.php\n"; exit(1); }
 require $file;
 $checks = 0; $failures = 0;
 function chk(bool $ok, string $msg): void { global $checks, $failures; $checks++; if (!$ok) { $failures++; echo "FAIL: $msg\n"; } }
-$nombres = ['confetti','tent','calendar-dots','tray','palette','chat-circle-dots','megaphone','seal-check','chart-line-up','tag','users-three','gear-six','user-circle','sign-out','list','x','dots-three','pencil-simple','images','qr-code','game-controller','book-open','envelope-simple','signature','power','star','user-plus','receipt','copy','arrow-square-out','copy-simple','trash','graduation-cap','buildings','plus','check','warning','arrow-left','magnifying-glass','download-simple','lock','link','caret-right'];
+$nombres = ['confetti','tent','calendar-dots','tray','palette','chat-circle-dots','megaphone','seal-check','chart-line-up','tag','users-three','gear-six','user-circle','sign-out','list','x','dots-three','pencil-simple','images','qr-code','game-controller','book-open','envelope-simple','signature','power','star','user-plus','receipt','copy','arrow-square-out','copy-simple','trash','graduation-cap','buildings','plus','check','warning','arrow-left','magnifying-glass','download-simple','lock','link','caret-right','phone','image','video','arrow-clockwise','caret-up','caret-down'];
 foreach ($nombres as $n) {
     $s = admin_icono($n);
     chk(strpos($s, '<svg') === 0, "$n empieza por <svg");

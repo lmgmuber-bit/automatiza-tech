@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-const NOMBRES = ['confetti', 'tent', 'calendar-dots', 'tray', 'palette', 'chat-circle-dots', 'megaphone', 'seal-check', 'chart-line-up', 'tag', 'users-three', 'gear-six', 'user-circle', 'sign-out', 'list', 'x', 'dots-three', 'pencil-simple', 'images', 'qr-code', 'game-controller', 'book-open', 'envelope-simple', 'signature', 'power', 'star', 'user-plus', 'receipt', 'copy', 'arrow-square-out', 'copy-simple', 'trash', 'graduation-cap', 'buildings', 'plus', 'check', 'warning', 'arrow-left', 'magnifying-glass', 'download-simple', 'lock', 'link', 'caret-right'];
+const NOMBRES = ['confetti', 'tent', 'calendar-dots', 'tray', 'palette', 'chat-circle-dots', 'megaphone', 'seal-check', 'chart-line-up', 'tag', 'users-three', 'gear-six', 'user-circle', 'sign-out', 'list', 'x', 'dots-three', 'pencil-simple', 'images', 'qr-code', 'game-controller', 'book-open', 'envelope-simple', 'signature', 'power', 'star', 'user-plus', 'receipt', 'copy', 'arrow-square-out', 'copy-simple', 'trash', 'graduation-cap', 'buildings', 'plus', 'check', 'warning', 'arrow-left', 'magnifying-glass', 'download-simple', 'lock', 'link', 'caret-right', 'phone', 'image', 'video', 'arrow-clockwise', 'caret-up', 'caret-down'];
 const carpeta = join(raiz, 'node_modules/@phosphor-icons/core/assets/regular');
 
 const filas = NOMBRES.map((n) => {

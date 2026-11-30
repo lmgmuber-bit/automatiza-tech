@@ -1042,10 +1042,12 @@ html:not(.js) .marco-boton[data-abre] { display: none; }
 
 /* ── Reglas de tamaño 2026-11 ── */
 /* Reglas comunes (AT-CUMPLECLICK-029, spec §7): campos a 16px, controles de 44px, foco visible, piso de 12px. */
-input, select, textarea { font-size: max(16px, 1rem); }
-.btn, .tab, .filtro,
-input:not([type="checkbox"]):not([type="radio"]), select,
-input[type="file"]::file-selector-button { min-height: 44px; }
+/* `!important` solo en font-size y min-height: hay reglas con clase (`.cobro-grid input`, `.fotos-opcion select`, los campos de archivo) y estilos de cada página que, con más especificidad, harían perder estas reglas sin avisar. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: max(16px, 1rem) !important; }
+.btn, .tab, .filtro, .asset-filter,
+label:has(> input[type="checkbox"]), label:has(> input[type="radio"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select,
+input[type="file"]::file-selector-button { min-height: 44px !important; }
 input[type="file"]::file-selector-button { font: inherit; cursor: pointer; }
 /* Casillas: se dibujan chicas, pero la etiqueta que las envuelve da la zona de toque de 44px. */
 .checkbox-field, .check-row, .fotos-todas, .fotos-opcion { min-height: 44px; }
@@ -1053,3 +1055,7 @@ input[type="file"]::file-selector-button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .small, .muted.small { font-size: max(12px, .85rem); }
 .badge, .chip { font-size: max(12px, .75rem); }
+/* Piso de 12px: cada selector con letra menor sube a .75rem (12px). */
+.kpi-text span, .production-steps span, .asset-group-label, .asset-meta-list dt,
+.envios__pdf, .profile-field-cell > span, .production-studio .eyebrow { font-size: .75rem; }
+code { font-size: max(12px, .88em); }

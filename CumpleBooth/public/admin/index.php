@@ -17,6 +17,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 /** Ruta absoluta a themes/ (junto a public/, un nivel arriba de admin/). */
 function admin_themes_base_dir(): string
@@ -139,29 +141,6 @@ function admin_format_bytes(int $bytes): string
         return number_format($bytes / 1024, 1, ',', '.') . ' KB';
     }
     return number_format($bytes / 1048576, 1, ',', '.') . ' MB';
-}
-
-/** Iconos SVG inline (nunca emojis para botones de UI). */
-function admin_icon(string $name): string
-{
-    $icons = [
-        'edit' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-        'trash' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
-        'copy' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-        'chart' => '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
-        'external' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>',
-        'chat' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-        'duplicate' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4a2 2 0 0 1 2-2h8"/></svg>',
-        'plus' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
-        'logout' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
-        'check' => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-        'warn' => '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><circle cx="12" cy="12" r="10"/><path d="M12 17h.01"/></svg>',
-        'lock' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-        'party' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12v0c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 9"/><path d="m6 16 6.5-6.5"/></svg>',
-        'palette' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/></svg>',
-        'gallery' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
-    ];
-    return $icons[$name] ?? '';
 }
 
 // ================== LOGIN ==================
@@ -691,14 +670,14 @@ if (!$loggedIn) {
       CumpleClick <span>Admin</span>
     </div>
     <?php if ($loginError !== ''): ?>
-      <p class="alert alert-error"><?= admin_icon('warn') ?> <?= h($loginError) ?></p>
+      <p class="alert alert-error"><?= admin_icono('warning', 16) ?> <?= h($loginError) ?></p>
     <?php endif; ?>
     <form method="post" action="index.php" class="login-form">
       <?= admin_csrf_field() ?>
       <input type="hidden" name="action" value="login">
       <label for="password">Contraseña</label>
       <div class="input-icon">
-        <?= admin_icon('lock') ?>
+        <?= admin_icono('lock') ?>
         <input type="password" id="password" name="password" required autofocus placeholder="••••••••">
       </div>
       <button type="submit" class="btn btn-cta btn-block">Ingresar</button>
@@ -839,52 +818,48 @@ if ($formValues === null && $action === 'editar') {
                     'deposit_amount' => '', 'payment_note' => ''],
     ];
 }
+// Título y opción activa del marco, según la vista.
+if ($showForm && $formValues) {
+    $marcoTitulo = $formValues['modo'] === 'editar' ? 'Editar fiesta' : 'Nueva fiesta';
+    $marcoClave = 'fiestas';
+} elseif ($view === 'tema') {
+    $marcoTitulo = 'Temáticas';
+    if ($detailTheme !== null) {
+        $marcoFranquicia = trim((string) ($detailTheme['franquicia'] ?? ''));
+        $marcoTitulo = $marcoFranquicia !== '' ? $marcoFranquicia : (string) ($detailTheme['nombre'] ?? $detailThemeSlug);
+    }
+    $marcoClave = 'temas';
+} elseif ($view === 'temas') {
+    $marcoTitulo = 'Temáticas';
+    $marcoClave = 'temas';
+} else {
+    $marcoTitulo = 'Fiestas';
+    $marcoClave = 'fiestas';
+}
 ?><!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleClick Admin</title>
+<title><?= h(admin_titulo_pestana($marcoTitulo)) ?></title>
 <style>
 <?php require __DIR__ . '/_style.css.php'; ?>
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div class="logo">
-      <img src="../brand/cumpleclick-mark.svg" alt="CumpleClick" width="36" height="36" style="display:block">
-      CumpleClick <span>Admin</span>
-    </div>
-    <div class="kpis">
-      <div class="kpi-card">
-        <span class="kpi-icon"><?= admin_icon('party') ?></span>
-        <div class="kpi-text"><strong><?= (int) $kpiActivas ?></strong><span>fiestas activas</span></div>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-icon"><?= admin_icon('palette') ?></span>
-        <div class="kpi-text"><strong><?= (int) $kpiListas ?>/<?= count($themes) ?></strong><span>temáticas listas</span></div>
-      </div>
-    </div>
-    <div class="inline-form logout-btn">
-      <?= admin_usuario_chip() ?>
-      <?php if (admin_es_super()): ?><a class="btn btn-ghost" href="marca.php">Datos de la marca</a><?php endif; ?>
-      <form method="post" action="index.php" class="inline-form">
-        <?= admin_csrf_field() ?><input type="hidden" name="action" value="logout">
-        <button class="btn btn-ghost" type="submit"><?= admin_icon('logout') ?> Salir</button>
-      </form>
-    </div>
-  </header>
-
-  <?= admin_nav(in_array($view, ['temas', 'tema'], true) && !$showForm ? 'temas' : 'fiestas') ?>
-
-  <main>
+<?php
+$marcoAcciones = '';
+if ($marcoClave === 'fiestas' && !$showForm && $view !== 'tema' && admin_es_super()) {
+    $marcoAcciones = '<a class="btn btn-cta" href="index.php?action=nueva">' . admin_icono('plus', 18) . ' Nueva fiesta</a>';
+}
+echo admin_marco_abrir($marcoClave, $marcoTitulo, ['acciones' => $marcoAcciones]);
+?>
     <?php if ($okFlash): ?>
-      <p class="alert alert-ok"><?= admin_icon('check') ?> <?= h($okFlash) ?></p>
+      <p class="alert alert-ok"><?= admin_icono('check', 16) ?> <?= h($okFlash) ?></p>
     <?php endif; ?>
     <?php if (!empty($formErrors)): ?>
       <div class="alert alert-error">
-        <?= admin_icon('warn') ?>
+        <?= admin_icono('warning', 16) ?>
         <ul><?php foreach ($formErrors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul>
       </div>
     <?php endif; ?>
@@ -899,7 +874,6 @@ if ($formValues === null && $action === 'editar') {
           ?? $genericFrameBox;
       ?>
       <section class="card form-card">
-        <h2><?= $isEdit ? 'Editar fiesta' : 'Nueva fiesta' ?></h2>
         <form method="post" action="index.php" class="party-form">
           <?= admin_csrf_field() ?>
           <input type="hidden" name="action" value="guardar">
@@ -1254,7 +1228,7 @@ if ($formValues === null && $action === 'editar') {
                       <button class="btn <?= $ultimo ? 'btn-ghost' : 'btn-primary' ?>" type="submit"
                               form="cc-envios" name="action" value="<?= h($accion) ?>"
                         <?= $e['rota_enlace'] ? 'data-avisar="Se enviará un enlace NUEVO y el anterior dejará de funcionar. ¿Seguir?"' : '' ?>>
-                        <?= admin_icon('chat') ?> <?= $ultimo ? 'Reenviar' : 'Enviar' ?>
+                        <?= admin_icono('chat-circle-dots', 18) ?> <?= $ultimo ? 'Reenviar' : 'Enviar' ?>
                       </button>
                     <?php endif; ?>
                     <?php if ($tipo === 'manual'): ?>
@@ -1280,7 +1254,7 @@ if ($formValues === null && $action === 'editar') {
                       <textarea aria-label="Mensaje de WhatsApp del servicio" readonly rows="6" id="wa-<?= h($tipo) ?>"><?= h($textoWa) ?></textarea>
                       <div class="envio__botones">
                         <?php // Reusa el copiador que ya existe para los prompts: lee el value del campo por id. ?>
-                        <button type="button" class="btn btn-ghost" data-copy-prompt="wa-<?= h($tipo) ?>"><?= admin_icon('copy') ?> Copiar</button>
+                        <button type="button" class="btn btn-ghost" data-copy-prompt="wa-<?= h($tipo) ?>"><?= admin_icono('copy', 16) ?> Copiar</button>
                         <a class="btn btn-ghost" target="_blank" rel="noopener"
                            href="https://wa.me/?text=<?= h(rawurlencode($textoWa)) ?>">Compartir por WhatsApp</a>
                       </div>
@@ -1317,7 +1291,7 @@ if ($formValues === null && $action === 'editar') {
             $rsvpWa  = cb_rsvp_texto_whatsapp($slugFicha, $rsvpUrl);
           ?>
           <div class="envio envio--confirmados">
-            <h3 class="envio__titulo"><?= admin_icon('party') ?> Confirmados · enlace para la familia</h3>
+            <h3 class="envio__titulo"><?= admin_icono('confetti') ?> Confirmados · enlace para la familia</h3>
             <p class="envio__estado">
               <?php $rsvpAdulto = ($rsvpResumen['event_type'] ?? '') === 'adult_birthday'; ?>
               <?php if ($rsvpResumen['familias'] > 0 && $rsvpAdulto): ?>
@@ -1376,14 +1350,14 @@ if ($formValues === null && $action === 'editar') {
 
             <textarea readonly rows="2" aria-label="Enlace para confirmar asistencia" id="rsvp-url" class="envio__enlace"><?= h($rsvpUrl) ?></textarea>
             <div class="envio__botones">
-              <button type="button" class="btn btn-ghost" data-copy-prompt="rsvp-url"><?= admin_icon('copy') ?> Copiar enlace</button>
+              <button type="button" class="btn btn-ghost" data-copy-prompt="rsvp-url"><?= admin_icono('copy', 16) ?> Copiar enlace</button>
               <a class="btn btn-ghost" target="_blank" rel="noopener" href="<?= h($rsvpUrl) ?>">Abrir</a>
             </div>
             <details class="envio__mensaje" open>
               <summary>Mensaje listo para copiar y pegar por WhatsApp</summary>
               <textarea readonly rows="6" aria-label="Mensaje de WhatsApp para confirmar asistencia" id="rsvp-wa"><?= h($rsvpWa) ?></textarea>
               <div class="envio__botones">
-                <button type="button" class="btn btn-ghost" data-copy-prompt="rsvp-wa"><?= admin_icon('copy') ?> Copiar</button>
+                <button type="button" class="btn btn-ghost" data-copy-prompt="rsvp-wa"><?= admin_icono('copy', 16) ?> Copiar</button>
                 <a class="btn btn-ghost" target="_blank" rel="noopener"
                    href="https://wa.me/?text=<?= h(rawurlencode($rsvpWa)) ?>">Compartir por WhatsApp</a>
               </div>
@@ -1485,7 +1459,6 @@ if ($formValues === null && $action === 'editar') {
         <section class="theme-detail-head" style="--chip-color: <?= h($detailAccent) ?>">
           <div>
             <a class="detail-back" href="index.php?view=temas">← Volver a temáticas</a>
-            <h2><?= h($detailFranchise !== '' ? $detailFranchise : ($detailTheme['nombre'] ?? $detailThemeSlug)) ?></h2>
             <?php if ($detailFranchise !== ''): ?><p class="muted"><?= h($detailTheme['nombre'] ?? $detailThemeSlug) ?></p><?php endif; ?>
           </div>
           <span class="theme-slug"><?= h($detailThemeSlug) ?></span>
@@ -1493,12 +1466,12 @@ if ($formValues === null && $action === 'editar') {
 
         <?php if ($promptFlash): ?>
           <p class="alert <?= !empty($promptFlash['ok']) ? 'alert-ok' : 'alert-error' ?>">
-            <?= admin_icon(!empty($promptFlash['ok']) ? 'check' : 'warn') ?> <?= h($promptFlash['message'] ?? '') ?>
+            <?= admin_icono(!empty($promptFlash['ok']) ? 'check' : 'warning', 16) ?> <?= h($promptFlash['message'] ?? '') ?>
           </p>
         <?php endif; ?>
         <?php if ($uploadFlash && ($uploadFlash['tema'] ?? '') === $detailThemeSlug): ?>
           <div class="alert <?= empty($uploadFlash['rejected']) ? 'alert-ok' : 'alert-error' ?>">
-            <?= admin_icon(empty($uploadFlash['rejected']) ? 'check' : 'warn') ?>
+            <?= admin_icono(empty($uploadFlash['rejected']) ? 'check' : 'warning', 16) ?>
             <div><strong>Resultado de la subida:</strong><ul>
               <?php foreach ($uploadFlash['saved'] as $savedName): ?><li>Guardado: <code><?= h($savedName) ?></code></li><?php endforeach; ?>
               <?php foreach ($uploadFlash['rejected'] as $rejected): ?><li>Rechazado <code><?= h($rejected['name']) ?></code>: <?= h($rejected['reason']) ?></li><?php endforeach; ?>
@@ -1515,7 +1488,7 @@ if ($formValues === null && $action === 'editar') {
         </section>
 
         <section class="card camouflage-note">
-          <?= admin_icon('lock') ?>
+          <?= admin_icono('lock') ?>
           <div><strong>Camuflaje obligatorio para IA visual</strong><p>Aplica al copiar en Higgsfield, Gemini u otra herramienta: describe solo rasgos físicos y una creación original. Nunca escribas nombres de franquicia ni de personaje. El backend bloquea esos nombres antes de guardar.</p></div>
         </section>
 
@@ -1543,7 +1516,7 @@ if ($formValues === null && $action === 'editar') {
         ?>
         <?php if (!$ffprobeOk): ?>
           <div class="alert <?= $videoSinValidar ? 'alert-ok' : 'alert-error' ?>">
-            <?= admin_icon('warn') ?>
+            <?= admin_icono('warning', 16) ?>
             <div>
               <?php if ($videoSinValidar): ?>
                 <strong>Videos sin validar.</strong> Este servidor no tiene ffprobe, así que los
@@ -1568,7 +1541,7 @@ if ($formValues === null && $action === 'editar') {
               <input type="hidden" name="tema_slug" value="<?= h($detailThemeSlug) ?>">
               <input type="hidden" name="return_view" value="tema">
               <input type="file" name="archivos[]" multiple accept=".jpg,.jpeg,.png,.mp3,.mp4" aria-label="Subir archivos para <?= h($detailTheme['nombre'] ?? $detailThemeSlug) ?>">
-              <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icon('plus') ?> Subir archivos</button>
+              <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icono('plus', 18) ?> Subir archivos</button>
             </form>
           </div>
 
@@ -1599,10 +1572,10 @@ if ($formValues === null && $action === 'editar') {
                   <?php elseif ($asset['exists'] && $asset['kind'] === 'video'): ?>
                     <video src="<?= h($asset['preview_url']) ?>" controls preload="metadata"></video>
                   <?php elseif ($asset['exists'] && $asset['kind'] === 'audio'): ?>
-                    <div class="asset-media-placeholder"><?= admin_icon('gallery') ?><span>Audio cargado</span></div>
+                    <div class="asset-media-placeholder"><?= admin_icono('images', 18) ?><span>Audio cargado</span></div>
                     <audio src="<?= h($asset['preview_url']) ?>" controls preload="none"></audio>
                   <?php else: ?>
-                    <div class="asset-media-placeholder"><?= admin_icon('gallery') ?><span>Sin archivo</span></div>
+                    <div class="asset-media-placeholder"><?= admin_icono('images', 18) ?><span>Sin archivo</span></div>
                   <?php endif; ?>
                 </div>
                 <div class="asset-card-body">
@@ -1628,7 +1601,7 @@ if ($formValues === null && $action === 'editar') {
                       <span><?= $asset['exists'] ? 'Reemplazar archivo' : 'Adjuntar resultado' ?></span>
                       <input type="file" name="archivo" accept="<?= h($acceptByKind) ?>" required>
                     </label>
-                    <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icon('plus') ?> <?= $asset['exists'] ? 'Reemplazar' : 'Adjuntar' ?></button>
+                    <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icono('plus', 18) ?> <?= $asset['exists'] ? 'Reemplazar' : 'Adjuntar' ?></button>
                   </form>
 
                   <?php if ($isPromptable): ?>
@@ -1640,8 +1613,8 @@ if ($formValues === null && $action === 'editar') {
                       <label for="<?= h($promptId) ?>">Prompt asociado</label>
                       <textarea id="<?= h($promptId) ?>" name="prompt_text" maxlength="20000" rows="7" placeholder="Describe la escena y los rasgos físicos sin nombres protegidos."><?= h($prompt['prompt'] ?? '') ?></textarea>
                       <div class="prompt-actions">
-                        <button type="submit" class="btn btn-primary btn-sm"><?= admin_icon('edit') ?> Guardar prompt</button>
-                        <button type="button" class="btn btn-ghost btn-sm" data-copy-prompt="<?= h($promptId) ?>"><?= admin_icon('copy') ?> Copiar</button>
+                        <button type="submit" class="btn btn-primary btn-sm"><?= admin_icono('pencil-simple', 18) ?> Guardar prompt</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-copy-prompt="<?= h($promptId) ?>"><?= admin_icono('copy', 16) ?> Copiar</button>
                         <?php if ($prompt): ?><span class="muted small">BD · <?= h($prompt['updated_at']) ?></span><?php endif; ?>
                       </div>
                     </form>
@@ -1665,7 +1638,7 @@ if ($formValues === null && $action === 'editar') {
                               </div>
                               <p class="prompt-history-text"><?= h(mb_strimwidth((string) $rev['prompt_text'], 0, 220, '…')) ?></p>
                               <?php if ($i > 0 && $rev['action'] !== 'delete'): ?>
-                                <button type="button" class="btn btn-ghost btn-sm" data-restore-prompt="<?= h($promptId) ?>" data-restore-text="<?= h($rev['prompt_text']) ?>"><?= admin_icon('duplicate') ?> Usar esta versión</button>
+                                <button type="button" class="btn btn-ghost btn-sm" data-restore-prompt="<?= h($promptId) ?>" data-restore-text="<?= h($rev['prompt_text']) ?>"><?= admin_icono('copy-simple', 18) ?> Usar esta versión</button>
                               <?php endif; ?>
                             </li>
                           <?php endforeach; ?>
@@ -1686,7 +1659,7 @@ if ($formValues === null && $action === 'editar') {
       <?php if ($uploadFlash): ?>
         <?php $temaNombreFlash = $themes[$uploadFlash['tema']]['nombre'] ?? $uploadFlash['tema']; ?>
         <div class="alert <?= empty($uploadFlash['rejected']) ? 'alert-ok' : 'alert-error' ?>">
-          <?= admin_icon(empty($uploadFlash['rejected']) ? 'check' : 'warn') ?>
+          <?= admin_icono(empty($uploadFlash['rejected']) ? 'check' : 'warning', 16) ?>
           <div>
             <strong>Subida a "<?= h($temaNombreFlash) ?>":</strong>
             <ul>
@@ -1707,7 +1680,7 @@ if ($formValues === null && $action === 'editar') {
       <section class="card">
         <h2>Estado de temáticas</h2>
         <p class="muted themes-intro">Sube archivos directamente desde aquí (JPG/MP3/MP4) o por FTP a <code>themes/&lt;slug&gt;/</code>. Solo se aceptan nombres exactos de la lista de cada temática — es intencional, evita archivos mal nombrados.</p>
-        <p class="muted small upload-limits"><?= admin_icon('warn') ?> Límites del servidor: máx. por archivo <strong><?= h(ini_get('upload_max_filesize')) ?></strong>, máx. total por solicitud <strong><?= h(ini_get('post_max_size')) ?></strong>. Si tu archivo supera esto, súbelo por FTP.</p>
+        <p class="muted small upload-limits"><?= admin_icono('warning', 16) ?> Límites del servidor: máx. por archivo <strong><?= h(ini_get('upload_max_filesize')) ?></strong>, máx. total por solicitud <strong><?= h(ini_get('post_max_size')) ?></strong>. Si tu archivo supera esto, súbelo por FTP.</p>
 
         <div class="themes-grid">
           <?php foreach ($themes as $tslug => $tdata): ?>
@@ -1741,11 +1714,11 @@ if ($formValues === null && $action === 'editar') {
 
               <div class="theme-status-row">
                 <?php if ($st['ready']): ?>
-                  <span class="badge badge-ok"><?= admin_icon('check') ?> Lista</span>
+                  <span class="badge badge-ok"><?= admin_icono('check', 16) ?> Lista</span>
                 <?php else: ?>
                   <details class="missing-details">
                     <summary>
-                      <span class="badge badge-warn"><?= admin_icon('warn') ?> Faltan <?= count($st['missing']) ?></span>
+                      <span class="badge badge-warn"><?= admin_icono('warning', 16) ?> Faltan <?= count($st['missing']) ?></span>
                     </summary>
                     <ul class="missing-list">
                       <?php foreach ($st['missing'] as $m): ?>
@@ -1756,14 +1729,14 @@ if ($formValues === null && $action === 'editar') {
                 <?php endif; ?>
               </div>
 
-              <a class="btn btn-primary btn-sm theme-detail-link" href="index.php?view=tema&amp;slug=<?= rawurlencode($tslug) ?>"><?= admin_icon('gallery') ?> Ver detalles y prompts</a>
+              <a class="btn btn-primary btn-sm theme-detail-link" href="index.php?view=tema&amp;slug=<?= rawurlencode($tslug) ?>"><?= admin_icono('images', 18) ?> Ver detalles y prompts</a>
 
               <form method="post" action="index.php?view=temas" enctype="multipart/form-data" class="theme-upload-form">
                 <?= admin_csrf_field() ?>
                 <input type="hidden" name="action" value="subir_tema">
                 <input type="hidden" name="tema_slug" value="<?= h($tslug) ?>">
                 <input type="file" name="archivos[]" multiple accept=".jpg,.jpeg,.png,.mp3,.mp4" aria-label="Archivos para <?= h($tdata['nombre'] ?? $tslug) ?>">
-                <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icon('plus') ?> Subir</button>
+                <button type="submit" class="btn btn-ghost btn-sm"><?= admin_icono('plus', 18) ?> Subir</button>
                 <details class="upload-names">
                   <summary>Nombres válidos (<?= count($slots) ?>)</summary>
                   <ul>
@@ -1782,17 +1755,23 @@ if ($formValues === null && $action === 'editar') {
       </section>
 
     <?php else: ?>
-      <section class="list-header">
-        <h2><?= admin_es_super() ? 'Fiestas' : 'Mis fiestas' ?></h2>
-        <?php if (admin_es_super()): ?><a class="btn btn-cta" href="index.php?action=nueva"><?= admin_icon('plus') ?> Nueva fiesta</a><?php endif; ?>
-      </section>
+      <div class="kpis">
+        <div class="kpi-card">
+          <span class="kpi-icon"><?= admin_icono('confetti') ?></span>
+          <div class="kpi-text"><strong><?= (int) $kpiActivas ?></strong><span>fiestas activas</span></div>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-icon"><?= admin_icono('palette') ?></span>
+          <div class="kpi-text"><strong><?= (int) $kpiListas ?>/<?= count($themes) ?></strong><span>temáticas listas</span></div>
+        </div>
+      </div>
 
       <?php if (empty($parties)): ?>
         <div class="card empty-state">
-          <span class="empty-icon"><?= admin_icon('party') ?></span>
+          <span class="empty-icon"><?= admin_icono('confetti') ?></span>
           <?php if (admin_es_super()): ?>
             <p><strong>Aún no hay fiestas creadas.</strong><br>Usa "Nueva fiesta" para empezar.</p>
-            <a class="btn btn-cta" href="index.php?action=nueva"><?= admin_icon('plus') ?> Nueva fiesta</a>
+            <a class="btn btn-cta" href="index.php?action=nueva"><?= admin_icono('plus', 18) ?> Nueva fiesta</a>
           <?php else: ?>
             <p><strong>Todavía no tienes fiestas asignadas.</strong><br>Pídele a quien te dio el acceso que te asigne una.</p>
           <?php endif; ?>
@@ -1839,7 +1818,7 @@ if ($formValues === null && $action === 'editar') {
                 <strong><?= h($p['admin_label'] ?: ($p['nombre'] ?? $publicSlug)) ?></strong>
                 <span class="chip" style="--chip-color: <?= h($temaColor) ?>" <?= $temaFranq !== '' ? 'title="' . h($temaFranq) . '"' : '' ?>><?= h($temaNombre) ?></span>
                 <span class="badge <?= $activa ? 'badge-ok' : 'badge-off' ?>">
-                  <?= $activa ? admin_icon('check') : '' ?> <?= $activa ? 'Activa' : 'Inactiva' ?>
+                  <?= $activa ? admin_icono('check', 16) : '' ?> <?= $activa ? 'Activa' : 'Inactiva' ?>
                 </span>
                 <span class="badge badge-off"><?= h($servicePlan) ?></span>
                 <?php if ($galleryEnabled): ?><span class="badge badge-ok">Galería</span><?php endif; ?>
@@ -1857,39 +1836,39 @@ if ($formValues === null && $action === 'editar') {
             <div class="party-url">
               <input type="text" readonly value="<?= h($url) ?>" onclick="this.select()" aria-label="URL de la fiesta">
               <button type="button" class="btn btn-icon" data-copy="<?= h($url) ?>" title="Copiar URL">
-                <?= admin_icon('copy') ?><span class="btn-label sr-only">Copiar</span>
+                <?= admin_icono('copy', 16) ?><span class="btn-label sr-only">Copiar</span>
               </button>
               <a class="btn btn-icon" href="<?= h($url) ?>" target="_blank" rel="noopener" title="Abrir en pestaña nueva">
-                <?= admin_icon('external') ?>
+                <?= admin_icono('arrow-square-out', 16) ?>
               </a>
             </div>
 
             <div class="party-actions">
               <?php // Cada botón según lo que este usuario puede hacer en ESTA fiesta (2026-09-13). ?>
-              <?php if (admin_es_super()): ?><a class="btn btn-ghost" href="index.php?action=editar&amp;slug=<?= rawurlencode($publicSlug) ?>"><?= admin_icon('edit') ?> Editar</a><?php endif; ?>
+              <?php if (admin_es_super()): ?><a class="btn btn-ghost" href="index.php?action=editar&amp;slug=<?= rawurlencode($publicSlug) ?>"><?= admin_icono('pencil-simple', 18) ?> Editar</a><?php endif; ?>
               <?php if ($tieneGaleriaPin && admin_puede('fotos', $publicSlug)): ?>
-                <a class="btn btn-ghost" href="<?= h($galeriaUrl) ?>" target="_blank" rel="noopener"><?= admin_icon('gallery') ?> Ver galería</a>
+                <a class="btn btn-ghost" href="<?= h($galeriaUrl) ?>" target="_blank" rel="noopener"><?= admin_icono('images', 18) ?> Ver galería</a>
                 <?php /* El de arriba abre la galería pública, donde no se puede borrar nada.
                         Este lleva a administrarlas, que es lo que uno viene buscando cuando
                         mira la galería y quiere sacar una foto. */ ?>
-                <a class="btn btn-ghost" href="album.php?party=<?= rawurlencode($publicSlug) ?>#fotos-kiosco"><?= admin_icon('trash') ?> Borrar fotos</a>
+                <a class="btn btn-ghost" href="album.php?party=<?= rawurlencode($publicSlug) ?>#fotos-kiosco"><?= admin_icono('trash', 18) ?> Borrar fotos</a>
               <?php endif; ?>
-              <?php if (admin_es_super()): ?><a class="btn btn-ghost" href="<?= h($invitationsUrl) ?>"><?= admin_icon('duplicate') ?> Invitaciones</a><?php endif; ?>
-              <?php if (admin_puede('mensajes', $publicSlug)): ?><a class="btn btn-ghost" href="mensajes.php?p=<?= rawurlencode($publicSlug) ?>"><?= admin_icon('chat') ?> Mensajes</a><?php endif; ?>
-              <?php if (admin_puede('carteles', $publicSlug)): ?><a class="btn btn-ghost" href="../carteles.html?p=<?= rawurlencode($publicSlug) ?>" target="_blank" rel="noopener"><?= admin_icon('gallery') ?> Carteles QR</a><?php endif; ?>
-              <?php if (admin_puede('juegos', $publicSlug)): ?><a class="btn btn-ghost" href="../juego/?p=<?= rawurlencode($publicSlug) ?>" target="_blank" rel="noopener"><?= admin_icon('external') ?> Juegos y posiciones</a><?php endif; ?>
+              <?php if (admin_es_super()): ?><a class="btn btn-ghost" href="<?= h($invitationsUrl) ?>"><?= admin_icono('copy-simple', 18) ?> Invitaciones</a><?php endif; ?>
+              <?php if (admin_puede('mensajes', $publicSlug)): ?><a class="btn btn-ghost" href="mensajes.php?p=<?= rawurlencode($publicSlug) ?>"><?= admin_icono('chat-circle-dots', 18) ?> Mensajes</a><?php endif; ?>
+              <?php if (admin_puede('carteles', $publicSlug)): ?><a class="btn btn-ghost" href="../carteles.html?p=<?= rawurlencode($publicSlug) ?>" target="_blank" rel="noopener"><?= admin_icono('images', 18) ?> Carteles QR</a><?php endif; ?>
+              <?php if (admin_puede('juegos', $publicSlug)): ?><a class="btn btn-ghost" href="../juego/?p=<?= rawurlencode($publicSlug) ?>" target="_blank" rel="noopener"><?= admin_icono('arrow-square-out', 16) ?> Juegos y posiciones</a><?php endif; ?>
               <?php if (admin_es_super()): ?>
-              <a class="btn btn-ghost" href="comprobante.php?p=<?= rawurlencode($publicSlug) ?>"><?= admin_icon('copy') ?> Comprobante</a>
-              <a class="btn btn-ghost" href="aceptaciones.php?party=<?= rawurlencode($publicSlug) ?>"><?= admin_icon('check') ?> Aceptación</a>
+              <a class="btn btn-ghost" href="comprobante.php?p=<?= rawurlencode($publicSlug) ?>"><?= admin_icono('copy', 16) ?> Comprobante</a>
+              <a class="btn btn-ghost" href="aceptaciones.php?party=<?= rawurlencode($publicSlug) ?>"><?= admin_icono('check', 16) ?> Aceptación</a>
               <?php endif; ?>
               <?php // Solo si el módulo está realmente utilizable. Los archivos del
                     // álbum pueden estar subidos sin la migración 007 aplicada, y en
                     // ese estado este botón lleva a una página que falla al consultar.
                     if (function_exists('cb_album_feature_ready') && cb_album_feature_ready() && admin_puede('album', $publicSlug)): ?>
-                <a class="btn btn-ghost" href="album.php?party=<?= rawurlencode($publicSlug) ?>"><?= admin_icon('gallery') ?> Álbum Recuerdo</a>
+                <a class="btn btn-ghost" href="album.php?party=<?= rawurlencode($publicSlug) ?>"><?= admin_icono('images', 18) ?> Álbum Recuerdo</a>
               <?php endif; ?>
               <?php if ($eventProfileAvailable && admin_puede('perfil', $publicSlug)): ?>
-                <a class="btn btn-ghost" href="event-profile.php?party=<?= rawurlencode($publicSlug) ?>"><?= admin_icon('party') ?> Perfil del protagonista</a>
+                <a class="btn btn-ghost" href="event-profile.php?party=<?= rawurlencode($publicSlug) ?>"><?= admin_icono('confetti') ?> Perfil del protagonista</a>
               <?php endif; ?>
               <?php $juegosOn = cb_juegos3d_activos($publicSlug); ?>
               <?php if (admin_puede('juegos', $publicSlug)): ?>
@@ -1900,7 +1879,7 @@ if ($formValues === null && $action === 'editar') {
                 <input type="hidden" name="slug" value="<?= h($publicSlug) ?>">
                 <input type="hidden" name="prender" value="<?= $juegosOn ? '0' : '1' ?>">
                 <button type="submit" class="btn <?= $juegosOn ? 'btn-ghost' : 'btn-primary' ?>">
-                  <?= $juegosOn ? admin_icon('warn') . ' Apagar juegos 3D' : admin_icon('check') . ' Prender juegos 3D' ?>
+                  <?= $juegosOn ? admin_icono('warning', 16) . ' Apagar juegos 3D' : admin_icono('check', 16) . ' Prender juegos 3D' ?>
                 </button>
               </form>
               <?php endif; ?>
@@ -1909,13 +1888,13 @@ if ($formValues === null && $action === 'editar') {
                 <?= admin_csrf_field() ?>
                 <input type="hidden" name="action" value="duplicar">
                 <input type="hidden" name="slug" value="<?= h($publicSlug) ?>">
-                <button type="submit" class="btn btn-ghost"><?= admin_icon('duplicate') ?> Duplicar</button>
+                <button type="submit" class="btn btn-ghost"><?= admin_icono('copy-simple', 18) ?> Duplicar</button>
               </form>
               <form method="post" action="index.php" class="inline-form" data-confirm="¿Eliminar la fiesta &quot;<?= h(addslashes($p['admin_label'] ?: ($p['nombre'] ?? $publicSlug))) ?>&quot;? Esta acción no se puede deshacer.">
                 <?= admin_csrf_field() ?>
                 <input type="hidden" name="action" value="eliminar">
                 <input type="hidden" name="slug" value="<?= h($publicSlug) ?>">
-                <button type="submit" class="btn btn-danger"><?= admin_icon('trash') ?> Eliminar</button>
+                <button type="submit" class="btn btn-danger"><?= admin_icono('trash', 18) ?> Eliminar</button>
               </form>
               <?php endif; ?>
             </div>
@@ -1931,7 +1910,7 @@ if ($formValues === null && $action === 'editar') {
                   <input type="text" name="nombre" required maxlength="60" placeholder="Nombre del invitado" aria-label="Nombre del invitado">
                   <?php $invAdulto = cb_party_event_type($p['event_type'] ?? '') === 'adult_birthday'; // adultos: mujer u hombre ?>
                   <select name="genero" aria-label="<?= $invAdulto ? 'Mujer u hombre' : 'Niño o niña' ?>"><option value="f"><?= $invAdulto ? 'Mujer' : 'Niña' ?></option><option value="m"><?= $invAdulto ? 'Hombre' : 'Niño' ?></option></select>
-                  <button type="submit" class="btn btn-primary"><?= admin_icon('plus') ?> Agregar</button>
+                  <button type="submit" class="btn btn-primary"><?= admin_icono('plus', 18) ?> Agregar</button>
                 </form>
               </details>
             <?php endif; ?>
@@ -1939,8 +1918,7 @@ if ($formValues === null && $action === 'editar') {
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
-  </main>
-</div>
+<?= admin_marco_cerrar() ?>
 
 <script>
 (function () {

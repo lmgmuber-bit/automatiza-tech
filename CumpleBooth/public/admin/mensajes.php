@@ -26,6 +26,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($s): string
 {
@@ -46,25 +48,8 @@ function admin_csrf_field(): string
     return '<input type="hidden" name="csrf" value="' . h(admin_csrf_token()) . '">';
 }
 
-/** Los mismos iconos de línea del resto del admin (index.php, leads.php). */
-function admin_icon(string $name): string
-{
-    $paths = [
-        'party' => '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12v0c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11v0c-.11.7-.72 1.22-1.43 1.22H16"/><path d="M11 2 9.89 4.11a2.9 2.9 0 0 0 .5 3.4l.5.5a2.9 2.9 0 0 1 .5 3.4L9 14"/>',
-        'palette' => '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
-        'chat' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-        'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-        'copy' => '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-        'chart' => '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
-        'check' => '<path d="M20 6 9 17l-5-5"/>',
-    ];
-    $d = $paths[$name] ?? '';
-    if ($d === '') { return ''; }
-    return '<svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $d . '</svg>';
-}
-
-/** Glifo oficial de WhatsApp (relleno). Va aparte de admin_icon() porque ese dibuja
- *  iconos de línea con `stroke`, y el logo de una marca no se dibuja a mano alzada. */
+/** Glifo oficial de WhatsApp (relleno). Va aparte de admin_icono() porque ese dibuja
+ *  iconos de Phosphor, y el logo de una marca no se dibuja a mano alzada. */
 function icono_whatsapp(int $tam = 18): string
 {
     return '<svg viewBox="0 0 24 24" width="' . $tam . '" height="' . $tam . '" fill="currentColor" aria-hidden="true" focusable="false">'
@@ -125,12 +110,12 @@ if (!$loggedIn) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleBooth Admin · Ingresar</title>
+<title>CumpleClick Admin · Ingresar</title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 </head>
 <body class="login-body">
   <form class="login-card" method="post" action="mensajes.php">
-    <h1>CumpleBooth</h1>
+    <h1>CumpleClick</h1>
     <p class="muted">Mensajes para el cliente</p>
     <?php if ($loginError !== ''): ?><p class="alert alert-error"><?= h($loginError) ?></p><?php endif; ?>
     <input type="hidden" name="csrf" value="<?= h(admin_csrf_token()) ?>">
@@ -214,7 +199,7 @@ if ($fiestaActual !== null && cb_storage_mode() === 'db'
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleBooth Admin · Mensajes</title>
+<title><?= h(admin_titulo_pestana('Mensajes')) ?></title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 <style>
   /* Solo lo que no existe en _style.css.php: la grilla de campos, la caja de texto
@@ -242,34 +227,16 @@ if ($fiestaActual !== null && cb_storage_mode() === 'db'
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div>
-      <h1>Mensajes<?= $fiestaActual ? ' · ' . h($fiestaActual['nombre']) : '' ?></h1>
-      <p class="muted">
-        <?php if ($fiestaActual): ?>
-          Temática <?= h($fiestaActual['temaNombre'] !== '' ? $fiestaActual['temaNombre'] : $fiestaActual['tema']) ?>.
-          Textos listos para copiar o mandar por WhatsApp a quien contrató esta fiesta.
-        <?php else: ?>
-          Textos listos para copiar o mandar por WhatsApp a quien contrató la fiesta.
-        <?php endif; ?>
-      </p>
-    </div>
-    <div class="inline-form logout-btn">
-      <?php if ($fiestaActual): ?>
-        <a class="btn btn-ghost" href="index.php?action=editar&amp;slug=<?= rawurlencode($fiestaActual['slug']) ?>">Ver la fiesta</a>
-      <?php endif; ?>
-      <a class="btn btn-ghost" href="marca.php">Datos de la marca</a>
-      <form method="post" action="mensajes.php" class="inline-form">
-        <?= admin_csrf_field() ?><input type="hidden" name="action" value="logout">
-        <button class="btn btn-ghost" type="submit"><?= admin_icon('logout') ?> Salir</button>
-      </form>
-    </div>
-  </header>
-
-  <?= admin_nav('mensajes') ?>
-
-  <main>
+<?php
+$marcoSub = $fiestaActual
+    ? ($fiestaActual['nombre'] . ' · temática ' . ($fiestaActual['temaNombre'] !== '' ? $fiestaActual['temaNombre'] : $fiestaActual['tema'])
+        . '. Textos listos para copiar o mandar por WhatsApp a quien contrató esta fiesta.')
+    : 'Textos listos para copiar o mandar por WhatsApp a quien contrató la fiesta.';
+$marcoAcciones = $fiestaActual
+    ? '<a class="btn btn-ghost" href="index.php?action=editar&amp;slug=' . rawurlencode($fiestaActual['slug']) . '">Ver la fiesta</a>'
+    : '';
+echo admin_marco_abrir('mensajes', 'Mensajes', ['subtitulo' => $marcoSub, 'acciones' => $marcoAcciones]);
+?>
     <?php if (!$fiestas): ?>
       <p class="alert alert-error">No hay fiestas cargadas todavía.</p>
     <?php else: ?>
@@ -324,12 +291,11 @@ if ($fiestaActual !== null && cb_storage_mode() === 'db'
     <div class="msg-lista" id="msg-lista"></div>
 
     <?php endif; ?>
-  </main>
-</div>
+<?= admin_marco_cerrar() ?>
 
 <template id="tpl-wa"><?= icono_whatsapp() ?></template>
-<template id="tpl-copy"><?= admin_icon('copy') ?></template>
-<template id="tpl-check"><?= admin_icon('check') ?></template>
+<template id="tpl-copy"><?= admin_icono('copy', 16) ?></template>
+<template id="tpl-check"><?= admin_icono('check', 16) ?></template>
 
 <script>
 (function () {

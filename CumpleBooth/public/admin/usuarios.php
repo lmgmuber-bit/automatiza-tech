@@ -22,6 +22,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 admin_exigir_super();
 
 function h($s): string
@@ -189,41 +191,26 @@ usort($fiestasOrden, static function ($a, $b) use ($parties) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleClick Admin · Usuarios</title>
+<title><?= h(admin_titulo_pestana('Usuarios')) ?></title>
 <style>
 <?php require __DIR__ . '/_style.css.php'; ?>
-.usuarios-tabla { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.usuarios-tabla { width: 100%; min-width: 900px; border-collapse: collapse; font-size: .92rem; }
 .usuarios-tabla th, .usuarios-tabla td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #ece6f3; vertical-align: top; }
 .usuarios-tabla th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
-.usuarios-tabla .acciones { display: flex; gap: 6px; flex-wrap: wrap; }
+.usuarios-tabla .acciones { display: flex; gap: 6px; flex-wrap: wrap; min-width: 190px; }
 .usuarios-tabla .acciones form { display: inline; }
 .casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; }
 .casillas label { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; }
 .casillas label input { margin-top: 4px; }
 .casillas small { display: block; color: var(--text-muted); font-weight: 400; }
 .temporal { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.25rem; letter-spacing: 1px; background: #fff; padding: 6px 12px; border-radius: 10px; display: inline-block; }
+.usuarios-tabla .badge { display: inline-block; border-radius: 12px; margin: 0 4px 4px 0; }
+.usuarios-tabla td:nth-child(4) { min-width: 200px; }
 .fila-inactiva td { opacity: .6; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div class="logo">
-      <img src="../brand/cumpleclick-mark.svg" alt="CumpleClick" width="36" height="36" style="display:block">
-      CumpleClick <span>Admin</span>
-    </div>
-    <div class="inline-form logout-btn">
-      <?= admin_usuario_chip() ?>
-      <form method="post" action="usuarios.php" class="inline-form">
-        <?= admin_csrf_field() ?><input type="hidden" name="action" value="logout">
-        <button class="btn btn-ghost" type="submit">Salir</button>
-      </form>
-    </div>
-  </header>
-
-  <?= admin_nav('usuarios') ?>
-
-  <main>
+<?= admin_marco_abrir('usuarios', 'Usuarios') ?>
     <?php if ($flash): ?>
       <div class="alert alert-ok">
         <div>
@@ -273,7 +260,7 @@ usort($fiestasOrden, static function ($a, $b) use ($parties) {
             <td><?php if ($u['rol'] === 'super'): ?><span class="muted">Todos</span><?php elseif (!$u['modulos']): ?><span class="muted">Ninguno</span><?php else: ?>
               <?= h(implode(', ', array_map(static fn($m) => CB_ADMIN_MODULOS[$m]['nombre'], $u['modulos']))) ?><?php endif; ?></td>
             <td><span class="badge <?= $u['activo'] ? 'badge-ok' : 'badge-off' ?>"><?= $u['activo'] ? 'Habilitado' : 'Deshabilitado' ?></span></td>
-            <td class="acciones">
+            <td><div class="acciones">
               <a class="btn btn-ghost" href="usuarios.php?editar=<?= (int) $u['id'] ?>#formulario">Accesos</a>
               <?php if ($u['id'] !== $yo['id']): ?>
               <form method="post" action="usuarios.php"><?= admin_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
@@ -283,7 +270,7 @@ usort($fiestasOrden, static function ($a, $b) use ($parties) {
               <form method="post" action="usuarios.php" data-confirm="Se le manda una contraseña temporal nueva a <?= h($u['email']) ?> y la anterior deja de servir. ¿Seguir?"><?= admin_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
                 <input type="hidden" name="action" value="reiniciar">
                 <button type="submit" class="btn btn-ghost">Nueva contraseña temporal</button></form>
-            </td>
+            </div></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -345,8 +332,7 @@ usort($fiestasOrden, static function ($a, $b) use ($parties) {
         </div>
       </form>
     </section>
-  </main>
-</div>
+<?= admin_marco_cerrar() ?>
 <script>
 document.querySelectorAll('form[data-confirm]').forEach(function (f) {
   f.addEventListener('submit', function (e) { if (!window.confirm(f.getAttribute('data-confirm'))) { e.preventDefault(); } });

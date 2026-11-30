@@ -22,6 +22,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($s): string
 {
@@ -42,25 +44,8 @@ function admin_csrf_field(): string
     return '<input type="hidden" name="csrf" value="' . h(admin_csrf_token()) . '">';
 }
 
-/** Los mismos iconos de línea del resto del admin (index.php, leads.php). */
-function admin_icon(string $name): string
-{
-    $paths = [
-        'party' => '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12v0c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11v0c-.11.7-.72 1.22-1.43 1.22H16"/><path d="M11 2 9.89 4.11a2.9 2.9 0 0 0 .5 3.4l.5.5a2.9 2.9 0 0 1 .5 3.4L9 14"/>',
-        'palette' => '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
-        'chat' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-        'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-        'copy' => '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-        'chart' => '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4M12 16V8M17 16v-6"/>',
-        'check' => '<path d="M20 6 9 17l-5-5"/>',
-    ];
-    $d = $paths[$name] ?? '';
-    if ($d === '') { return ''; }
-    return '<svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $d . '</svg>';
-}
-
-/** Glifo oficial de WhatsApp (relleno). Va aparte de admin_icon() porque ese dibuja
- *  iconos de línea con `stroke`, y el logo de una marca no se dibuja a mano alzada. */
+/** Glifo oficial de WhatsApp (relleno). Va aparte de admin_icono() porque ese dibuja
+ *  iconos de Phosphor, y el logo de una marca no se dibuja a mano alzada. */
 function icono_whatsapp(int $tam = 18): string
 {
     return '<svg viewBox="0 0 24 24" width="' . $tam . '" height="' . $tam . '" fill="currentColor" aria-hidden="true" focusable="false">'
@@ -121,12 +106,12 @@ if (!$loggedIn) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleBooth Admin · Ingresar</title>
+<title>CumpleClick Admin · Ingresar</title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 </head>
 <body class="login-body">
   <form class="login-card" method="post" action="comprobante.php">
-    <h1>CumpleBooth</h1>
+    <h1>CumpleClick</h1>
     <p class="muted">Comprobante de pago</p>
     <?php if ($loginError !== ''): ?><p class="alert alert-error"><?= h($loginError) ?></p><?php endif; ?>
     <input type="hidden" name="csrf" value="<?= h(admin_csrf_token()) ?>">
@@ -204,12 +189,12 @@ $textoWhatsapp = $datos !== null ? cb_comprobante_texto_whatsapp($datos, $urlCom
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comprobante · CumpleBooth</title>
+<title><?= h(admin_titulo_pestana('Comprobante de pago')) ?></title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 <style>
   /* Solo lo que no existe en _style.css.php. */
   .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
-  @media (max-width: 720px) { .cmp-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) { .cmp-grid { grid-template-columns: 1fr; } }
   .cmp-monto { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; }
   .cmp-monto + .cmp-monto { border-top: 1px solid var(--linea, #E4DDF0); }
   .cmp-monto strong { font-size: 1.05rem; }
@@ -226,22 +211,7 @@ $textoWhatsapp = $datos !== null ? cb_comprobante_texto_whatsapp($datos, $urlCom
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div>
-      <h1>Comprobante de pago</h1>
-      <p class="muted">
-        El respaldo de lo cobrado y lo pagado, en PDF. No es boleta del SII: eso se emite aparte.
-      </p>
-    </div>
-    <form method="post" class="inline-form">
-      <?= admin_csrf_field() ?>
-      <input type="hidden" name="action" value="logout">
-      <button class="btn btn-ghost" type="submit"><?= admin_icon('logout') ?> Salir</button>
-    </form>
-  </header>
-
-  <?= admin_nav('comprobante') ?>
+<?= admin_marco_abrir('fiestas', 'Comprobante de pago', ['subtitulo' => 'El respaldo de lo cobrado y lo pagado, en PDF. No es boleta del SII: eso se emite aparte.']) ?>
 
   <?php if ($aviso !== ''): ?><p class="alert alert-ok"><?= h($aviso) ?></p><?php endif; ?>
   <?php if ($avisoError !== ''): ?><p class="alert alert-error"><?= h($avisoError) ?></p><?php endif; ?>
@@ -316,7 +286,7 @@ $textoWhatsapp = $datos !== null ? cb_comprobante_texto_whatsapp($datos, $urlCom
       </p>
       <p class="party-url">
         <input type="text" readonly value="<?= h($urlComprobante) ?>" aria-label="Enlace del comprobante" id="url-comprobante">
-        <button type="button" class="btn btn-icon" data-copiar="<?= h($urlComprobante) ?>" title="Copiar enlace"><?= admin_icon('copy') ?></button>
+        <button type="button" class="btn btn-icon" data-copiar="<?= h($urlComprobante) ?>" title="Copiar enlace"><?= admin_icono('copy', 16) ?></button>
         <a class="btn btn-icon" href="<?= h($urlComprobante) ?>" target="_blank" rel="noopener" title="Abrir el PDF">↗</a>
       </p>
       <iframe class="cmp-visor" src="<?= h($urlComprobante) ?>" title="Vista previa del comprobante"></iframe>
@@ -349,14 +319,14 @@ $textoWhatsapp = $datos !== null ? cb_comprobante_texto_whatsapp($datos, $urlCom
       <h2>Mandarlo por WhatsApp</h2>
       <textarea class="cmp-texto" aria-label="Mensaje del comprobante para WhatsApp" id="texto-wa" readonly><?= h($textoWhatsapp) ?></textarea>
       <p class="cmp-acciones">
-        <button type="button" class="btn" data-copiar-de="texto-wa"><?= admin_icon('copy') ?> Copiar texto</button>
+        <button type="button" class="btn" data-copiar-de="texto-wa"><?= admin_icono('copy', 16) ?> Copiar texto</button>
         <a class="btn btn-primary" target="_blank" rel="noopener"
            href="https://wa.me/?text=<?= h(rawurlencode($textoWhatsapp)) ?>"><?= icono_whatsapp() ?> Enviar por WhatsApp</a>
       </p>
     </section>
 
   <?php endif; ?>
-</div>
+<?= admin_marco_cerrar() ?>
 
 <script>
 // Copiar: mismo gesto que en el resto del admin (confirmación breve en el propio botón).

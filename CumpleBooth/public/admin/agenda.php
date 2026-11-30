@@ -8,6 +8,8 @@ session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>$secure,'httponly
 session_start();
 header('Cache-Control: no-store'); header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff');
 require __DIR__.'/_acceso.php';
+require __DIR__.'/_iconos.php';
+require __DIR__.'/_marco.php'; // menú y encabezado comunes (AT-CUMPLECLICK-029)
 admin_exigir('agenda');
 function h($s):string{return htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');}
 function admin_csrf_token():string{if(empty($_SESSION['csrf'])){$_SESSION['csrf']=bin2hex(random_bytes(16));}return $_SESSION['csrf'];}
@@ -90,15 +92,14 @@ $title=ucfirst($months[(int)$first->format('n')-1]).' '.$first->format('Y');
 $group=[];foreach($events as $e){$group[$e['fecha']][]=$e;}
 ?><!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agenda · CumpleClick</title>
+<title><?= h(admin_titulo_pestana('Agenda')) ?></title>
 <style><?php require __DIR__.'/_style.css.php'; ?></style>
 <style>
-.agenda-wrap{max-width:1400px}.agenda-brand{display:flex;align-items:center;gap:14px}.agenda-brand img{width:56px;height:56px}
 .agenda-toolbar,.agenda-switch,.agenda-monthbar,.agenda-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.agenda-toolbar{justify-content:space-between;margin:20px 0}.agenda-monthbar{justify-content:space-between;margin:22px 0 14px}.agenda-monthbar h2{font-size:1.8rem;margin:0}
 .agenda-switch{padding:5px;border-radius:28px;background:var(--card-bg)}.agenda-switch .activo{background:var(--text);color:var(--card-bg)}
 .agenda-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--border);box-shadow:var(--shadow)}
 .agenda-weekday{padding:10px;text-align:center;font-weight:700;background:var(--bg2)}.agenda-day{min-height:125px;min-width:0;padding:10px;background:var(--card-bg)}.agenda-day.vacio{background:var(--bg2)}
-.agenda-dayhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.agenda-dayhead a{min-width:30px;min-height:30px;text-align:center}.agenda-dayhead time{font-weight:700}.agenda-dia-largo{display:none}.agenda-day.hoy{box-shadow:inset 0 0 0 2px var(--primary)}.agenda-day.hoy time{color:var(--primary-dark)}
+.agenda-dayhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.agenda-dayhead a{display:grid;place-items:center;min-width:44px;min-height:44px;text-align:center;text-decoration:none;font-weight:700;border-radius:var(--radius-sm)}.agenda-dayhead a:hover{background:var(--bg2)}.agenda-dayhead time{font-weight:700}.agenda-dia-largo{display:none}.agenda-day.hoy{box-shadow:inset 0 0 0 2px var(--primary)}.agenda-day.hoy time{color:var(--primary-dark)}
 .agenda-evento{display:flex;flex-direction:column;gap:3px;border-left:4px solid var(--text-muted);border-radius:10px;padding:9px 10px;margin:6px 0;background:var(--bg2);text-decoration:none;color:var(--text);line-height:1.35;overflow-wrap:anywhere}
 .agenda-evento:hover{box-shadow:var(--shadow-hover)}.agenda-evento strong{font-size:1rem}.agenda-hora{font-size:.82rem;font-weight:700}.agenda-estado{font-size:.75rem}
 .estado-confirmada{border-color:var(--primary);background:var(--primary-soft)}.estado-reservada{border-color:var(--accent);background:var(--warn-soft)}
@@ -108,19 +109,14 @@ $group=[];foreach($events as $e){$group[$e['fecha']][]=$e;}
 .agenda-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.agenda-ancho{grid-column:1/-1}.agenda-ficha{max-width:900px;margin:24px auto}.agenda-form input,.agenda-form select,.agenda-form textarea{min-width:0;width:100%}
 .agenda-check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0;list-style:none}.agenda-check li{background:var(--bg2);padding:12px;border-radius:var(--radius-sm)}
 .agenda-list-day{display:grid;grid-template-columns:140px 1fr;gap:18px;margin:18px 0}.agenda-list-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.agenda-list-day h3{margin:12px 0}.agenda-resumen-check{border-top:1px solid var(--border);padding-top:8px;margin-top:6px;font-size:.85rem}
-.agenda-ayuda{color:var(--text-muted);font-size:.88rem}.agenda-ics{margin-top:26px}.agenda-ics summary{cursor:pointer;font-weight:700}.agenda-ics input{width:100%;margin:10px 0}.agenda-evento:focus-visible,.btn:focus-visible{outline:3px solid var(--text);outline-offset:3px}
-@media(max-width:700px){.agenda-grid{display:block;border:0;background:none;box-shadow:none;overflow:visible}.agenda-weekday,.agenda-day.vacio,.agenda-day.sin-eventos:not(.hoy){display:none}.agenda-day{min-height:0;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:12px;padding:14px}.agenda-dia-largo{display:inline}.agenda-dayhead time{font-size:1.1rem}.agenda-evento{padding:12px}.agenda-form,.agenda-check{grid-template-columns:1fr}.agenda-ancho{grid-column:auto}.agenda-list-day{grid-template-columns:1fr;gap:0}.agenda-monthbar h2{width:100%}.agenda-toolbar>.btn{width:100%}.agenda-list-items{grid-template-columns:1fr}.agenda-brand img{width:44px;height:44px}}
-</style><style>
-@media(max-width:700px){
-.agenda-wrap>.tabs{display:flex;flex-wrap:nowrap;width:100%;max-width:100%;overflow-x:auto;border-radius:var(--radius-sm)}.agenda-wrap>.tabs .tab{flex:0 0 auto}.agenda-brand h1,.agenda-brand p{margin:0}.agenda-wrap .topbar{gap:8px}
-.agenda-switch{flex-wrap:nowrap;width:100%}.agenda-switch .btn{width:auto;flex:1;white-space:nowrap;font-size:.9rem;padding:10px 8px}
+.agenda-form label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px}.agenda-ayuda{color:var(--text-muted);font-size:.88rem}.agenda-ics{margin-top:26px}.agenda-ics summary{cursor:pointer;font-weight:700}.agenda-ics input{width:100%;margin:10px 0}.agenda-evento:focus-visible,.btn:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media(max-width:1099px){.agenda-grid{display:block;border:0;background:none;box-shadow:none;overflow:visible}.agenda-weekday,.agenda-day.vacio,.agenda-day.sin-eventos:not(.hoy){display:none}.agenda-day{min-height:0;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:12px;padding:14px}.agenda-dia-largo{display:inline}.agenda-dayhead time{font-size:1.1rem}.agenda-evento{padding:12px}}
+@media(max-width:767px){.agenda-form,.agenda-check{grid-template-columns:1fr}.agenda-ancho{grid-column:auto}.agenda-list-day{grid-template-columns:1fr;gap:0}.agenda-monthbar h2{width:100%}.agenda-toolbar>.btn{width:100%}.agenda-list-items{grid-template-columns:1fr}
+.agenda-switch{flex-wrap:nowrap;width:100%}.agenda-switch .btn{width:auto;flex:1;white-space:nowrap;padding:10px 8px}
 .agenda-toolbar{gap:10px;margin:14px 0}.agenda-monthbar{margin:18px 0 10px;gap:8px}
-.agenda-monthbar .agenda-actions{width:100%;flex-wrap:nowrap}.agenda-monthbar .btn{width:auto;flex:1;min-width:0;padding:10px 6px}
-}
-</style></head><body><div class="wrap agenda-wrap">
-<header class="topbar"><div class="agenda-brand"><img src="../brand/cumpleclick-mark.svg" alt=""><div><h1>Agenda</h1><p class="muted">Tus fiestas y compromisos, día a día.</p></div></div><?= admin_usuario_chip() ?></header>
-<?= admin_nav('agenda') ?>
-<main>
+.agenda-monthbar .agenda-actions{width:100%;flex-wrap:nowrap}.agenda-monthbar .btn{width:auto;flex:1;min-width:0;padding:10px 6px}}
+</style></head><body>
+<?= admin_marco_abrir('agenda', 'Agenda', ['subtitulo' => 'Tus fiestas y compromisos, día a día.']) ?>
 <?php if($error!==''): ?><p class="alert alert-error" role="alert"><?= h($error) ?></p><?php endif; ?>
 <?php if(agenda_query('guardado')==='1'): ?><p class="alert alert-ok" role="status">Evento guardado.</p><?php endif; ?>
 <?php if($event!==null): ?>
@@ -195,4 +191,5 @@ $group=[];foreach($events as $e){$group[$e['fecha']][]=$e;}
 <?php endif; ?>
 <details class="card agenda-ics"><summary>Suscribir en el celular</summary><p>Copia este enlace en la opción «Suscribirse a un calendario» de tu teléfono. Es personal: quien lo tenga podrá ver tus eventos.</p>
 <div class="field"><label for="ics">Enlace de suscripción</label><input id="ics" readonly value="<?= h(cb_agenda_url_ics($u)) ?>" onclick="this.select()"></div><a class="btn btn-ghost" href="<?= h(cb_agenda_url_ics($u)) ?>">Descargar calendario .ics</a><p class="agenda-ayuda">El calendario del teléfono decide cada cuánto actualizarlo. No incluye notas, teléfonos ni datos de pago.</p></details>
-<?php endif; ?></main></div></body></html>
+<?php endif; ?>
+<?= admin_marco_cerrar() ?></body></html>

@@ -1069,7 +1069,8 @@ code { font-size: max(12px, .88em); }
 }
 .buscador .btn { width: auto; flex: none; }
 
-.fiestas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 14px; }
+/* 300 px y no 320: a 1280 px el contenido mide 976 px y con 320 solo caben dos columnas (la maqueta aprobada trae tres). */
+.fiestas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
 .fiesta { display: flex; flex-direction: column; gap: 10px; min-width: 0; border-top: 3px solid var(--chip-accent, var(--primary)); }
 .fiesta-cabeza { display: flex; flex-direction: column; gap: 6px; }
 .fiesta-nombre { margin: 0; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }

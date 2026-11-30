@@ -356,17 +356,6 @@ input[type="number"].frame-value {
 }
 .empty-state p { margin: 0; font-size: .98rem; }
 
-.party-list { display: flex; flex-direction: column; gap: 14px; }
-.party-card {
-  display: flex; flex-direction: column; gap: 14px;
-  transition: box-shadow .2s, transform .2s;
-  border-top: 3px solid var(--chip-accent, var(--primary));
-}
-.party-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
-.party-main { display: flex; flex-direction: column; gap: 4px; }
-.party-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.party-title strong { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; }
-
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700;
@@ -567,7 +556,7 @@ input[type="number"].frame-value {
   .topbar { flex-direction: column; align-items: flex-start; }
   .kpis { margin-left: 0; width: 100%; }
   .kpi-card { flex: 1; }
-  .party-title, .party-url, .party-actions { flex-direction: column; align-items: stretch; }
+  .party-url, .party-actions { flex-direction: column; align-items: stretch; }
   .party-url input { min-width: 0; }
   .btn { width: 100%; }
   /* Sin `wrap`, una barra con varios botones los deja a todos al 100% en una sola fila:
@@ -1062,3 +1051,66 @@ input[type="file"]::file-selector-button { font: inherit; cursor: pointer; }
 .kpi-text span, .production-steps span, .asset-group-label, .asset-meta-list dt,
 .envios__pdf, .profile-field-cell > span, .production-studio .eyebrow { font-size: .75rem; }
 code { font-size: max(12px, .88em); }
+
+/* ── Fiestas 2026-11 ── */
+/* Lista de fiestas (AT-CUMPLECLICK-029, tarea A5): tarjeta corta, filtros, buscador y cuadro «Más». */
+.fiestas-barra { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.filtros { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.filtro {
+  flex: none; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px;
+  background: var(--primary-soft); color: var(--text); font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.filtro:hover { background: var(--border); }
+.filtro.activo { background: var(--primary); color: #fff; }
+.buscador { display: flex; gap: 8px; }
+.buscador input[type="search"] {
+  flex: 1; min-width: 0; padding: 0 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  background: #fff; color: var(--text); font-family: var(--font-body);
+}
+.buscador .btn { width: auto; flex: none; }
+
+.fiestas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 14px; }
+.fiesta { display: flex; flex-direction: column; gap: 10px; min-width: 0; border-top: 3px solid var(--chip-accent, var(--primary)); }
+.fiesta-cabeza { display: flex; flex-direction: column; gap: 6px; }
+.fiesta-nombre { margin: 0; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.fiesta-pastillas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fiesta-datos { margin: 0; overflow-wrap: anywhere; }
+.fiesta-acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: auto; }
+.fiesta-op { width: 100%; justify-content: center; gap: 8px; min-width: 0; }
+.fiesta-op svg { flex: none; }
+.fiesta-op.copied { background: var(--success-soft); color: var(--success); }
+.fiesta-peligro { color: var(--danger); background: var(--danger-soft); }
+
+/* El cuadro «Más»: hoja desde abajo en celular, cuadro centrado de 420px desde tablet. */
+.hoja {
+  border: 0; padding: 0; background: var(--card-bg); color: var(--text); box-shadow: var(--shadow-hover);
+  width: 100%; max-width: none; max-height: 85dvh; margin: auto 0 0; overflow: auto;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.hoja::backdrop { background: rgba(40, 20, 70, .45); }
+.hoja-cuerpo { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.hoja-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.hoja-cabeza h2 { margin: 0; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.hoja-cabeza .btn { width: auto; flex: none; }
+.hoja-grupo { display: flex; flex-direction: column; gap: 8px; }
+.hoja-grupo h3 { margin: 0; font-size: .8125rem; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+.hoja .fiesta-op { justify-content: flex-start; }
+.hoja-form { display: flex; margin: 0; }
+.hoja-form .btn { width: 100%; }
+.hoja-invitado { flex-direction: column; gap: 8px; }
+.hoja-etiqueta { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.hoja-invitado input[type="text"], .hoja-invitado select {
+  min-width: 0; padding: 0 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  background: #fff; color: var(--text); font-family: var(--font-body);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hoja[open] { animation: hoja-sube .2s ease; }
+  @keyframes hoja-sube { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+@media (min-width: 768px) {
+  .hoja { width: 420px; max-width: calc(100vw - 32px); margin: auto; border-radius: var(--radius); }
+}
+@media (min-width: 1100px) {
+  .fiestas-barra { flex-direction: row; align-items: center; justify-content: space-between; }
+  .buscador { width: 360px; }
+}

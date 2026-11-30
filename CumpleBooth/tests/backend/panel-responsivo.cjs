@@ -53,7 +53,7 @@ function medir() {
     .map((e) => nombre(e) + '(' + parseFloat(getComputedStyle(e).fontSize) + ')');
   const barras = [...d.querySelectorAll('.marco-barra,.tabs,.topbar')].filter(visible);
   const menuFin = barras.length ? Math.round(Math.max(...barras.map((b) => b.getBoundingClientRect().bottom))) : -1;
-  const lista = d.querySelector('.party-list,.lista-fiestas');
+  const lista = d.querySelector('.fiestas-lista,.party-list,.lista-fiestas');
   const dedup = (a) => { const m = {}; a.forEach((x) => { m[x] = (m[x] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + (v > 1 ? ' x' + v : '')); };
   return {
     titulo: d.title, marco: !!d.querySelector('.marco-barra'),

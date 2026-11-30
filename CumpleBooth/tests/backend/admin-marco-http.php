@@ -50,6 +50,11 @@ foreach ([['qa-evento', 'Prueba', 'carreras'], ['qa-ajeno', 'Otra prueba', 'carr
     $pdo->prepare('INSERT INTO cc_parties(public_slug,admin_label,birthday_person_name,theme_slug,active,created_at,updated_at) VALUES(?,?,?,?,1,?,?)')
         ->execute([$slug, strtoupper($slug), $nombre, $tema, $ahora, $ahora]);
 }
+// Una fiesta con tema que no existe y nombre largo con HTML y emoji: la tarjeta no puede romperse ni filtrar el nombre sin escapar.
+$nombreRaro = '<b>"comillas"</b> 🎉 ' . str_repeat('Nombre larguísimo ', 9);
+$nombreRaro = mb_substr($nombreRaro, 0, 160);
+$pdo->prepare('INSERT INTO cc_parties(public_slug,admin_label,birthday_person_name,theme_slug,active,created_at,updated_at) VALUES(?,?,?,?,1,?,?)')
+    ->execute(['qa-rara', $nombreRaro, 'Rara', 'no-existe', $ahora, $ahora]);
 $pdo->prepare("INSERT INTO cc_admin_users (email,nombre,password_hash,rol,activo,debe_cambiar,modulos,created_at,updated_at) VALUES (?,?,?,'operador',1,0,?,?,?)")
     ->execute(['operador@example.invalid', 'Operadora QA', password_hash($claveOperador, PASSWORD_DEFAULT), '["fotos"]', $ahora, $ahora]);
 cb_admin_asignar_fiestas((int) $pdo->lastInsertId(), ['qa-evento']);
@@ -204,8 +209,40 @@ $r = $operador->pedir('GET', '/admin/index.php');
 comprobar_marco('/admin/index.php (operador)', $r, 'fiestas');
 preg_match_all('/<a class="marco-item[^"]*" href="([^"]*)"/', $r['html'], $opciones);
 h_check($opciones[1] === ['index.php'], 'el operador ve solo «Fiestas» en el menú (fue «' . implode(',', $opciones[1]) . '»)');
+foreach (['action=editar', 'comprobante.php', 'aceptaciones.php', 'invitations.php', 'value="eliminar"'] as $prohibido) {
+    h_check(!str_contains($r['html'], $prohibido), 'la tarjeta del operador no contiene «' . $prohibido . '»');
+}
+h_check(str_contains($r['html'], 'id="mas-qa-evento"'), 'el operador ve el <dialog> de su fiesta');
+h_check(!str_contains($r['html'], 'id="mas-qa-ajeno"'), 'el operador no ve la fiesta ajena');
 $r = $operador->pedir('GET', '/admin/finanzas.php');
 h_check($r['estado'] === 403, 'finanzas.php responde 403 al operador (fue ' . $r['estado'] . ')');
+
+// ── La tarjeta corta de «Fiestas» y su cuadro «Más» (A5) ───────────────────────────────────────
+if (!$solo || in_array('index.php', $solo, true)) {
+    $r = $admin->pedir('GET', '/admin/index.php');
+    $html = $r['html'];
+    h_check($r['estado'] === 200, 'index.php con la lista responde 200');
+    foreach (['qa-rara', 'qa-evento'] as $s) {
+        h_check(str_contains($html, 'id="mas-' . $s . '"'), 'hay un <dialog> id="mas-' . $s . '"');
+    }
+    h_check(str_contains($html, '&lt;b&gt;'), 'el nombre raro sale escapado (&lt;b&gt;)');
+    h_check(!str_contains($html, '<b>"comillas"'), 'el nombre raro no sale sin escapar');
+    h_check(!str_contains($html, 'slug:'), 'la tarjeta ya no muestra «slug:»');
+    h_check(!str_contains($html, 'class="party-url"'), 'la tarjeta ya no trae el campo con la URL');
+    preg_match_all('/<div class="fiesta-acciones">(.*?)<\/div>/s', $html, $bloques);
+    h_check(count($bloques[1]) >= 3, 'una barra de acciones por tarjeta (' . count($bloques[1]) . ')');
+    foreach ($bloques[1] as $i => $b) {
+        $n = preg_match_all('/<(?:a|button)\b/', $b);
+        h_check($n <= 4, 'la tarjeta ' . $i . ' tiene como mucho cuatro botones (tiene ' . $n . ')');
+    }
+    $r2 = $admin->pedir('GET', '/admin/index.php?tipo[]=x&q=' . str_repeat('a', 500));
+    h_check($r2['estado'] === 200, 'tipo[]=x y búsqueda larga responden 200');
+    h_check(!preg_match('/Warning|Notice|Deprecated/', $r2['html']), 'tipo[]=x y búsqueda larga sin Warning ni Notice');
+    $r3 = $admin->pedir('GET', '/admin/index.php?tipo=terminadas');
+    h_check(!str_contains($r3['html'], 'id="mas-qa-evento"'), 'terminadas no lista a qa-evento (sin fecha)');
+    $r4 = $admin->pedir('GET', '/admin/index.php?q=zzzz-no-existe');
+    h_check(!str_contains($r4['html'], 'id="mas-qa-evento"') && str_contains($r4['html'], 'Ninguna fiesta'), 'búsqueda sin resultados: aviso y sin tarjetas');
+}
 
 echo "admin-marco-http: $pruebas comprobaciones, $fallos fallos\n";
 exit($fallos ? 1 : 0);

@@ -973,13 +973,13 @@ html:has(.profile-savebar) { scroll-padding-bottom:110px; }
 .marco a:focus-visible, .marco button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .marco-menu {
-  background: var(--card-bg); padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--card-bg); padding: 12px 14px 0; display: flex; flex-direction: column; gap: 2px;
   border-bottom: 1px solid var(--border);
 }
 .marco-menu-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 4px; }
 .marco-marca { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 1.4rem; font-weight: 800; color: var(--primary-dark); }
 .marco-cerrar { display: none; }
-.marco-grupo { margin: 14px 0 2px 12px; font-size: .8125rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
+.marco-grupo { margin: 10px 0 0 12px; font-size: .8125rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
 .marco-item {
   min-height: 44px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 10px;
   padding: 0 12px; font-size: 1rem; font-weight: 600; color: var(--text); text-decoration: none;
@@ -991,8 +991,10 @@ html:has(.profile-savebar) { scroll-padding-bottom:110px; }
   background: var(--cta-dark); color: #fff; font-size: .8125rem; font-weight: 700; display: grid; place-items: center;
 }
 .marco-pie {
-  margin-top: 12px; padding: 12px 12px 0; border-top: 1px solid var(--border);
+  margin-top: 12px; padding: 12px 12px 16px; border-top: 1px solid var(--border);
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  /* Pegado al borde de abajo: en una pantalla baja el menú se desliza y «Salir» sigue a la mano. */
+  position: sticky; bottom: 0; background: var(--card-bg);
 }
 .marco-pie form { margin: 0; }
 .marco-quien { display: flex; flex-direction: column; min-width: 0; }
@@ -1026,9 +1028,10 @@ html:not(.js) .marco-boton[data-abre] { display: none; }
   .marco-barra, .marco-cerrar, .js .marco-cerrar { display: none; }
   .marco-menu {
     position: sticky; top: 0; height: 100vh; overflow-y: auto; flex: none; width: 212px;
-    border-bottom: 0; border-right: 1px solid var(--border); padding: 18px 14px 16px;
+    border-bottom: 0; border-right: 1px solid var(--border); padding: 18px 14px 0;
   }
   .marco-pie { margin-top: auto; flex-wrap: wrap; }
+  .marco-menu { overscroll-behavior: contain; }
   .marco-contenido { flex: 1; padding: 24px 28px; }
   .marco-titulo h1 { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
 }

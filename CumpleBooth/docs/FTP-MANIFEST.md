@@ -4866,3 +4866,14 @@ limpio, URLs críticas sin cambios, kiosco con el bundle nuevo sin errores de co
 tarjeta) en 200. Volver atrás: `tar xzf` de ese respaldo en `public_html` y borrar `app/themes/navidad/`, los
 `fondo-evento.jpg` y los assets nuevos. **No probado:** una fiesta de Navidad de punta a punta en la tablet. El texto
 del chatbot lo aplica Confeti cuando vuelva n8n (caído a las 13:57).
+
+## DESPLEGADO 2026-12-03 18:11: Navidad con una voz por personaje (d9af876)
+
+Con el OK de Luis («integremos que esté en Prod»). Solo los 8 videos de `app/themes/navidad/` (`welcome-navidad`,
+`despedida-navidad` y los seis `saludo-*`), mismos nombres: el kiosco los versiona solo con `?v=`. Antes se cotejó que
+PROD tuviera la versión de `aa0ea1d` (la integración de las 13:37); sha256 8 de 8 por SFTP y 8 de 8 por HTTP desde
+afuera. Script `desplegar_voces_navidad.py` en la carpeta de deploy de la integración.
+Respaldo `~/respaldos/navidad-voces-antes-20261203-181119.tar.gz`. Volver atrás: descomprimirlo en `public_html`.
+
+**No probado:** una fiesta o evento de Navidad en la tablet con las voces nuevas. El saludo del Viejito dura 13,8 s y
+la bienvenida 12,9 s (el admin limita los saludos subidos a mano a 10 s; estos se subieron por SSH).

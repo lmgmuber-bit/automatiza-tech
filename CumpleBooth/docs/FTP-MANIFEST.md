@@ -4663,3 +4663,68 @@ nombre (`@page afiche`) que no toca la de los carnets (PDF de prueba: 1 página 
 `assets/registro-Lmf2a4r8.css` y `registro.html`. Respaldo `~/respaldos/app-antes-cine-20261115-1753.tar.gz`. Verificado
 desde afuera como antes. Misma tarde: la fecha de la feria de cine volvió al **16-nov** (abierta 15–17); humo `estado` 200
 con «cine» y `lista=cine` 200. **No probado:** impresión real en la Selphy ni la tablet física.
+
+## PENDIENTE 2026-11-29: Navidad del Viejito Pascuero y fondo propio por temática en eventos (AT-CUMPLECLICK-028; LOCAL, SIN DEPLOY)
+
+Rama `claude/tematica-navidad` desde `main` `b861f5d` (commits `b0a8752` y `4b4c2b5`). Sale sola: Noche de Brujas y
+Revista CLICK siguen en el PR #69. **No se sube todavía:** falta el OK de Luis, la música y mezclar `lib.ferias.php`
+con el PR de Confeti del Registro Civil del Jardín y el Cine Retro, que están **en PROD y no en `main`** (aviso de
+Confeti, 29-nov). Si se sube el `lib.ferias.php` de esta rama tal cual, se borran en PROD el trámite «cine»,
+`cb_registro_directo` y lo demás, y las ferias 3 y 4 se rompen.
+
+**Qué cambia:** fiestas y eventos pueden usar Navidad (seis personajes, bienvenida, saludos y despedida con la voz de
+Matilda v3, rompecabezas, ruleta, Asómate con el grupo pisando el piso de su escena, marco grande de 711 px, El Show
+3D con escenario propio «El Show de Navidad» en el plan Full y foto grupal con marco dibujado por código). En el
+modo evento, el selector y el kiosco muestran el fondo de la temática (antes, el de Fiestas Patrias en todas) y los
+banderines de la franja toman sus colores. Sin migración.
+
+| Orden | Clase | Local | PROD (dentro de `public_html/`) |
+|---|---|---|---|
+| 1 | OBLIGATORIO | `CumpleBooth/public/themes/navidad/**` (39 archivos, 29 MB, con `fondo-grupal.jpg`) | `app/themes/navidad/` (carpeta nueva) |
+| 2 | OPCIONAL (recomendado) | `CumpleBooth/public/themes/<tema>/fondo-evento.jpg` de 17 temáticas: adulto-coqueteria-pop, adulto-estudio-bn, adulto-glam-dorado, adulto-noche-brujas, baby-nube, baby-osito, baby-rosas, baby-safari, carreras, casa-munecas, familia-canina, fiestas-patrias, heroes, hielo, kpop, spidey, tropical | `app/themes/<tema>/fondo-evento.jpg` (nuevos; sin ellos esa temática usa el fondo genérico) |
+| 3 | OBLIGATORIO | `CumpleBooth/public/data/themes.json` | `app/data/themes.json` (reemplaza; va después del 1, porque apunta a esos archivos) |
+| 4 | OBLIGATORIO | `CumpleBooth/public/lib.php` (suelo de Asómate y escenario `navidad-nieve` de El Show) | `app/lib.php` (reemplaza; antes cotejar por sha256 que el de PROD sea el de `main`) |
+| 5 | OBLIGATORIO, **BLOQUEADO** | `CumpleBooth/public/lib.ferias.php` **mezclado** con el del PR de Confeti | `app/lib.ferias.php` (reemplaza; nunca el de esta rama solo) |
+| 6 | OBLIGATORIO | `CumpleBooth/dist/assets/main-B_IxinB2.js`, `feria-CQHvlagH.js`, `feria-_dTCl0xI.js`, `feria-CBK728aA.css` | `app/assets/` (nuevos) |
+| 7 | OBLIGATORIO, al final | `CumpleBooth/dist/index.html` y `CumpleBooth/dist/feria.html` | `app/index.html` y `app/feria.html` (reemplazan) |
+| 8 | OBLIGATORIO | `CumpleBooth/public/data/event-profile-presets.json` y `CumpleBooth/public/invitacion.php` (invitación de Navidad: lámina en el marco y recorrido de videos) | `app/data/event-profile-presets.json`, `app/invitacion.php` (reemplazan; cotejar antes por sha256 contra `main`) |
+| 9 | OPCIONAL (recomendado) | `CumpleBooth/sitio/index.php`, `CumpleBooth/sitio/css/styles.css`, `CumpleBooth/sitio/assets/img/mundo-navidad.webp` y `mundo-navidad-c620.webp` (tarjeta en «Elige tu mundo») | `index.php`, `css/styles.css`, `assets/img/` en la RAÍZ de `public_html/` (el sitio, no `app/`). Si se sube, cambiar también el prompt del chatbot en n8n para que conozca Navidad |
+
+Los nombres de la fila 6 son los del build del 29-nov. **Después de mezclar con el PR de Confeti hay que volver a
+armar el build** y sacar la lista otra vez, cotejando `dist/` contra `app/` por sha256: cambian en cada build. Los
+demás chunks que referencian (`browser-BeMEBtOm.js`, `client-eulB1LW-.js`, `themeVars-BWg77og2.js`,
+`three.module-Y-ql4QRg.js`, `vision_bundle-Cd7_-YIR.js`, `segment.worker-CZ45B1n2.js`, `main-DNktZ8-y.css`) ya
+están en PROD con el mismo nombre (consultado por HTTP el 29-nov). Un build de `main` sin estos cambios da el mismo
+`index.html` que PROD (`main-DDjzb0IP.js`) y un `feria.html` equivalente (mismo código y tamaño, otros nombres de
+chunk).
+
+**No subir:** `tests/`, `docs/`, `design/`, `Docs/ORCHESTRATION/`, ni las capturas de evidencia
+(`Documents/AT-Informes/CumpleClick/2026-11-29-tematica-navidad-evidencias/`, fuera del repo).
+
+**Respaldo antes de pisar:** `app/data/themes.json`, `app/lib.php`, `app/lib.ferias.php`, `app/index.html` y
+`app/feria.html` en `~/respaldos/`. **Vuelta atrás:** restaurar esos cinco; la carpeta `themes/navidad/` y los
+`fondo-evento.jpg` pueden quedar (nada los usa sin el `themes.json` y el `lib.ferias.php` nuevos). Los assets viejos
+se dejan en `assets/` para los navegadores con caché.
+
+**Verificación desde afuera:** `themes/navidad/pascuero.jpg` y `welcome-navidad.mp4` en 200 (hoy 404);
+`data/themes.json` con la entrada `navidad`; `index.html` y `feria.html` con los mismos bytes que el local; una fiesta
+existente (`api.php?p=<slug>`) igual que antes; una feria de prueba con Navidad publica `fondo` y su kiosco recibe
+`images.fondoEvento`; las ferias 3 y 4 (Registro Civil y Cine Retro) siguen funcionando. El despliegue va por SSH con
+llave (alias `at`, `C:/Users/luis_/respaldos/deploy-scripts/_comun/prod_ssh.py`), sin mostrar usuario ni host.
+
+**Pruebas en local (29-nov):** frontend 382: 378 pasan, 3 omitidas (las de navegador sin backend) y 1 falla que ya
+viene de `main` (`casa-munecas` sin `musica-fondo.mp3`, ignorado a propósito en `.gitignore`). `ferias-http.php`:
+136 comprobaciones OK. Con backend local (`CC_FERIA_BACKEND_ROOT`): `feria-marcos` (ahora con foto de Navidad),
+`feria-integracion`, `feria-browser` y `fiestas-patrias`, 9/9. Pruebas nuevas en rojo antes de dejarlas: marco grande
+(con `w` 0,6 falla), el rango del suelo de Asómate y el encaje medido de la foto en `feria-marcos` (las 8 temáticas
+infantiles a 3 px o menos de su `frameBox`; en rojo con la foto corrida 30 px). Revisión B de Codex: APTO CON AJUSTES,
+resueltos (`Documents/Codex/Shared-Tools/Revision-B-Codex-AT-CUMPLECLICK-028.md`).
+
+### No probado
+
+- Tablet física con un niño (Asómate con cámara real, marco grande, selector que baja solo).
+- Las voces de Matilda v3 en la tablet: se midió nivel y transcripción el 30-sep, no el acento.
+- El video de bienvenida en el navegador interno de Claude: el pane no lo mostró (reproducción automática con sonido);
+  la E2E sí lo pasa en el modo evento.
+- La música: **resuelta el 3-dic-2026**. Luis eligió la caja musical («Christmas tree music box», shaunlolz, Freesound 328652, CC0 1.0). Va en `public/themes/navidad/musica-fondo.mp3` (OBLIGATORIO en la subida, `app/themes/navidad/musica-fondo.mp3`): loop de 182 s, mid-side decodificado a estéreo (la grabación original viene en M/S y el canal derecho sonaba 6 dB más bajo), −18,8 LUFS, pico −1,8 dBFS, 160 kbps.
+

@@ -847,6 +847,16 @@ $playlistOrdersByTheme = [
     'casa-munecas' => [
         'despedida-casa-munecas.mp4' => '¡Te esperamos!',
     ],
+    /* Navidad del Viejito Pascuero (29-nov-2026): los seis saludos del kiosco y la despedida, que no nombran a nadie. */
+    'navidad' => [
+        'saludo-pascuero.mp4' => 'El Viejito Pascuero prepara todo para ' . $celebrante,
+        'saludo-pascuera.mp4' => 'La Señora Pascuera trae galletas recién horneadas',
+        'saludo-reno.mp4' => 'Reno Cascabel está listo para volar',
+        'saludo-duende.mp4' => 'El Duende Ayudante trae la sorpresa',
+        'saludo-nieve.mp4' => 'Copito llega con nieve fresquita',
+        'saludo-pinguino.mp4' => 'Pingüi no quiere perderse la fiesta de ' . $celebrante,
+        'despedida-navidad.mp4' => '¡Te esperamos!',
+    ],
 ];
 
 // Revision aislada de los saludos nuevos de Hielo. Solo se usa con

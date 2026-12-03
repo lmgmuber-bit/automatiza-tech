@@ -120,6 +120,7 @@ function resolveGame(rawGame) {
       'backyard-fiesta',
       'rooftop-city',
       'comic-city',
+      'navidad-nieve',
     ]
     config.stage = allowedStages.includes(stage) ? stage : 'neon-arena'
     const image = optionalAsset(rawGame.image)

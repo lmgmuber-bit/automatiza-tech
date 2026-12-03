@@ -469,7 +469,28 @@ const HOMOLOGADAS = {
   heroes: { estrella: 'Capitán América', propio: 'escudo', stage: 'rooftop-city' },
   // neon-arena es de K-Pop: Casa de Muñecas lo usa a propósito para no recompilar el kiosco (diseño del 30-oct-2026).
   'casa-munecas': { estrella: 'Gabby', propio: 'ritmo', stage: 'neon-arena' },
+  // Navidad (29-11-2026): escenario propio, no el de Hielo, que decía «El Show de Hielo» dentro del juego.
+  navidad: { estrella: 'Viejito Pascuero', propio: 'escudo', stage: 'navidad-nieve' },
 }
+
+// Los escenarios de El Show viven en tres listas que tienen que coincidir: la paleta (StageConcert3D.jsx) y los dos
+// saneadores (themeFlow.js en el kiosco, lib.php en el servidor). Si uno se queda atrás, el show cae callado en
+// 'neon-arena' con el vestuario de K-Pop: no rompe nada y por eso nadie lo nota.
+test('El Show: los escenarios de la paleta, del kiosco y del servidor son los mismos', () => {
+  const leer = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+  const paleta = [...leer('../../src/StageConcert3D.jsx').matchAll(/^  '([a-z-]+)': \{$/gm)].map((m) => m[1]).sort()
+  const lista = (texto, ancla) => {
+    const desde = texto.indexOf(ancla)
+    assert.ok(desde >= 0, 'no se encontró ' + ancla)
+    const bloque = texto.slice(desde, texto.indexOf(']', desde))
+    return [...bloque.matchAll(/'([a-z-]+)'/g)].map((m) => m[1]).sort()
+  }
+  const kiosco = lista(leer('../../src/themeFlow.js'), 'const allowedStages = [')
+  const servidor = lista(leer('../../public/lib.php'), '$allowedStages = [')
+  assert.ok(paleta.includes('navidad-nieve'), 'la paleta trae el escenario de Navidad')
+  assert.deepEqual(kiosco, paleta, 'themeFlow.js y StageConcert3D.jsx')
+  assert.deepEqual(servidor, paleta, 'lib.php y StageConcert3D.jsx')
+})
 
 for (const [slug, { estrella, propio, stage, full = 'concierto3d' }] of Object.entries(HOMOLOGADAS)) {
   // Cada temática completa tiene que traer SU escenario. Si alguien agrega una
@@ -553,7 +574,7 @@ test('los atlas multivista aprobados corresponden a personajes reales del mundo 
    despedida, y está bloqueado a propósito hasta que Luis pida los videos.
    Cuando estén, se agrega acá y el test pasa a cuidarlo.
    ────────────────────────────────────────────────────────────────────────── */
-const COMPLETAS = ['carreras', 'familia-canina', 'tropical', 'hielo', 'kpop', 'spidey', 'casa-munecas']
+const COMPLETAS = ['carreras', 'familia-canina', 'tropical', 'hielo', 'kpop', 'spidey', 'casa-munecas', 'navidad']
 
 for (const slug of COMPLETAS) {
   test(`${slug}: cumple la tabla A de temática completa`, () => {

@@ -445,6 +445,29 @@
                 "h": 0.2875,
                 "tone": "#452A34"
             }
+        },
+        "navidad": {
+            "status": "active",
+            "background": "fondo-banner.jpg",
+            "base_image": "fondo-sala.jpg",
+            "layout": "storybook-kids-v1",
+            "intro_style": "mágico",
+            "surface": {
+                "scrim": 0.62,
+                "blur": 12,
+                "saturate": 0.9,
+                "title": "#FFF3D6",
+                "surface_mix": 86,
+                "hero_dim": 0.45
+            },
+            "scene": "original cozy Christmas living room with a decorated tree, red, green and gold balloons, wrapped gifts and warm fairy lights",
+            "text_area": {
+                "x": 0.19,
+                "y": 0.16,
+                "w": 0.62,
+                "h": 0.33,
+                "tone": "#1F3D2B"
+            }
         }
     },
     "theme_fallback": {

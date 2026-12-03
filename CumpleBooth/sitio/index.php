@@ -338,6 +338,12 @@ $ccWa = static function (string $mensaje) use ($ccWaDigitos): string {
             sizes="(max-width: 700px) 54vw, (max-width: 1100px) 30vw, 260px">
           <h3>KPop Demon Hunters</h3>
         </li>
+        <li class="mundo" data-reveal>
+          <img src="assets/img/mundo-navidad.webp" alt="El Viejito Pascuero, la Señora Pascuera, un reno, un duende, un muñeco de nieve y un pingüino en una fiesta de Navidad" loading="lazy" width="900" height="1600"
+            srcset="assets/img/mundo-navidad-c620.webp 620w, assets/img/mundo-navidad.webp 900w"
+            sizes="(max-width: 700px) 54vw, (max-width: 1100px) 30vw, 260px">
+          <h3>Navidad del Viejito Pascuero</h3>
+        </li>
       </ul>
     </section>
 

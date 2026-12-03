@@ -181,6 +181,18 @@ function cc_mail_confirmacion(array $lead): array
         . cc_mail_fila('Comuna o ciudad', (string) ($lead['commune'] ?? ''))
         . cc_mail_fila('Teléfono', (string) ($lead['phone'] ?? ''));
 
+    // La misma lista en texto plano, sin renglones vacíos: fecha y comuna son opcionales.
+    $resumenTexto = '';
+    foreach ([
+        'Tipo de evento' => (string) ($lead['event_type'] ?? ''),
+        'Fecha' => $fecha,
+        'Comuna o ciudad' => (string) ($lead['commune'] ?? ''),
+        'Teléfono' => (string) ($lead['phone'] ?? ''),
+    ] as $etiqueta => $valor) {
+        if (trim($valor) !== '') { $resumenTexto .= $etiqueta . ': ' . $valor . "\n"; }
+    }
+    $resumenTexto = rtrim($resumenTexto);
+
     $wa = cc_mail_whatsapp();
     $botonWa = $wa === '' ? '' : (
         '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;"><tr><td '
@@ -231,10 +243,7 @@ pondremos en contacto contigo a la brevedad posible para contarte cómo funciona
 y darte el valor exacto.
 
 LO QUE NOS ENVIASTE
-Tipo de evento: {$lead['event_type']}
-Fecha: {$fecha}
-Comuna o ciudad: {$lead['commune']}
-Teléfono: {$lead['phone']}
+{$resumenTexto}
 
 Tu número de solicitud es {$ref}. Guárdalo por si quieres consultarnos algo
 antes de que te contactemos.
@@ -284,8 +293,9 @@ function cc_mail_aviso_interno(array $lead, string $urlAdmin = ''): array
         . cc_mail_fila('Comuna o ciudad', (string) ($lead['commune'] ?? ''))
         . cc_mail_fila('Mensaje', (string) ($lead['message'] ?? ''));
 
+    // Desde el formulario corto (30-nov-2026) el correo es opcional: sin él no se ofrece responder por correo.
     $botones = '<a href="https://wa.me/' . cc_mail_h((string) $wa) . '" style="display:inline-block;background:#D6307F;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;padding:11px 18px;border-radius:999px;margin:0 8px 8px 0;">Responder por WhatsApp</a>'
-        . '<a href="mailto:' . cc_mail_h($email) . '" style="display:inline-block;background:#FFFFFF;color:#4C2882;border:1px solid #C9B8E8;font-size:14px;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px;margin:0 8px 8px 0;">Responder por correo</a>';
+        . ($email === '' ? '' : '<a href="mailto:' . cc_mail_h($email) . '" style="display:inline-block;background:#FFFFFF;color:#4C2882;border:1px solid #C9B8E8;font-size:14px;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px;margin:0 8px 8px 0;">Responder por correo</a>');
     if ($urlAdmin !== '') {
         $botones .= '<a href="' . cc_mail_h($urlAdmin) . '" style="display:inline-block;background:#FFFFFF;color:#4C2882;border:1px solid #C9B8E8;font-size:14px;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px;margin:0 8px 8px 0;">Ver en el admin</a>';
     }
@@ -300,12 +310,13 @@ HTML;
     $texto = "SOLICITUD NUEVA · {$ref}\n\n"
         . "Nombre: {$lead['name']}\n"
         . (trim((string) ($lead['organization'] ?? '')) !== '' ? "Organización: {$lead['organization']}\n" : '')
-        . "Correo: {$email}\n"
+        . ($email !== '' ? "Correo: {$email}\n" : '')
         . "Teléfono: {$telefono}\n"
         . "Tipo de evento: {$lead['event_type']}\n"
         . ($fecha !== '' ? "Fecha: {$fecha}\n" : '')
-        . "Comuna o ciudad: {$lead['commune']}\n\n"
-        . "Mensaje:\n{$lead['message']}\n\n"
+        . (trim((string) ($lead['commune'] ?? '')) !== '' ? "Comuna o ciudad: {$lead['commune']}\n" : '')
+        . (trim((string) ($lead['message'] ?? '')) !== '' ? "\nMensaje:\n{$lead['message']}\n" : '')
+        . "\n"
         . ($urlAdmin !== '' ? "Ver en el admin: {$urlAdmin}\n" : '');
 
     return [

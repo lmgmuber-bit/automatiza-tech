@@ -22,6 +22,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($s): string
 {
@@ -215,7 +217,7 @@ function cartel_peso(string $ruta): ?string
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>CumpleClick Admin · Datos de la marca</title>
+<title><?= h(admin_titulo_pestana('Datos de la marca')) ?></title>
 <style>
 <?php require __DIR__ . '/_style.css.php'; ?>
 /* Solo lo que el sistema del admin no cubre. Los campos usan la clase .field
@@ -246,11 +248,8 @@ function cartel_peso(string $ruta): ?string
 </style>
 </head>
 <body>
-<main class="wrap">
-
-  <p><a class="btn btn-ghost" href="index.php">Volver al panel</a></p>
-
-  <h1>Datos de la marca</h1>
+<?php marca_csrf_token(); /* el «Salir» del marco lleva este mismo token */ ?>
+<?= admin_marco_abrir('marca', 'Datos de la marca') ?>
   <p class="muted">
     Es lo que aparece en la <b>última página</b> de cada Álbum Recuerdo. Se guarda
     en <code>data/marca.json</code> y el cambio se ve al recargar cualquier álbum
@@ -366,6 +365,6 @@ function cartel_peso(string $ruta): ?string
     </div>
   </section>
 
-</main>
+<?= admin_marco_cerrar() ?>
 </body>
 </html>

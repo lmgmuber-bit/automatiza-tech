@@ -28,6 +28,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($s): string
 {
@@ -47,27 +49,6 @@ function admin_csrf_check(): bool
 function admin_csrf_field(): string
 {
     return '<input type="hidden" name="csrf" value="' . h(admin_csrf_token()) . '">';
-}
-
-function admin_icon(string $name): string
-{
-    $paths = [
-        'check' => '<path d="M20 6 9 17l-5-5"/>',
-        'warn' => '<path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
-        'lock' => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-        'back' => '<path d="M19 12H5m7-7-7 7 7 7"/>',
-        'mail' => '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',
-        'phone' => '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .3 1.9.6 2.8a2 2 0 0 1-.5 2.1L8.1 9.8a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.5 2.8.6a2 2 0 0 1 1.7 2z"/>',
-        'inbox' => '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.4 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.4-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.8 1.1z"/>',
-    ];
-    $d = $paths[$name] ?? '';
-    if ($d === '') { return ''; }
-    /* `width`/`height` EN EL ATRIBUTO, como los del resto del admin.
-       Sin ellos, un SVG sin tamaño intrínseco se estira hasta llenar a su
-       contenedor: el icono de advertencia salió ocupando media pantalla. La
-       clase `.icon` que traía antes no existe en `_style.css.php`, así que no
-       lo estaba limitando nada. */
-    return '<svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $d . '</svg>';
 }
 
 // ================== SESIÓN ==================
@@ -115,7 +96,7 @@ if (!$loggedIn) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CumpleBooth Admin · Ingresar</title>
+<title>CumpleClick Admin · Ingresar</title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 </head>
 <body class="login-body">
@@ -125,14 +106,14 @@ if (!$loggedIn) {
       CumpleClick <span>Admin</span>
     </div>
     <?php if ($loginError !== ''): ?>
-      <p class="alert alert-error"><?= admin_icon('warn') ?> <?= h($loginError) ?></p>
+      <p class="alert alert-error"><?= admin_icono('warning', 16) ?> <?= h($loginError) ?></p>
     <?php endif; ?>
     <form method="post" action="leads.php" class="login-form">
       <?= admin_csrf_field() ?>
       <input type="hidden" name="action" value="login">
       <label for="password">Contraseña</label>
       <div class="input-icon">
-        <?= admin_icon('lock') ?>
+        <?= admin_icono('lock') ?>
         <input type="password" id="password" name="password" required autofocus placeholder="••••••••">
       </div>
       <button type="submit" class="btn btn-cta btn-block">Ingresar</button>
@@ -247,12 +228,12 @@ function cc_lead_solo_fecha(?string $iso): string
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Solicitudes · CumpleClick Admin</title>
+<title><?= h(admin_titulo_pestana('Solicitudes')) ?></title>
 <style>
 <?php require __DIR__ . '/_style.css.php'; ?>
 
 /* ---- Solicitudes ---- */
-.lead-card .icon, .lead-correo .icon, .lead-datos .icon { width:15px; height:15px; flex:0 0 auto; }
+.lead-card .ico, .lead-correo .ico, .lead-datos .ico { width:15px; height:15px; flex:0 0 auto; }
 .lead-datos span { white-space:nowrap; }
 .lead-filtros { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
 .lead-chip { display:inline-flex; align-items:center; gap:7px; padding:7px 14px; border-radius:999px;
@@ -280,7 +261,7 @@ function cc_lead_solo_fecha(?string $iso): string
 .lead-correo { font-size:12.5px; color:#7A6E92; margin:8px 0 0; display:flex; align-items:center; gap:6px; }
 .lead-correo.is-error { color:#B4341C; }
 .lead-vacio { text-align:center; padding:44px 20px; color:#7A6E92; }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .lead-cuando { margin-left:0; width:100%; }
   .lead-estado-form { margin-left:0; width:100%; }
   .lead-estado-form select { flex:1; }
@@ -288,29 +269,20 @@ function cc_lead_solo_fecha(?string $iso): string
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="topbar">
-    <div class="logo">
-      <img src="../brand/cumpleclick-mark.svg" alt="CumpleClick" width="36" height="36" style="display:block">
-      CumpleClick <span>Solicitudes</span>
-    </div>
-    <a class="btn btn-ghost" href="index.php"><?= admin_icon('back') ?> Volver a fiestas</a>
-  </header>
-
-  <main>
+<?= admin_marco_abrir('leads', 'Solicitudes') ?>
     <?php if ($okMessage !== null): ?>
-      <p class="alert alert-ok"><?= admin_icon('check') ?> <?= h($okMessage) ?></p>
+      <p class="alert alert-ok"><?= admin_icono('check', 16) ?> <?= h($okMessage) ?></p>
     <?php endif; ?>
     <?php if ($errors): ?>
-      <div class="alert alert-error"><?= admin_icon('warn') ?><ul><?php foreach ($errors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
+      <div class="alert alert-error"><?= admin_icono('warning', 16) ?><ul><?php foreach ($errors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>
 
     <?php if (!$modoDb): ?>
-      <p class="alert alert-error"><?= admin_icon('warn') ?> Las solicitudes del formulario requieren <code>storage_mode=db</code>.</p>
+      <p class="alert alert-error"><?= admin_icono('warning', 16) ?> Las solicitudes del formulario requieren <code>storage_mode=db</code>.</p>
     <?php else: ?>
 
       <?php if (!$tieneColumnasCorreo): ?>
-        <p class="alert alert-error"><?= admin_icon('warn') ?>
+        <p class="alert alert-error"><?= admin_icono('warning', 16) ?>
           Falta aplicar la migración <code>012_lead_mail_tracking</code>. Las solicitudes se ven igual,
           pero no se puede saber si la confirmación al cliente salió o falló.
         </p>
@@ -327,7 +299,7 @@ function cc_lead_solo_fecha(?string $iso): string
 
       <?php if (!$leads): ?>
         <div class="card lead-vacio">
-          <?= admin_icon('inbox') ?>
+          <?= admin_icono('tray') ?>
           <p style="margin:10px 0 0;font-size:15px;">
             <?= $filtro === '' ? 'Todavía no hay solicitudes del formulario.' : 'No hay solicitudes en este estado.' ?>
           </p>
@@ -351,7 +323,7 @@ function cc_lead_solo_fecha(?string $iso): string
             </div>
 
             <p class="lead-datos">
-              <span><?= admin_icon('party') ?><?= h((string) ($lead['event_type'] ?? '')) ?></span>
+              <span><?= admin_icono('confetti') ?><?= h((string) ($lead['event_type'] ?? '')) ?></span>
               <?php if ($fechaEvento !== ''): ?><span>📅 <?= h($fechaEvento) ?></span><?php endif; ?>
               <span>📍 <?= h((string) ($lead['commune'] ?? '')) ?></span>
               <?php if (trim((string) ($lead['organization'] ?? '')) !== ''): ?>
@@ -364,12 +336,14 @@ function cc_lead_solo_fecha(?string $iso): string
             <div class="lead-acciones">
               <?php if ($wa !== ''): ?>
                 <a class="btn btn-cta btn-sm" href="https://wa.me/<?= h($wa) ?>" target="_blank" rel="noopener">
-                  <?= admin_icon('phone') ?> <?= h((string) ($lead['phone'] ?? '')) ?>
+                  <?= admin_icono('phone') ?> <?= h((string) ($lead['phone'] ?? '')) ?>
                 </a>
               <?php endif; ?>
+              <?php if (trim((string) ($lead['email'] ?? '')) !== ''): ?>
               <a class="btn btn-ghost btn-sm" href="mailto:<?= h((string) ($lead['email'] ?? '')) ?>">
-                <?= admin_icon('mail') ?> <?= h((string) ($lead['email'] ?? '')) ?>
+                <?= admin_icono('envelope-simple') ?> <?= h((string) ($lead['email'] ?? '')) ?>
               </a>
+              <?php endif; ?>
 
               <form method="post" action="leads.php<?= $filtro !== '' ? '?estado=' . h($filtro) : '' ?>" class="lead-estado-form">
                 <?= admin_csrf_field() ?>
@@ -390,9 +364,9 @@ function cc_lead_solo_fecha(?string $iso): string
                 $enviado = trim((string) ($lead['confirmation_sent_at'] ?? ''));
             ?>
               <?php if ($error !== ''): ?>
-                <p class="lead-correo is-error"><?= admin_icon('warn') ?> No se pudo enviar el correo: <?= h($error) ?></p>
+                <p class="lead-correo is-error"><?= admin_icono('warning', 16) ?> No se pudo enviar el correo: <?= h($error) ?></p>
               <?php elseif ($enviado !== ''): ?>
-                <p class="lead-correo"><?= admin_icon('check') ?> Confirmación enviada el <?= h(cc_lead_fecha($enviado)) ?></p>
+                <p class="lead-correo"><?= admin_icono('check', 16) ?> Confirmación enviada el <?= h(cc_lead_fecha($enviado)) ?></p>
               <?php else: ?>
                 <p class="lead-correo">Sin registro de envío (solicitud anterior al correo automático).</p>
               <?php endif; ?>
@@ -403,8 +377,7 @@ function cc_lead_solo_fecha(?string $iso): string
       <?php endif; ?>
 
     <?php endif; ?>
-  </main>
-</div>
+<?= admin_marco_cerrar() ?>
 
 <?php if ($refDetalle !== ''): ?>
 <script>

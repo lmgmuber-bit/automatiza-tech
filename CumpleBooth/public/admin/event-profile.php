@@ -14,6 +14,8 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 require __DIR__ . '/_acceso.php';   // el portero: sesión, usuario y permisos (2026-09-13)
+require __DIR__ . '/_iconos.php';
+require __DIR__ . '/_marco.php';    // menú y encabezado comunes (AT-CUMPLECLICK-029)
 
 function h($value): string
 {
@@ -37,22 +39,6 @@ function admin_csrf_check(): bool
 function admin_csrf_field(): string
 {
     return '<input type="hidden" name="csrf" value="' . h(admin_csrf_token()) . '">';
-}
-
-function admin_icon(string $name): string
-{
-    $icons = [
-        'back' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>',
-        'check' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-        'warn' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><circle cx="12" cy="12" r="10"/><path d="M12 17h.01"/></svg>',
-        'plus' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
-        'trash' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/></svg>',
-        'up' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>',
-        'down' => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
-        'video' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="15" height="12" rx="2"/><path d="m17 10 5-3v10l-5-3z"/></svg>',
-        'photo' => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
-    ];
-    return $icons[$name] ?? '';
 }
 
 function admin_event_profile_actor(): string
@@ -361,21 +347,14 @@ if (!$sectionIndex) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Perfil del protagonista · CumpleClick Admin</title>
+<title><?= h(admin_titulo_pestana('Perfil del protagonista')) ?></title>
 <style><?php require __DIR__ . '/_style.css.php'; ?></style>
 </head>
 <body>
-<div class="wrap event-profile-admin">
-  <header class="topbar">
-    <div class="logo"><img src="../brand/cumpleclick-mark.svg" alt="CumpleClick" width="36" height="36"> CumpleClick <span>Admin</span></div>
-    <a class="btn btn-ghost" href="index.php"><?= admin_icon('back') ?> Volver a fiestas</a>
-  </header>
-
-  <main>
+<?= admin_marco_abrir('fiestas', 'Perfil del protagonista', ['subtitulo' => (string) ($party['admin_label'] ?? $publicSlug)]) ?>
+<div class="event-profile-admin">
     <section class="profile-page-head">
       <div>
-        <p class="profile-eyebrow">Evento · <?= h($party['admin_label'] ?? $publicSlug) ?></p>
-        <h1>Perfil del protagonista</h1>
         <p class="muted">Configura una experiencia pública opcional. El contenido se comparte entre todas las invitaciones del evento.</p>
       </div>
       <div class="profile-page-actions">
@@ -388,8 +367,8 @@ if (!$sectionIndex) {
       </div>
     </section>
 
-    <?php if ($okMessage !== null): ?><p class="alert alert-ok"><?= admin_icon('check') ?> <?= h($okMessage) ?></p><?php endif; ?>
-    <?php if ($errors): ?><div class="alert alert-error"><?= admin_icon('warn') ?><ul><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+    <?php if ($okMessage !== null): ?><p class="alert alert-ok"><?= admin_icono('check', 16) ?> <?= h($okMessage) ?></p><?php endif; ?>
+    <?php if ($errors): ?><div class="alert alert-error"><?= admin_icono('warning', 16) ?><ul><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
 
     <?php if ($party !== null && $partyId !== null && function_exists('cb_event_profile_get')): ?>
     <form method="post" action="event-profile.php?party=<?= rawurlencode($publicSlug) ?>" class="profile-stack" id="profile-form">
@@ -427,19 +406,19 @@ if (!$sectionIndex) {
             <input type="hidden" data-sort-name="key" name="sections[<?= $sectionRowIndex ?>][key]" value="<?= h($sectionKey) ?>">
             <input type="text" data-sort-name="label" name="sections[<?= $sectionRowIndex ?>][label]" maxlength="100" value="<?= h($section['public_label'] ?? $section['label'] ?? $sectionKey) ?>" aria-label="Título público de la sección">
             <label class="checkbox-field"><input type="checkbox" data-sort-name="enabled" name="sections[<?= $sectionRowIndex ?>][enabled]" value="1" <?= !array_key_exists('is_public', $section) || !empty($section['is_public']) || !empty($section['enabled']) ? 'checked' : '' ?>> Visible</label>
-            <div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir sección"><?= admin_icon('up') ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar sección"><?= admin_icon('down') ?></button></div>
+            <div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir sección"><?= admin_icono('caret-up', 18) ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar sección"><?= admin_icono('caret-down', 18) ?></button></div>
           </div>
           <?php endforeach; ?>
         </div>
       </section>
 
       <section class="card">
-        <div class="profile-card-head"><div><h2>Protagonistas</h2><p class="muted small">Admite una o más personas y queda preparado para bodas u otros eventos.</p></div><button type="button" class="btn btn-primary" id="add-person"><?= admin_icon('plus') ?> Agregar protagonista</button></div>
+        <div class="profile-card-head"><div><h2>Protagonistas</h2><p class="muted small">Admite una o más personas y queda preparado para bodas u otros eventos.</p></div><button type="button" class="btn btn-primary" id="add-person"><?= admin_icono('plus', 18) ?> Agregar protagonista</button></div>
         <div id="people-list" class="profile-people" data-sort-list="people">
           <?php foreach (array_values($people) as $personIndex => $person): ?>
           <article class="profile-person" data-person data-sort-item>
             <input type="hidden" data-person-name="id" name="people[<?= $personIndex ?>][id]" value="<?= (int) ($person['id'] ?? 0) ?>">
-            <div class="profile-person-head"><h3><span data-person-title><?= h(trim((string) ($person['display_name'] ?? '')) !== '' ? $person['display_name'] : 'Protagonista ' . ($personIndex + 1)) ?></span> <span class="profile-person-index">#<span data-person-number><?= $personIndex + 1 ?></span></span></h3><div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir protagonista"><?= admin_icon('up') ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar protagonista"><?= admin_icon('down') ?></button><button type="button" class="btn btn-danger" data-remove-person><?= admin_icon('trash') ?> Quitar</button></div></div>
+            <div class="profile-person-head"><h3><span data-person-title><?= h(trim((string) ($person['display_name'] ?? '')) !== '' ? $person['display_name'] : 'Protagonista ' . ($personIndex + 1)) ?></span> <span class="profile-person-index">#<span data-person-number><?= $personIndex + 1 ?></span></span></h3><div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir protagonista"><?= admin_icono('caret-up', 18) ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar protagonista"><?= admin_icono('caret-down', 18) ?></button><button type="button" class="btn btn-danger" data-remove-person><?= admin_icono('trash', 18) ?> Quitar</button></div></div>
             <div class="profile-grid profile-grid--2">
               <div class="field"><label>Nombre público o apodo</label><input aria-label="Nombre público o apodo" data-person-name="display_name" type="text" name="people[<?= $personIndex ?>][display_name]" maxlength="120" required value="<?= h($person['display_name'] ?? '') ?>"></div>
               <div class="field"><label>Apodo adicional (opcional)</label><input aria-label="Apodo adicional (opcional)" data-person-name="nickname" type="text" name="people[<?= $personIndex ?>][nickname]" maxlength="120" value="<?= h($person['nickname'] ?? '') ?>"></div>
@@ -475,7 +454,7 @@ if (!$sectionIndex) {
               <section class="profile-field-group" data-section-group="<?= h($groupKey) ?>">
                 <header class="profile-field-group-head">
                   <h5><?= h($groupLabel) ?></h5>
-                  <button type="button" class="btn btn-ghost btn-sm" data-add-field data-section="<?= h($groupKey) ?>"><?= admin_icon('plus') ?> Agregar dato</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-add-field data-section="<?= h($groupKey) ?>"><?= admin_icono('plus', 18) ?> Agregar dato</button>
                 </header>
                 <div class="profile-field-rows" data-section-rows>
                   <?php if (!$groupRows): ?><p class="profile-group-empty" data-group-empty>Sin datos todavía en este bloque.</p><?php endif; ?>
@@ -487,7 +466,7 @@ if (!$sectionIndex) {
                     <label class="profile-field-cell profile-field-cell--section"><span>Bloque</span><select data-field-name="section_key" name="people[<?= $personIndex ?>][fields][<?= $fieldIndex ?>][section_key]"><?php foreach ($sectionIndex as $optionKey => $optionLabel): ?><option value="<?= h($optionKey) ?>" <?= $groupKey === $optionKey ? 'selected' : '' ?>><?= h($optionLabel) ?></option><?php endforeach; ?></select></label>
                     <input type="hidden" data-field-name="value_type" name="people[<?= $personIndex ?>][fields][<?= $fieldIndex ?>][value_type]" value="<?= h($field['value_type'] ?? 'text') ?>">
                     <label class="checkbox-field profile-field-visible"><input type="checkbox" data-field-name="is_public" name="people[<?= $personIndex ?>][fields][<?= $fieldIndex ?>][is_public]" value="1" <?= !empty($field['is_public']) ? 'checked' : '' ?>> Visible</label>
-                    <div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir campo"><?= admin_icon('up') ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar campo"><?= admin_icon('down') ?></button><button type="button" class="btn btn-icon btn-danger" data-remove-field aria-label="Quitar campo"><?= admin_icon('trash') ?></button></div>
+                    <div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir campo"><?= admin_icono('caret-up', 18) ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar campo"><?= admin_icono('caret-down', 18) ?></button><button type="button" class="btn btn-icon btn-danger" data-remove-field aria-label="Quitar campo"><?= admin_icono('trash', 18) ?></button></div>
                   </div>
                   <?php endforeach; ?>
                 </div>
@@ -500,7 +479,7 @@ if (!$sectionIndex) {
       </section>
 
       <section class="card privacy-card">
-        <div class="privacy-icon"><?= admin_icon('warn') ?></div><div><h2><?= cb_party_event_type($party['event_type'] ?? '') === 'adult_birthday' ? 'Privacidad de la persona homenajeada y sus invitados' : 'Privacidad de niños y familias' ?></h2><p>No publiques dirección, teléfono, colegio, rutinas, horarios, documentos, correo ni otros datos sensibles. El sistema también bloqueará patrones riesgosos aunque marques el campo como privado.</p><label class="checkbox-field"><input type="checkbox" name="privacy_ack" value="1" <?= !empty($profile['privacy_confirmed_at']) ? 'checked' : '' ?>> Confirmo que revisé el contenido y tengo autorización para publicarlo.</label></div>
+        <div class="privacy-icon"><?= admin_icono('warning', 16) ?></div><div><h2><?= cb_party_event_type($party['event_type'] ?? '') === 'adult_birthday' ? 'Privacidad de la persona homenajeada y sus invitados' : 'Privacidad de niños y familias' ?></h2><p>No publiques dirección, teléfono, colegio, rutinas, horarios, documentos, correo ni otros datos sensibles. El sistema también bloqueará patrones riesgosos aunque marques el campo como privado.</p><label class="checkbox-field"><input type="checkbox" name="privacy_ack" value="1" <?= !empty($profile['privacy_confirmed_at']) ? 'checked' : '' ?>> Confirmo que revisé el contenido y tengo autorización para publicarlo.</label></div>
       </section>
 
       <div class="profile-savebar"><button type="submit" class="btn btn-cta">Guardar Perfil del protagonista</button><span class="muted small">Los cambios no se ven públicamente hasta activar el perfil y tener contenido visible.</span></div>
@@ -508,7 +487,7 @@ if (!$sectionIndex) {
 
     <?php foreach ($people as $person): if ((int) ($person['id'] ?? 0) < 1) continue; ?>
     <section class="card profile-photo-card">
-      <div class="profile-card-head"><div><h2><?= admin_icon('photo') ?> Foto de <?= h($person['display_name'] ?? 'protagonista') ?></h2><p class="muted small">Opcional. Se guarda fuera del webroot y se valida por contenido real.</p></div><?php if (!empty($person['media'])): ?><span class="badge badge-ok">Foto asociada</span><?php endif; ?></div>
+      <div class="profile-card-head"><div><h2><?= admin_icono('image', 20) ?> Foto de <?= h($person['display_name'] ?? 'protagonista') ?></h2><p class="muted small">Opcional. Se guarda fuera del webroot y se valida por contenido real.</p></div><?php if (!empty($person['media'])): ?><span class="badge badge-ok">Foto asociada</span><?php endif; ?></div>
       <form method="post" enctype="multipart/form-data" action="event-profile.php?party=<?= rawurlencode($publicSlug) ?>" class="profile-upload-form">
         <?= admin_csrf_field() ?><input type="hidden" name="action" value="upload_photo"><input type="hidden" name="person_id" value="<?= (int) $person['id'] ?>">
         <div class="field"><label>Imagen JPG, PNG o WEBP (máx. 12 MB)</label><input aria-label="Imagen JPG, PNG o WEBP (máx. 12 MB)" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></div>
@@ -522,7 +501,7 @@ if (!$sectionIndex) {
     <?php endforeach; ?>
 
     <section class="card profile-video-card">
-      <div class="profile-card-head"><div><h2><?= admin_icon('video') ?> Video intro WOW</h2><p class="muted small">Este asistente solo guarda el prompt y una cotización verificada. No llama al proveedor.</p></div><span class="badge badge-warn">0 créditos consumidos aquí</span></div>
+      <div class="profile-card-head"><div><h2><?= admin_icono('video', 20) ?> Video intro WOW</h2><p class="muted small">Este asistente solo guarda el prompt y una cotización verificada. No llama al proveedor.</p></div><span class="badge badge-warn">0 créditos consumidos aquí</span></div>
       <form method="post" action="event-profile.php?party=<?= rawurlencode($publicSlug) ?>" class="profile-stack">
         <?= admin_csrf_field() ?><input type="hidden" name="action" value="prepare_video">
         <div class="profile-grid profile-grid--3">
@@ -556,20 +535,20 @@ if (!$sectionIndex) {
       <?php endif; ?>
     </section>
     <?php endif; ?>
-  </main>
 </div>
+<?= admin_marco_cerrar() ?>
 
 <template id="person-template">
   <article class="profile-person" data-person data-sort-item>
     <input type="hidden" data-person-name="id" value="0">
-    <div class="profile-person-head"><h3><span data-person-title>Nuevo protagonista</span> <span class="profile-person-index">#<span data-person-number></span></span></h3><div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir protagonista"><?= admin_icon('up') ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar protagonista"><?= admin_icon('down') ?></button><button type="button" class="btn btn-danger" data-remove-person><?= admin_icon('trash') ?> Quitar</button></div></div>
+    <div class="profile-person-head"><h3><span data-person-title>Nuevo protagonista</span> <span class="profile-person-index">#<span data-person-number></span></span></h3><div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir protagonista"><?= admin_icono('caret-up', 18) ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar protagonista"><?= admin_icono('caret-down', 18) ?></button><button type="button" class="btn btn-danger" data-remove-person><?= admin_icono('trash', 18) ?> Quitar</button></div></div>
     <div class="profile-grid profile-grid--2"><div class="field"><label>Nombre público o apodo</label><input aria-label="Nombre público o apodo" data-person-name="display_name" type="text" maxlength="120" required></div><div class="field"><label>Apodo adicional (opcional)</label><input aria-label="Apodo adicional (opcional)" data-person-name="nickname" type="text" maxlength="120"></div><div class="field profile-grid-span"><label>Presentación breve</label><textarea aria-label="Presentación breve" data-person-name="intro_text" maxlength="600" rows="3"></textarea></div></div>
     <div class="profile-consents"><label class="checkbox-field"><input type="checkbox" data-person-name="is_public" value="1" checked> Mostrar protagonista</label><label class="checkbox-field"><input type="checkbox" data-person-name="photo_public_consent" value="1"> Tengo autorización para publicar su foto</label><label class="checkbox-field profile-ai-consent"><input type="checkbox" data-person-name="photo_ai_consent" value="1"> Autorización separada para usar la foto como referencia IA</label></div>
     <div class="profile-fields-head"><h4>Qué contamos de esta persona</h4><p class="muted small">Cada bloque es una tarjeta en la ficha pública. Solo se publica lo marcado como visible.</p></div>
     <div class="profile-fields" data-fields data-sort-list="fields">
       <?php foreach ($sectionIndex as $optionKey => $optionLabel): ?>
       <section class="profile-field-group" data-section-group="<?= h($optionKey) ?>">
-        <header class="profile-field-group-head"><h5><?= h($optionLabel) ?></h5><button type="button" class="btn btn-ghost btn-sm" data-add-field data-section="<?= h($optionKey) ?>"><?= admin_icon('plus') ?> Agregar dato</button></header>
+        <header class="profile-field-group-head"><h5><?= h($optionLabel) ?></h5><button type="button" class="btn btn-ghost btn-sm" data-add-field data-section="<?= h($optionKey) ?>"><?= admin_icono('plus', 18) ?> Agregar dato</button></header>
         <div class="profile-field-rows" data-section-rows><p class="profile-group-empty" data-group-empty>Sin datos todavía en este bloque.</p></div>
       </section>
       <?php endforeach; ?>
@@ -577,7 +556,7 @@ if (!$sectionIndex) {
   </article>
 </template>
 <template id="field-template">
-  <div class="profile-field-row" data-field data-sort-item><input type="hidden" data-field-name="field_key" value="custom"><label class="profile-field-cell profile-field-cell--label"><span>Etiqueta</span><input data-field-name="label" type="text" maxlength="100" placeholder="Ej. Talla de polera" required></label><label class="profile-field-cell profile-field-cell--value"><span>Valor</span><textarea data-field-name="value" maxlength="1200" rows="2" placeholder="Lo que verá el invitado" required></textarea></label><label class="profile-field-cell profile-field-cell--section"><span>Bloque</span><select data-field-name="section_key"><?php foreach ($sectionIndex as $optionKey => $optionLabel): ?><option value="<?= h($optionKey) ?>"><?= h($optionLabel) ?></option><?php endforeach; ?></select></label><input type="hidden" data-field-name="value_type" value="text"><label class="checkbox-field profile-field-visible"><input type="checkbox" data-field-name="is_public" value="1" checked> Visible</label><div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir campo"><?= admin_icon('up') ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar campo"><?= admin_icon('down') ?></button><button type="button" class="btn btn-icon btn-danger" data-remove-field aria-label="Quitar campo"><?= admin_icon('trash') ?></button></div></div>
+  <div class="profile-field-row" data-field data-sort-item><input type="hidden" data-field-name="field_key" value="custom"><label class="profile-field-cell profile-field-cell--label"><span>Etiqueta</span><input data-field-name="label" type="text" maxlength="100" placeholder="Ej. Talla de polera" required></label><label class="profile-field-cell profile-field-cell--value"><span>Valor</span><textarea data-field-name="value" maxlength="1200" rows="2" placeholder="Lo que verá el invitado" required></textarea></label><label class="profile-field-cell profile-field-cell--section"><span>Bloque</span><select data-field-name="section_key"><?php foreach ($sectionIndex as $optionKey => $optionLabel): ?><option value="<?= h($optionKey) ?>"><?= h($optionLabel) ?></option><?php endforeach; ?></select></label><input type="hidden" data-field-name="value_type" value="text"><label class="checkbox-field profile-field-visible"><input type="checkbox" data-field-name="is_public" value="1" checked> Visible</label><div class="profile-order-actions"><button type="button" class="btn btn-icon" data-move="up" aria-label="Subir campo"><?= admin_icono('caret-up', 18) ?></button><button type="button" class="btn btn-icon" data-move="down" aria-label="Bajar campo"><?= admin_icono('caret-down', 18) ?></button><button type="button" class="btn btn-icon btn-danger" data-remove-field aria-label="Quitar campo"><?= admin_icono('trash', 18) ?></button></div></div>
 </template>
 <script>
 (function () {

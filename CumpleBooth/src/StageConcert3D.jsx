@@ -146,6 +146,18 @@ const SHOW_STYLES = {
     riser: '#1b2447',
     truss: '#4d78c8',
   },
+  // Navidad del Viejito Pascuero (29-11-2026): noche de nieve con luces de árbol. Rojo, verde y dorado de la
+  // temática, tres colores bien distintos para los carriles. Propio y no prestado: con 'ice-gala' el juego decía
+  // «El Show de Hielo» en una fiesta de Navidad.
+  'navidad-nieve': {
+    title: 'El Show de Navidad',
+    lanes: ['#ff4b4b', '#3ddc84', '#ffd54f'],
+    sky: ['#123d2a', '#040f0a'],
+    fog: '#0c2a1d',
+    stage: '#1a0f0c',
+    riser: '#1f1310',
+    truss: '#7a5a2e',
+  },
 }
 
 export const SHOW_STAGES = Object.keys(SHOW_STYLES)

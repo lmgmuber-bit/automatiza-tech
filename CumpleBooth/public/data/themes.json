@@ -3005,6 +3005,299 @@
           }
         }
       }
+    },
+    "navidad": {
+      "nombre": "Navidad del Viejito Pascuero",
+      "franquicia": null,
+      "publico": "mixto",
+      "diploma": "Ayudante oficial del Viejito Pascuero",
+      "colors": {
+        "accent": "#C62828",
+        "accentSoft": "#FBE4E1",
+        "yellow": "#F4C542",
+        "ink": "#1F3D2B",
+        "bgLight1": "#FFF8EC",
+        "bgLight2": "#E8F3EA",
+        "dark1": "#1B5E20",
+        "dark2": "#1F3D2B",
+        "dark3": "#C62828"
+      },
+      "confetti": [
+        "#C62828",
+        "#1B5E20",
+        "#F4C542",
+        "#FFFFFF",
+        "#8BC34A",
+        "#FBE4E1"
+      ],
+      "personajes": [
+        {
+          "emoji": "🎅",
+          "name": "Viejito Pascuero",
+          "img": "pascuero.jpg",
+          "game": [
+            {
+              "kind": "escudo",
+              "label": "¡Atrapa la estrella!",
+              "image": "fondo-sala.jpg",
+              "seconds": 15
+            },
+            {
+              "kind": "fichas",
+              "label": "¡Arma la imagen!",
+              "image": "puzzle-pascuero.jpg",
+              "cols": 3,
+              "filas": 3
+            },
+            {
+              "kind": "copos",
+              "label": "¡Atrapa los regalos!",
+              "emojis": [
+                "🎁",
+                "⭐",
+                "🍬",
+                "🔔"
+              ],
+              "seconds": 15
+            }
+          ]
+        },
+        {
+          "emoji": "🤶",
+          "name": "Señora Pascuera",
+          "img": "pascuera.jpg",
+          "game": [
+            {
+              "kind": "fichas",
+              "label": "¡Arma la imagen!",
+              "image": "puzzle-pascuera.jpg",
+              "cols": 3,
+              "filas": 3
+            },
+            {
+              "kind": "copos",
+              "label": "¡Atrapa los regalos!",
+              "emojis": [
+                "🎁",
+                "⭐",
+                "🍬",
+                "🔔"
+              ],
+              "seconds": 15
+            }
+          ]
+        },
+        {
+          "emoji": "🦌",
+          "name": "Reno Cascabel",
+          "img": "reno.jpg",
+          "game": [
+            {
+              "kind": "fichas",
+              "label": "¡Arma la imagen!",
+              "image": "puzzle-reno.jpg",
+              "cols": 3,
+              "filas": 3
+            },
+            {
+              "kind": "copos",
+              "label": "¡Atrapa los regalos!",
+              "emojis": [
+                "🎁",
+                "⭐",
+                "🍬",
+                "🔔"
+              ],
+              "seconds": 15
+            }
+          ]
+        },
+        {
+          "emoji": "🧝",
+          "name": "Duende Ayudante",
+          "img": "duende.jpg",
+          "game": [
+            {
+              "kind": "fichas",
+              "label": "¡Arma la imagen!",
+              "image": "puzzle-duende.jpg",
+              "cols": 3,
+              "filas": 3
+            },
+            {
+              "kind": "copos",
+              "label": "¡Atrapa los regalos!",
+              "emojis": [
+                "🎁",
+                "⭐",
+                "🍬",
+                "🔔"
+              ],
+              "seconds": 15
+            }
+          ]
+        },
+        {
+          "emoji": "⛄",
+          "name": "Copito",
+          "img": "nieve.jpg",
+          "game": [
+            {
+              "kind": "fichas",
+              "label": "¡Arma la imagen!",
+              "image": "puzzle-nieve.jpg",
+              "cols": 3,
+              "filas": 3
+            },
+            {
+              "kind": "copos",
+              "label": "¡Atrapa los regalos!",
+              "emojis": [
+                "🎁",
+                "⭐",
+                "🍬",
+                "🔔"
+              ],
+              "seconds": 15
+            }
+          ]
+        },
+        {
+          "emoji": "🐧",
+          "name": "Pingüi",
+          "img": "pinguino.jpg",
+          "game": [
+            {
+              "kind": "fichas",
+              "label": "¡Arma la imagen!",
+              "image": "puzzle-pinguino.jpg",
+              "cols": 3,
+              "filas": 3
+            },
+            {
+              "kind": "copos",
+              "label": "¡Atrapa los regalos!",
+              "emojis": [
+                "🎁",
+                "⭐",
+                "🍬",
+                "🔔"
+              ],
+              "seconds": 15
+            }
+          ]
+        }
+      ],
+      "frameBox": {
+        "x": 0.1062,
+        "y": 0.0832,
+        "w": 0.7932,
+        "h": 0.4894
+      },
+      "fullGame": {
+        "kind": "concierto3d",
+        "stage": "navidad-nieve",
+        "label": "¡El Show de Navidad 3D!",
+        "seconds": 24,
+        "image": "fondo-banner.jpg"
+      },
+      "grupal": {
+        "fondo": "fondo-grupal.jpg",
+        "frameBox": {
+          "x": 0.1565,
+          "y": 0.2901,
+          "w": 0.687,
+          "h": 0.2417
+        },
+        "titulo": "La foto de todos"
+      },
+      "marcoGrande": true,
+      "fondoEscena": "fondo-escena.jpg",
+      "musicaHint": "Caja musical navideña (Christmas tree music box, shaunlolz, Freesound 328652, CC0)",
+      "videos": {
+        "welcome": "welcome-navidad.mp4",
+        "despedida": "despedida-navidad.mp4"
+      },
+      "asomate": {
+        "fondo": "fondo-escena.jpg",
+        "personajes": {
+          "pascuero": {
+            "w": 754,
+            "h": 1300,
+            "arriba": 0,
+            "pies": 1299,
+            "izq": 0,
+            "der": 753,
+            "cx": 383.4,
+            "cy": 417.1,
+            "rx": 156.1,
+            "ry": 131.1
+          },
+          "pascuera": {
+            "w": 551,
+            "h": 1300,
+            "arriba": 0,
+            "pies": 1299,
+            "izq": 0,
+            "der": 550,
+            "cx": 274.1,
+            "cy": 301.7,
+            "rx": 124.5,
+            "ry": 102.9
+          },
+          "reno": {
+            "w": 595,
+            "h": 1300,
+            "arriba": 0,
+            "pies": 1299,
+            "izq": 0,
+            "der": 594,
+            "cx": 311.9,
+            "cy": 343.3,
+            "rx": 160.6,
+            "ry": 145.5
+          },
+          "duende": {
+            "w": 579,
+            "h": 1300,
+            "arriba": 0,
+            "pies": 1299,
+            "izq": 0,
+            "der": 578,
+            "cx": 278.2,
+            "cy": 513.2,
+            "rx": 142.5,
+            "ry": 123.2
+          },
+          "nieve": {
+            "w": 732,
+            "h": 1300,
+            "arriba": 0,
+            "pies": 1299,
+            "izq": 0,
+            "der": 731,
+            "cx": 360.5,
+            "cy": 443.2,
+            "rx": 165.5,
+            "ry": 118.2
+          },
+          "pinguino": {
+            "w": 675,
+            "h": 1300,
+            "arriba": 0,
+            "pies": 1299,
+            "izq": 0,
+            "der": 674,
+            "cx": 336.7,
+            "cy": 539.1,
+            "rx": 193.2,
+            "ry": 174.9
+          }
+        },
+        "boton": "🎄 Asómate y sé parte de la Navidad",
+        "titulo": "¿Con quién te quieres asomar?",
+        "suelo": 0.865
+      }
     }
   }
 }

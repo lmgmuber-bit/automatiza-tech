@@ -163,6 +163,10 @@ $mundos = $r['json']['mundos'] ?? [];
 f_check(array_column($mundos['infantil'] ?? [], 'slug') === ['hielo', 'spidey'], 'mundos infantiles');
 f_check(($mundos['adulto'][1]['slug'] ?? '') === 'baby-nube' && ($mundos['adulto'][1]['personajes'] ?? true) === false, 'baby-nube va sin personajes');
 f_check(($mundos['infantil'][0]['personajes'] ?? false) === true && str_starts_with((string) $mundos['infantil'][0]['imagen'], 'themes/hielo/'), 'hielo con personajes e imagen');
+// 29-09: cada temática publica su fondo de pantalla y el evento usa el de su primera temática con fondo propio.
+f_check(($mundos['infantil'][0]['fondo'] ?? '') === 'themes/hielo/fondo-evento.jpg', 'hielo publica su fondo de evento');
+f_check(($r['json']['feria']['fondo'] ?? '') === 'themes/hielo/fondo-evento.jpg', 'el evento usa el fondo de su primera temática');
+f_check(cb_feria_fondo_mundo('no-existe') === '', 'una temática sin archivo no publica fondo');
 f_check(array_key_exists('video_espera', $r['json']), 'trae el video de espera (vacío si el archivo aún no está)');
 
 // ── Número F-### ────────────────────────────────────────────────────────────
@@ -341,6 +345,39 @@ foreach (($aso['personajes'] ?? []) as $p) {
 }
 f_check($okGeo, 'cada recorte mide lo anotado y su hueco cae dentro de la figura');
 f_check(str_starts_with((string) ($aso['fondo'] ?? ''), 'themes/fiestas-patrias/asomate/fondo.jpg?v='), 'el fondo de Asómate va con sello de versión');
+
+// Navidad (30-09): Asómate con seis cuerpos de pie, el nombre de cada uno sale de la propia temática (no de la clave) y publica
+// dónde pisan los pies, porque el piso de su escena empieza más abajo que el de siempre. Noche de Brujas se suma con su PR (#69).
+[$datosInf] = cb_feria_validar(['nombre' => 'Feria del colegio', 'fecha' => $hoy, 'activa' => '1',
+    'mundos_infantil' => ['navidad'], 'mundos_adulto' => ['fiestas-patrias'], 'max_fotos' => 100]);
+$feriaInf = cb_feria_guardar($datosInf, null, 'test');
+$esperados = [
+    'navidad' => ['Viejito Pascuero', 'Señora Pascuera', 'Reno Cascabel', 'Duende Ayudante', 'Copito', 'Pingüi'],
+];
+foreach ($esperados as $temaInf => $nombresInf) {
+    $r = pedir('GET', '/api.php?p=' . $feriaInf['slug'] . '&tema=' . $temaInf . '&modo=infantil');
+    $asoInf = $r['json']['theme']['asomate'] ?? null;
+    f_check(is_array($asoInf) && count($asoInf['personajes'] ?? []) === 6, "$temaInf trae Asómate con seis personajes");
+    f_check(array_column($asoInf['personajes'] ?? [], 'nombre') === $nombresInf, "$temaInf: los nombres de Asómate salen de la temática");
+    $okInf = true;
+    foreach (($asoInf['personajes'] ?? []) as $p) {
+        $info = @getimagesize($raiz . "/public/themes/$temaInf/asomate/" . $p['clave'] . '.png');
+        $okInf = $okInf && $info !== false && $info[0] === (int) $p['w'] && $info[1] === (int) $p['h']
+            && $p['cx'] - $p['rx'] > 0 && $p['cx'] + $p['rx'] < $p['w'] && $p['cy'] - $p['ry'] > 0;
+    }
+    f_check($okInf, "$temaInf: cada cuerpo mide lo anotado y su hueco cae dentro");
+    f_check(str_starts_with((string) ($asoInf['fondo'] ?? ''), "themes/$temaInf/fondo-escena.jpg?v="), "$temaInf: Asómate usa la escena despejada, con sello de versión");
+    f_check(($asoInf['boton'] ?? '') !== '' && ($asoInf['titulo'] ?? '') !== '', "$temaInf: el modo lleva su propio nombre");
+}
+$r = pedir('GET', '/api.php?p=' . $feriaInf['slug'] . '&tema=navidad&modo=infantil');
+f_check(($r['json']['theme']['asomate']['suelo'] ?? null) === 0.865, 'Navidad publica dónde pisan los pies del grupo');
+f_check(($r['json']['theme']['images']['fondoEvento'] ?? '') === 'themes/navidad/fondo-evento.jpg', 'el kiosco de Navidad recibe su propio fondo de pantalla');
+// El piso solo se publica si es creíble (0,6 a 0,95 del alto): un dato malo en themes.json no deja al grupo colgando del techo.
+$dirNav = $raiz . '/public/themes/navidad/';
+$bloqueNav = json_decode((string) file_get_contents($raiz . '/public/data/themes.json'), true)['themes']['navidad']['asomate'];
+$sinSuelo = $bloqueNav; unset($sinSuelo['suelo']);
+f_check(!array_key_exists('suelo', cb_theme_asomate($sinSuelo, 'themes/navidad/', $dirNav) ?? ['suelo' => 1]), 'sin dato de piso no se publica: el kiosco usa el de siempre');
+f_check(!array_key_exists('suelo', cb_theme_asomate(['suelo' => 0.3] + $bloqueNav, 'themes/navidad/', $dirNav) ?? ['suelo' => 1]), 'un piso fuera de rango no se publica');
 
 // ── Retención: 7 días para la feria, nada para la fiesta normal ─────────────
 $pdo->prepare('UPDATE cc_ferias SET fecha = ? WHERE id = ?')->execute([gmdate('Y-m-d', time() - 8 * 86400), $feria['id']]);

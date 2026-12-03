@@ -1130,8 +1130,11 @@ body.modal-abierto { overflow: hidden; }
     margin: 0 auto;
     gap: 20px;
   }
-  /* Seis tarjetas iguales: 3 columnas Ã— 2 filas en desktop, sin destacadas. */
+  /* Siete tarjetas (Navidad, 29-11): 4 arriba y 3 centradas abajo. Con la grilla de 3 columnas la séptima quedaba
+     sola en la última fila. Flex con ancho fijo por tarjeta centra la fila incompleta. La de baby shower sigue en 3. */
   .mundos__grid { grid-template-columns: repeat(3, 1fr); }
+  #mundos-grid { display: flex; flex-wrap: wrap; justify-content: center; }
+  #mundos-grid > .mundo { flex: 0 0 calc((100% - 40px) / 3); }
   .precios__grid { grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 1120px; }
   .precios { padding-top: 72px; }
   .porque__grid { grid-template-columns: repeat(3, 1fr); gap: 24px; }
@@ -1287,3 +1290,7 @@ body.modal-abierto { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .ccchat__globo--escribiendo span, .ccchat__aviso, .ccchat__abrir, .ccchat__avatar, .ccchat__insignia, .ccchat--saluda .ccchat__abrir { animation: none; } }
 
+/* Vitrina de mundos: 4 por fila en pantallas anchas (7 tarjetas = 4 + 3 centradas). */
+@media (min-width: 1024px) {
+  #mundos-grid > .mundo { flex-basis: calc((100% - 60px) / 4); }
+}

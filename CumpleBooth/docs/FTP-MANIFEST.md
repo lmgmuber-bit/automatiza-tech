@@ -4850,3 +4850,19 @@ Verificar desde afuera: `/`, `/eventos/`, `/robots.txt` y `/sitemap.xml` en 200;
 
 **No probado:** teléfono físico, lector de pantalla, Lighthouse (no instalado) y el envío real de correo sin
 dirección del cliente (en local no hay SMTP: quedó `mail_error = "SMTP no configurado"`).
+
+## DESPLEGADO 2026-12-03 13:37: integración de diciembre (Navidad #151 + #152 en b7226b9 + #153 + #155 + #154)
+
+Con el OK de Luis («si juntemos todos»). Rama `claude/integracion-cumpleclick-dic` (a3b7cb0), subida con
+`C:/Users/luis_/respaldos/deploy-scripts/2026-12-03-cumpleclick-integracion/desplegar_integracion.py`, después de cotejar
+`dist/` contra `app/` (`cotejar_app.py`: 780 iguales). 84 archivos: el kiosco reconstruido con Navidad, la temática
+`themes/navidad/` entera con su música, `fondo-evento.jpg` por temática, `lib.ferias.php` (#152 + Navidad), los PHP del
+#153, `admin/leads.php` (296625b; en PROD estaba b3170a3) y en la portada la tarjeta de Navidad «Precio por WhatsApp»
+y su pregunta frecuente. **No se subió:** el resto de `admin/` (el panel del #154 ya estaba), `data/parties.json`,
+`data/ajustes.json`, `juego/` ni `app/.htaccess` (mismas reglas que PROD). Las correcciones locales del #152
+(b7226b9..7d29d77) NO van: las sube Confeti con su cuarta revisión de Codex.
+Respaldo `~/respaldos/integracion-dic-antes-20261203-133723.tar.gz` (19 archivos). Verificado: sha256 84/84, `php -l`
+limpio, URLs críticas sin cambios, kiosco con el bundle nuevo sin errores de consola, Navidad (música, bienvenida,
+tarjeta) en 200. Volver atrás: `tar xzf` de ese respaldo en `public_html` y borrar `app/themes/navidad/`, los
+`fondo-evento.jpg` y los assets nuevos. **No probado:** una fiesta de Navidad de punta a punta en la tablet. El texto
+del chatbot lo aplica Confeti cuando vuelva n8n (caído a las 13:57).

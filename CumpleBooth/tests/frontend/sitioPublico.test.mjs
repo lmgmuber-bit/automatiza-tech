@@ -73,43 +73,22 @@ test('todos los enlaces de WhatsApp llevan a un número real', () => {
   assert.equal(new Set(enlaces).size, 1, 'hay más de un número de WhatsApp en la página')
 })
 
-test('las librerías de motion están en el repo y son las que el HTML pide', () => {
-  // Se leen del HTML en vez de escribirlas acá: si mañana alguien agrega otra
-  // <script src="vendor/...">, este test la exige sin que haya que tocarlo.
-  const pedidos = [...INDEX.matchAll(/<script[^>]+src="(vendor\/[^"]+)"/g)].map((m) => m[1])
-  const deModulo = [...readFileSync(new URL('js/globo3d.js', RAIZ), 'utf8')
-    .matchAll(/from\s+['"]\.\.\/(vendor\/[^'"]+)['"]/g)].map((m) => m[1])
-
-  // Y se sigue la cadena: un archivo puede estar y aun asi no cargar porque le
-  // falta algo que EL importa. Paso exactamente eso: `three.module.min.js`
-  // estaba, se servia 200 con el content-type correcto, y el `import()` fallaba
-  // igual porque adentro pide `./three.core.min.js`, que no se habia copiado.
-  // Un test que solo mirara la lista del HTML lo habria dado por bueno.
-  const pendientes = [...new Set([...pedidos, ...deModulo])]
-  assert.ok(pendientes.length >= 4, `se esperaban al menos 4 librerías, se encontraron ${pendientes.length}`)
-
-  const vistos = new Set()
-  while (pendientes.length) {
-    const rel = pendientes.shift()
-    if (vistos.has(rel)) continue
-    vistos.add(rel)
-
+/* Desde el rediseño del 30-nov-2026 (AT-CUMPLECLICK-030) la portada no usa librerías de animación: el movimiento es
+ * CSS y el globo 3D salió. Lo que se cuida ahora es lo contrario de antes: que no vuelva a entrar una librería pesada
+ * sin que nadie lo decida, y que cada script pedido exista de verdad (un `<script src>` a un archivo borrado no
+ * rompe nada visible y deja el menú o el formulario muertos). */
+test('la portada no carga librerías de animación y su JavaScript es liviano', () => {
+  const pedidos = [...INDEX.matchAll(/<script[^>]+src="([^"?]+)/g)].map((m) => m[1])
+  assert.ok(pedidos.length >= 1, 'la portada no pide ningún script')
+  for (const rel of pedidos) {
+    assert.doesNotMatch(rel, /^vendor\//, `la portada volvió a pedir una librería de vendor/: ${rel}`)
+    assert.doesNotMatch(rel, /gsap|lenis|three|ScrollTrigger/i, `la portada volvió a pedir una librería de animación: ${rel}`)
     const ruta = new URL(rel, RAIZ)
-    assert.ok(existsSync(ruta), `sitio/${rel} no está en el repo (¿lo comió el .gitignore?)`)
-    // Un archivo de 0 bytes o truncado existe igual: el peso mínimo lo descarta.
-    assert.ok(statSync(ruta).size > 10_000, `sitio/${rel} pesa sospechosamente poco`)
-    const codigo = readFileSync(ruta, 'utf8')
-    assert.match(
-      codigo.slice(0, 400),
-      /[/*!]|function|export|import|var |const /,
-      `sitio/${rel} no parece JavaScript`
-    )
-
-    const carpeta = rel.slice(0, rel.lastIndexOf('/') + 1)
-    for (const [, spec] of codigo.matchAll(/from\s*["'](\.\/[^"']+)["']/g)) {
-      pendientes.push(carpeta + spec.slice(2))
-    }
+    assert.ok(existsSync(ruta), `la portada pide sitio/${rel} y no existe`)
   }
+  // Presupuesto de la propuesta: 20 KB de JavaScript propio, sin contar el chat.
+  const propio = statSync(new URL('js/sitio.js', RAIZ)).size
+  assert.ok(propio <= 20_000, `js/sitio.js pesa ${propio} bytes; el presupuesto es 20 KB`)
 })
 
 test('la 404 de marca no depende de ningún archivo externo', () => {
@@ -313,12 +292,14 @@ test('si marca.json falta o está roto, la landing igual muestra un telefono', (
   // guardado desde el admin dejaría la pagina con `wa.me/` vacio: los botones
   // se verian bien y no llevarian a ninguna parte, en una pagina cuyo unico
   // objetivo es que la familia escriba.
-  const respaldo = FUENTE.match(/'whatsapp'\s*=>\s*'([^']+)'/)
+  // Desde el rediseño, los datos y su respaldo viven en inc/comun.php, compartido por la portada y eventos/.
+  const COMUN = readFileSync(new URL('inc/comun.php', RAIZ), 'utf8')
+  const respaldo = COMUN.match(/'whatsapp'\s*=>\s*'([^']+)'/)
   assert.ok(respaldo, 'index.php no declara un WhatsApp de respaldo')
   assert.match(
     respaldo[1].replace(/\D/g, ''),
     /^56\d{9}$/,
     `el respaldo "${respaldo[1]}" no es un numero chileno valido`
   )
-  assert.match(FUENTE, /is_file\(\$ccRutaMarca\)/, 'index.php no comprueba que el archivo exista')
+  assert.match(COMUN, /is_file\(\$ccRutaMarca\)/, 'inc/comun.php no comprueba que el archivo exista')
 })

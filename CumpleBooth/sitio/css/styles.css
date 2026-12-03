@@ -39,7 +39,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--alto-barra) + 12px); -webkit-text-size-adjust: 100%; }
 /* El header fijo tapaba el título de la sección a la que se salta desde el menú. */
-[id] { scroll-margin-top: calc(var(--alto-barra) + 12px); }
+[id] { scroll-margin-top: 76px; }   /* alto de la barra (64) + 12; en escritorio, 84 */
 body { margin: 0; background: var(--crema); color: var(--texto); font: 400 1rem/1.6 var(--cuerpo); overflow-x: clip; }
 img, video { display: block; max-width: 100%; height: auto; }
 h1, h2, h3 { font-family: var(--display); font-weight: 800; color: var(--tinta); line-height: 1.1; margin: 0; text-wrap: balance; }
@@ -105,7 +105,7 @@ body.menu-abierto { overflow: hidden; }
 .portada__bajada { margin-top: 14px; font-size: 1.09rem; max-width: 34em; }
 .portada__botones { margin-top: 22px; display: grid; gap: 12px; }
 .migas { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; font-size: .95rem; font-weight: 700; color: var(--texto); }
-.migas a { color: var(--tinta); min-height: 44px; display: inline-flex; align-items: center; }
+.migas a { color: var(--tinta); min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
 .migas .ico { width: 16px; height: 16px; }
 
 .abanico { position: relative; height: 300px; margin: 0 calc(var(--margen) * -1); }
@@ -193,7 +193,7 @@ body.menu-abierto { overflow: hidden; }
 .demo__enlaces a:hover { border-color: var(--violeta); background: var(--lila-suave); }
 .demo__enlaces .ico { width: 24px; height: 24px; color: var(--fucsia-oscuro); }
 .video-demo { margin: 0; display: grid; gap: 10px; align-content: start; }
-.video-demo video { width: 100%; max-width: 360px; aspect-ratio: 620 / 758; object-fit: cover; border-radius: var(--r-tarjeta); box-shadow: var(--sombra); background: var(--tinta); }
+.video-demo video { width: 100%; max-width: 240px; aspect-ratio: 620 / 758; object-fit: cover; border-radius: var(--r-tarjeta); box-shadow: var(--sombra); background: var(--tinta); }
 .video-demo figcaption { display: flex; gap: 8px; align-items: flex-start; font-size: .95rem; }
 .video-demo figcaption .ico { color: var(--violeta); margin-top: 2px; }
 
@@ -340,6 +340,7 @@ body.menu-abierto { overflow: hidden; }
 /* ---------- Escritorio: el menú pasa a fila en 1120 px, el quiebre medido con el ancho del logo ---------- */
 @media (min-width: 1120px) {
   :root { --alto-barra: 72px; }
+  [id] { scroll-margin-top: 84px; }
   .nav__boton { display: none; }
   .nav { position: static; visibility: visible; opacity: 1; transform: none; padding: 0; background: none; flex-direction: row; overflow: visible; }
   .nav__lista { display: flex; gap: 2px; }

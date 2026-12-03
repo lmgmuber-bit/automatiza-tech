@@ -1,0 +1,74 @@
+ticket_id: AT-CUMPLECLICK-030
+title: "Rediseño de cumpleclick.com: portada nueva, página /eventos/, formulario corto, íconos y visibilidad en buscadores"
+origin: direct_luis
+portfolio: "CumpleClick"
+priority: P1
+status: IN_REVIEW
+
+governance:
+  professional_standard: "Docs/ENGINEERING_STANDARDS/PROFESSIONAL_ENGINEERING_STANDARD.md"
+  quality_gate: C2
+
+objective: >
+  Llevar a código la propuesta de rediseño del sitio público (Lienzo con Fable, 30-nov-2026,
+  Documents/AT-Informes/CumpleClick/2026-11-30-propuesta-rediseno-sitio/PROPUESTA.md) con las diez decisiones que
+  Luis respondió el 30-nov desde el celular (sección 12 de la propuesta). Conservar marca, anclas, fuentes de datos
+  (marca.json, planes.json) y el formulario que guarda en cc_leads.
+owner: claude
+reviewer: luis
+active_orchestrator: claude
+
+route: "Ruta: C2 · riesgo medio (sitio público y formulario de contacto) · incert. media · reversible, sin despliegue → sesión «Confeti · temática Navidad» (claude-opus-5-5/high) con los cargos Lienzo, Forja, Faro, Vigía y Centinela · revisión B: Lienzo-Codex. Subir a PROD es C3, con gate de Luis."
+
+decisiones_luis_2026_11_30:
+  1_franquicias: "Se quedan los nombres de franquicia como están."
+  2_fotos_reales: "No hay fotos autorizadas para el sitio; se muestran las últimas publicaciones de Instagram."
+  3_cobertura: "Región Metropolitana, por ahora."
+  4_globo_3d: "A criterio del equipo: salen el globo 3D y las librerías; entran las tres fotos en abanico (motivo en PROPUESTA.md §12)."
+  5_letra: "La del sistema en los párrafos (recomendada)."
+  6_medicion: "No, por ahora."
+  7_pagina_eventos: "Sí, en este mismo trabajo."
+  8_titular: "«Cada invitado se lleva su foto con su personaje favorito»."
+  9_menu: "«Temáticas» en vez de «Mundos»; baby shower dentro de Temáticas."
+  10_formulario: "Cinco campos visibles."
+
+cargos:
+  lienzo: "Claude: portada, /eventos/, CSS, íconos (sprite Phosphor 2.1.1), barra de acción, chat en la barra."
+  forja: "Claude: lib.leads.php (correo, comuna y mensaje opcionales; tipo «Feria o fecha especial»), lib.mail-templates.php."
+  calibre: "NOT_RUN como cargo aparte. Los topes se cuidaron a mano: maxlength del formulario = topes de cb_validate_lead_input() ≤ columnas de cc_leads (name 100, phone 30, message TEXT)."
+  faro: "Claude: título, descripción, canonical, robots.txt, sitemap.xml, JSON-LD (Organization, Service con precios de planes.json, FAQPage, BreadcrumbList). Search Console NOT_RUN (sin acceso)."
+  vigia: "NOT_RUN. Pendiente revisar la franja de Instagram cuando haya permiso de lectura de la cuenta: hoy no carga nada de Meta y solo enlaza el perfil."
+  centinela: "Claude: tests/frontend/sitioRediseno.test.mjs (18), sitioPublico.test.mjs (10), tests/backend/leads.php (60). Recorrido en el navegador local a 360, 390, 768 y 1280 px."
+  contralor: "Este ticket; revisión B pendiente."
+
+scope:
+  allowed_files:
+    - "CumpleBooth/sitio/**"
+    - "CumpleBooth/public/lib.leads.php"
+    - "CumpleBooth/public/lib.mail-templates.php"
+    - "CumpleBooth/tests/backend/leads.php"
+    - "CumpleBooth/tests/frontend/sitioPublico.test.mjs"
+    - "CumpleBooth/tests/frontend/sitioRediseno.test.mjs"
+    - "CumpleBooth/scripts/sitio-iconos.py"
+    - "CumpleBooth/docs/**"
+    - ".gitignore"
+  forbidden:
+    - "CumpleBooth/public/admin/** (es de la sesión principal de Confeti, PR #154)"
+    - "Flujo n8n del chatbot Oqa6d0mJeQwRQRHM (dueña: Confeti)"
+    - "PROD sin OK explícito de Luis"
+
+acceptance:
+  - "Portada y /eventos/ sin desborde ni objetivos táctiles bajo 44 px en 360, 390, 768 y 1280 (salvo enlaces dentro de una frase, exentos en WCAG 2.5.8): PASS en local, 3-dic."
+  - "Sin errores de consola: PASS en local."
+  - "Formulario corto guarda en cc_leads sin correo ni comuna: PASS en local (SQLite de prueba) y en tests/backend/leads.php."
+  - "Un solo número de WhatsApp en las dos páginas, el de marca.json: PASS (pruebas)."
+  - "Precios del JSON-LD iguales a planes.json: PASS (pruebas)."
+  - "Portada a 390 px: 10.008 px de alto (antes 15.541). El presupuesto de la propuesta era 9.500: no se cumplió por el video de demo y la franja de Instagram."
+  - "Lighthouse: NOT_RUN (no instalado). Teléfono físico: NOT_RUN. Lector de pantalla: NOT_RUN."
+
+progress:
+  - "2026-11-30: Luis responde las diez decisiones y autoriza implementar. Rama claude/cumpleclick-rediseno-sitio desde main (b861f5d); no depende del #152 (no toca sitio/). Navidad entra a la grilla cuando entre el #151."
+  - "2026-12-03: Implementado en local. Luis pidió ver capturas antes de publicar (vía Claqueta): su OK para PROD queda condicionado a verlas y todavía no está confirmado."
+
+review_b: PEER_REVIEW_PENDING
+deploy: "NO DESPLEGADO. Lista FTP en CumpleBooth/docs/FTP-MANIFEST.md (PENDIENTE 2026-12-03)."

@@ -172,7 +172,8 @@ def a_svg(conts, alto: int) -> str:
 def usados() -> list[str]:
     nombres: set[str] = set()
     for php in SITIO.rglob('*.php'):
-        nombres.update(re.findall(r"cc_icono\('([a-z0-9-]+)'", php.read_text(encoding='utf-8')))
+        # Llamadas literales y los datos que se pasan después a cc_icono() (`'icono' => 'nombre'`).
+        nombres.update(re.findall(r"(?:cc_icono\(|'icono' => )'([a-z0-9-]+)'", php.read_text(encoding='utf-8')))
     return sorted(nombres)
 
 

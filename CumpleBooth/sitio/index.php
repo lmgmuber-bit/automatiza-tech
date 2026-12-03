@@ -212,7 +212,7 @@ cc_barra('portada');
         ?>
         <article class="plan<?= $plan['destacado'] ? ' plan--destacado' : '' ?> rev">
           <?php if ($plan['etiqueta'] !== ''): ?>
-          <span class="plan__sello<?= $plan['destacado'] ? '' : ' plan__sello--suave' ?>"><?= cc_icono($plan['destacado'] ? 'star' : ($esBaby ? 'baby' : 'sparkle')) ?><?= cc_e($plan['etiqueta']) ?></span>
+          <span class="plan__sello<?= $plan['destacado'] ? '' : ' plan__sello--suave' ?>"><?= $plan['destacado'] ? cc_icono('star') : ($esBaby ? cc_icono('baby') : cc_icono('sparkle')) ?><?= cc_e($plan['etiqueta']) ?></span>
           <?php endif; ?>
           <h3><?= cc_e($plan['nombre']) ?></h3>
           <p class="plan__precio"><?php if ($plan['precio_antes'] !== null): ?><s><span class="sr">Antes </span><?= cc_e(cc_precio($plan['precio_antes'])) ?></s><?php endif; ?><strong><?php if ($plan['precio_antes'] !== null): ?><span class="sr">Ahora </span><?php endif; ?><?= cc_e(cc_precio($plan['precio'])) ?></strong></p>

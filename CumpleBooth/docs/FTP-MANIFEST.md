@@ -4552,7 +4552,19 @@ antes; los videos `welcome` y `despedida` de cada temática responden 200.
 - El caso real del 26-sep no se reprodujo: la causa exacta (modo "menos animaciones" de la tablet o video que no
   arrancó con el wifi del lugar) es la hipótesis más probable, no un hecho medido.
 
-## PENDIENTE 2026-12-03: rediseño de cumpleclick.com (AT-CUMPLECLICK-030; LOCAL, SIN DEPLOY)
+## DESPLEGADO 2026-12-03 10:47: rediseño de cumpleclick.com (AT-CUMPLECLICK-030)
+
+**Subido a PROD el 3-dic-2026 a las 10:47** con el OK de Luis («me gusta vamos a darle entonces valida y sube en prod»),
+por llave con `C:/Users/luis_/respaldos/deploy-scripts/2026-12-03-cumpleclick-rediseno/desplegar_rediseno.py` (commit
+`6eccd35`). Cotejo previo: los 5 archivos que se pisaban eran iguales a `main` (b861f5d) y los 7 nuevos no existían.
+Respaldo `~/respaldos/rediseno-antes-20261203-104715.tar.gz` (5 archivos). Verificado: sha256 12 de 12, `php -l` sin
+fallas, 0 temporales; por HTTP desde afuera `/`, `/eventos/`, `/robots.txt` y `/sitemap.xml` en 200, `inc/` en 403,
+kiosco, juego, álbum e invitación de demo sin cambios (200), un solo WhatsApp, sin avisos de PHP, sin errores de
+consola a 390 px, y `api/contacto.php` rechaza solo por consentimiento (el código nuevo ya no exige correo ni comuna).
+Volver atrás: `RESPALDO=respaldos/rediseno-antes-20261203-104715.tar.gz python -P desplegar_rediseno.py volver`.
+Sin revisión B de Codex ni prueba en teléfono físico: Luis decidió subir igual.
+
+### Lo que se planificó antes de subir
 
 Rama `claude/cumpleclick-rediseno-sitio`, desde `main`. Portada nueva, página `/eventos/`, formulario de eventos de
 cinco campos, íconos Phosphor en sprite, `robots.txt` y `sitemap.xml`. Decisiones de Luis en

@@ -3,7 +3,7 @@ title: "Rediseño de cumpleclick.com: portada nueva, página /eventos/, formular
 origin: direct_luis
 portfolio: "CumpleClick"
 priority: P1
-status: IN_REVIEW
+status: DEPLOYED
 
 governance:
   professional_standard: "Docs/ENGINEERING_STANDARDS/PROFESSIONAL_ENGINEERING_STANDARD.md"
@@ -68,7 +68,8 @@ acceptance:
 
 progress:
   - "2026-11-30: Luis responde las diez decisiones y autoriza implementar. Rama claude/cumpleclick-rediseno-sitio desde main (b861f5d); no depende del #152 (no toca sitio/). Navidad entra a la grilla cuando entre el #151."
+  - "2026-12-03 10:47: EN PROD con el OK de Luis («me gusta vamos a darle entonces valida y sube en prod»). sha256 12/12, php -l limpio, verificación HTTP externa en verde. Revisión B y teléfono físico quedan pendientes después del despliegue, por decisión de Luis."
   - "2026-12-03: Implementado en local. Luis pidió ver capturas antes de publicar (vía Claqueta): su OK para PROD queda condicionado a verlas y todavía no está confirmado."
 
 review_b: PEER_REVIEW_PENDING
-deploy: "NO DESPLEGADO. Lista FTP en CumpleBooth/docs/FTP-MANIFEST.md (PENDIENTE 2026-12-03)."
+deploy: "EN PROD desde el 2026-12-03 10:47 (commit 6eccd35), con OK explícito de Luis. Respaldo ~/respaldos/rediseno-antes-20261203-104715.tar.gz. Detalle en CumpleBooth/docs/FTP-MANIFEST.md (DESPLEGADO 2026-12-03)."

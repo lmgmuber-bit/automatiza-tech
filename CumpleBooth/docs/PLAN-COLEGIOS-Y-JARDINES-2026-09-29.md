@@ -20,7 +20,7 @@ repositorio (rama `claude/feria-prod`, commit `0357996`).
 | 2 | **No había despedida**: al terminar volvía al selector en seco. En una fiesta la temática se despide. | `FeriaBooth.jsx` antes del 29-sep: `finish = location.replace(destination)`. | **Corregido el 29-sep**: paso `despedida` con el video de la temática (`videos.despedida`) antes de volver al selector; la E2E lo cubre (243 pruebas, 0 fallas). |
 | 3 | **El marco de las temáticas infantiles deja al niño chico.** | Medido con `getSquarePhotoGeometry` sobre `themes.json` (inset 8,5 %): la foto ocupa **25 % a 39 %** del ancho en las infantiles (carreras 269 px, hielo 340, kpop 359, tropical 385, spidey 402, familia-canina 423 de 1080) contra **61 % a 71 %** en las adultas y **65 %** en fiestas-patrias (697 px). | Pendiente. Regla para lo nuevo: **foto ≥ 60 % del ancho** (sección 4.3). Las existentes, después (pedido de Luis). |
 | 4 | **La rama de la feria no está en GitHub ni en `main`.** PROD corre el bundle de esta rama; `main` no lo tiene. | `git rev-list origin/main..HEAD` = 9 commits en `claude/feria-prod`. | Pendiente: push + PR cuando Luis dé el go. Riesgo: otra sesión parte de `main` y pisa el modo feria. |
-| 5 | **Las fotos de feria no se borran a los 7 días.** El ticket 020 lo exige y la ficha guarda `retencion_dias = 7`, pero `retention.php` no tiene el modo `--solo-ferias` y en Hostinger no hay cron por SSH. | Ticket `AT-CUMPLECLICK-020` (criterio 5); estado del 27-sep. | Pendiente. Con colegios es obligatorio: la Ley 21.719 rige desde el **1-dic-2026** y las fotos de niños son datos personales (sección 6.3). |
+| 5 | **Las fotos de feria no se borran a los 7 días.** El ticket 020 lo exige y la ficha guarda `retencion_dias = 7`, pero `retention.php` no tiene el modo `--solo-ferias` y en Hostinger no hay cron por SSH. | Ticket `AT-CUMPLECLICK-020` (criterio 5); estado del 27-sep. | Pendiente. Con colegios es obligatorio: la Ley 21.719 rige desde el **15-oct-2027** (Ley 21.855, publicada el 23-nov-2026; antes decía 1-dic-2026) y las fotos de niños son datos personales (sección 6.3). |
 | 6 | **El consentimiento de la feria no sirve para un colegio.** Hoy es una casilla en la tablet que marca el adulto presente (120 s en `sessionStorage`). En un colegio el apoderado no está: la autorización debe ser **previa, escrita y por cada niño**. | Defensoría de la Niñez, Supereduc (formulario por persona), Ley 19.628 art. 4, Ley 21.719 art. 16 quáter (sección 6.3). | Pendiente: lista de autorizados por curso en el admin y el niño elige su nombre de esa lista (sección 4.4). |
 | 7 | **La ficha de feria no sabe de colegios.** Campos de hoy: nombre, organizador, organizador_ig, lugar, fecha, hora_inicio, mesa, notas, mundos por modo, retención, tope de fotos. | `lib.ferias.php` (migración 026). | Pendiente: tipo de evento (feria / colegio / jardín), institución, cursos, contacto, y foto ligada a un curso (sección 4.4). |
 | 8 | **No hay temática infantil de Halloween ni de Navidad.** `adulto-noche-brujas` es adulta (sin personajes, con intro); ninguna de Navidad. | `themes.json`: 20 temáticas; ninguna infantil de Halloween ni de Navidad. | Pendiente: dos temáticas completas según `TEMATICA-COMPLETA.md` (sección 5). |
@@ -73,7 +73,7 @@ Fuente principal: Resolución Exenta de la Seremi de Educación RM "Aprueba cale
 | Último día de clases con JEC (38 semanas) | **vie 4-dic** | La mayoría de los subvencionados: licenciaturas y Navidad entre el **23-nov y el 4-dic**. |
 | Último día de clases sin JEC (40 semanas) | **vie 18-dic** | Colegios sin JEC: hasta el 18-dic. |
 | Jardines JUNJI e Integra | atienden hasta ≈ 14-ene-2027 (ciclo 2025-26: JUNJI sin atención desde el 14-ene-2026; Integra "Vacaciones en mi Jardín" 12-ene al 20-feb-2026) | Navidad de jardines: **todo diciembre y hasta la 2.ª semana de enero** (**SUPUESTO** por analogía; el calendario 2026-27 no está publicado). |
-| Ley 21.719 entra en vigencia | **mar 1-dic-2026** | Toda la temporada de Navidad se opera bajo la ley nueva (sección 6.3). |
+| Ley 21.719 entra en vigencia | **vie 15-oct-2027** (Ley 21.855, BCN idNorma 1230520; antes 1-dic-2026) | La temporada de Navidad 2026 se opera con la Ley 19.628 vigente; las obligaciones de fondo se preparan igual (sección 6.3). |
 
 Ejemplos reales de fechas (anexo A.1): licenciatura de kínder el 17-dic-2024 (Colegio Santiago La Florida) y el
 18-dic-2025 (Colegio San Cristóbal); licenciatura de 8.º el 11-dic-2025 (Bicentenario Santa María de Paine); Viejito
@@ -237,7 +237,7 @@ hora" (sección 7).
 ### 6.4 Legal: lo mínimo para operar en un colegio
 
 Hasta el 30-nov rige la Ley 19.628 (art. 4: consentimiento **expreso y por escrito**, informado del propósito) y la
-Ley 21.430 (art. 34: la imagen del niño la protegen sus padres y se escucha la opinión del niño). Desde el **1-dic-2026**
+Ley 21.430 (art. 34: la imagen del niño la protegen sus padres y se escucha la opinión del niño). Desde el **15-oct-2027** (fecha corregida por la Ley 21.855; antes 1-dic-2026)
 rige la Ley 21.719: consentimiento libre, informado, específico, previo e inequívoco; para menores de 14 lo dan los
 padres o quien tenga el cuidado personal (art. 16 quáter); tratar datos de niños sin base es infracción **gravísima
 (hasta 20.000 UTM)**. La Defensoría de la Niñez y la propia Superintendencia de Educación exigen autorización **por
@@ -381,7 +381,7 @@ Oficina de la Infancia.
 - Informe BCN "Protección del derecho a la imagen de NNA" (enero 2023):
   https://obtienearchivo.bcn.cl/obtienearchivo?id=repositorio%2F10221%2F33931%2F1%2FBCN_derecho_imagen_NNA_VF_pdf.pdf
 - Ley 19.628 art. 4 (texto vía SUSESO; bcn.cl no cargó): https://www.suseso.cl/612/w3-propertyvalue-121254.html
-- Ley 21.719, síntesis oficial BCN (8-abr-2025), vigencia 1-dic-2026, sanciones:
+- Ley 21.719, síntesis oficial BCN (8-abr-2025), vigencia original 1-dic-2026, postergada al 15-oct-2027 por la Ley 21.855 (Diario Oficial, 23-nov-2026), sanciones:
   https://obtienearchivo.bcn.cl/obtienearchivo?id=repositorio%2F10221%2F37137%2F1%2FInforme_12_25_Ley_Datos_Personales_rev.pdf
 - Art. 16 quáter (menores de 14, consentimiento de padres), extractos: https://www.diarioconstitucional.cl/cartas-al-director/consentimiento-para-el-tratamiento-de-datos-personales-de-ninos-ninas-y-adolescentes-y-seguros-de-salud/ y https://idonea.cl/ley-proteccion-datos-personales-chile-guia/
 - Defensoría de la Niñez, uso de imágenes de NNA en establecimientos:

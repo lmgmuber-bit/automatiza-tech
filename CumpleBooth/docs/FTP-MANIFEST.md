@@ -4551,3 +4551,54 @@ antes; los videos `welcome` y `despedida` de cada temática responden 200.
 - Tablet física con un niño.
 - El caso real del 26-sep no se reprodujo: la causa exacta (modo "menos animaciones" de la tablet o video que no
   arrancó con el wifi del lugar) es la hipótesis más probable, no un hecho medido.
+
+## DESPLEGADO 2026-12-03 10:47: rediseño de cumpleclick.com (AT-CUMPLECLICK-030)
+
+**Subido a PROD el 3-dic-2026 a las 10:47** con el OK de Luis («me gusta vamos a darle entonces valida y sube en prod»),
+por llave con `C:/Users/luis_/respaldos/deploy-scripts/2026-12-03-cumpleclick-rediseno/desplegar_rediseno.py` (commit
+`6eccd35`). Cotejo previo: los 5 archivos que se pisaban eran iguales a `main` (b861f5d) y los 7 nuevos no existían.
+Respaldo `~/respaldos/rediseno-antes-20261203-104715.tar.gz` (5 archivos). Verificado: sha256 12 de 12, `php -l` sin
+fallas, 0 temporales; por HTTP desde afuera `/`, `/eventos/`, `/robots.txt` y `/sitemap.xml` en 200, `inc/` en 403,
+kiosco, juego, álbum e invitación de demo sin cambios (200), un solo WhatsApp, sin avisos de PHP, sin errores de
+consola a 390 px, y `api/contacto.php` rechaza solo por consentimiento (el código nuevo ya no exige correo ni comuna).
+Volver atrás: `RESPALDO=respaldos/rediseno-antes-20261203-104715.tar.gz python -P desplegar_rediseno.py volver`.
+Sin revisión B de Codex ni prueba en teléfono físico: Luis decidió subir igual.
+
+### Lo que se planificó antes de subir
+
+Rama `claude/cumpleclick-rediseno-sitio`, desde `main`. Portada nueva, página `/eventos/`, formulario de eventos de
+cinco campos, íconos Phosphor en sprite, `robots.txt` y `sitemap.xml`. Decisiones de Luis en
+`Docs/ORCHESTRATION/AT-CUMPLECLICK-030.yaml`. **Nada subido.** Se sube solo con el OK explícito de Luis, después de
+la revisión B y de verlo en un teléfono.
+
+Antes de subir: respaldo de lo que se pisa y cotejo por sha256 de `app/lib.leads.php` y `app/lib.mail-templates.php`
+de PROD contra `main` (si PROD va adelante, mezclar antes). Avisar a Confeti: su arreglo de `admin/leads.php`
+(botón de correo solo si hay correo, PR #154, commit 296625b) tiene que subir antes o junto con este formulario.
+
+| # | Ruta local | Destino en PROD | Clase |
+|---|---|---|---|
+| 1 | `public/lib.leads.php` | `public_html/app/lib.leads.php` | OBLIGATORIO (primero: acepta el formulario corto) |
+| 2 | `public/lib.mail-templates.php` | `public_html/app/lib.mail-templates.php` | OBLIGATORIO |
+| 3 | `sitio/inc/.htaccess` | `public_html/inc/.htaccess` | OBLIGATORIO (antes que el resto de `inc/`) |
+| 4 | `sitio/inc/comun.php` | `public_html/inc/comun.php` | OBLIGATORIO |
+| 5 | `sitio/inc/iconos.svg` | `public_html/inc/iconos.svg` | OBLIGATORIO |
+| 6 | `sitio/css/styles.css` | `public_html/css/styles.css` | OBLIGATORIO |
+| 7 | `sitio/js/sitio.js` | `public_html/js/sitio.js` | OBLIGATORIO |
+| 8 | `sitio/js/chat.js` | `public_html/js/chat.js` | OBLIGATORIO |
+| 9 | `sitio/robots.txt` | `public_html/robots.txt` | OBLIGATORIO |
+| 10 | `sitio/sitemap.xml` | `public_html/sitemap.xml` | OBLIGATORIO |
+| 11 | `sitio/eventos/index.php` | `public_html/eventos/index.php` | OBLIGATORIO |
+| 12 | `sitio/index.php` | `public_html/index.php` | OBLIGATORIO (al final) |
+| — | `public_html/js/main.js`, `js/globo3d.js`, `vendor/*.js` | se dejan en el servidor | OPCIONAL borrar después: la página nueva no los pide; dejarlos facilita volver atrás |
+
+No subir: `scripts/sitio-iconos.py`, `tests/**`, `docs/**`.
+
+Verificar desde afuera: `/`, `/eventos/`, `/robots.txt` y `/sitemap.xml` en 200; `/inc/comun.php` en 403;
+`/api/contacto.php` con una solicitud de prueba sin correo (201) y borrarla del admin; las URLs de
+`scratchpad/urls-criticas.py` igual que antes (las invitaciones y el juego no se tocan).
+
+**Volver atrás:** subir de vuelta los respaldos de `index.php`, `css/styles.css`, `js/chat.js` y los dos `lib` de
+`app/`; borrar `inc/`, `eventos/`, `robots.txt` y `sitemap.xml`. Los archivos viejos del globo siguen en el servidor.
+
+**No probado:** teléfono físico, lector de pantalla, Lighthouse (no instalado) y el envío real de correo sin
+dirección del cliente (en local no hay SMTP: quedó `mail_error = "SMTP no configurado"`).

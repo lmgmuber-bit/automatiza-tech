@@ -4,8 +4,11 @@
 (function () {
   'use strict';
 
-  var API = 'api/chat.php';
-  var WHATSAPP = 'https://wa.me/56974940070';
+  /* La raíz del sitio sale de este mismo archivo (js/chat.js): así el chat funciona en la portada, en eventos/ y en
+     una carpeta de vista previa. El WhatsApp sale del <body data-whatsapp>, que arma la página desde marca.json. */
+  var BASE = document.currentScript ? new URL('..', document.currentScript.src).href : '/';
+  var API = BASE + 'api/chat.php';
+  var WHATSAPP = 'https://wa.me/' + ((document.body && document.body.getAttribute('data-whatsapp')) || '56974940070');
   var CLAVE = 'cc-chat-v1';
   var SALUDO = '¡Hola! 👋 Soy el asistente de CumpleClick. Te cuento de los planes, las temáticas o cómo es la fiesta. ¿Qué te gustaría saber?';
   var SUGERENCIAS = ['¿Cuánto cuesta?', '¿Qué incluye cada plan?', '¿Qué temáticas tienen?', 'Quiero agendar una fecha'];
@@ -74,12 +77,12 @@
         '<button type="button" class="ccchat__aviso-cerrar" aria-label="Ocultar este aviso">×</button>' +
       '</div>' +
       '<button type="button" class="ccchat__abrir" aria-expanded="false" aria-controls="ccchat-panel" aria-label="Abrir el chat de CumpleClick: ¿dudas? te ayudamos">' +
-        '<img class="ccchat__avatar" src="assets/cumpleclick-mark.svg" alt="" width="46" height="46">' +
+        '<img class="ccchat__avatar" src="' + BASE + 'assets/cumpleclick-mark.svg" alt="" width="46" height="46">' +
         '<span class="ccchat__insignia" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 3C6.5 3 2 6.8 2 11.5c0 2.4 1.2 4.6 3.1 6.1L4.3 21l4-1.9c1.2.4 2.4.6 3.7.6 5.5 0 10-3.8 10-8.5S17.5 3 12 3Z"/></svg></span>' +
       '</button>' +
       '<section class="ccchat__panel" id="ccchat-panel" role="dialog" aria-label="Chat de CumpleClick" hidden>' +
         '<header class="ccchat__cabecera">' +
-          '<img src="assets/cumpleclick-mark.svg" alt="" width="36" height="36">' +
+          '<img src="' + BASE + 'assets/cumpleclick-mark.svg" alt="" width="36" height="36">' +
           '<div><p class="ccchat__titulo">Asistente CumpleClick</p><p class="ccchat__sub">Planes, temáticas y cómo es la fiesta</p></div>' +
           '<button type="button" class="ccchat__cerrar" aria-label="Cerrar el chat">×</button>' +
         '</header>' +
@@ -211,11 +214,15 @@
         pintarTodo();
         setTimeout(function () { texto.focus(); }, 50);
       } else {
-        abrir.focus();
+        /* En el celular la burbuja está oculta: el foco vuelve al botón de la barra de acción. */
+        var volver = abrir.offsetParent ? abrir : document.querySelector('[data-abrir-chat]');
+        if (volver) volver.focus();
       }
     }
 
     abrir.addEventListener('click', function () { alternar(panel.hidden); });
+    /* En el celular la burbuja no se ve: el chat se abre desde la barra de acción (js/sitio.js). */
+    window.ccChat = { abrir: function () { alternar(true); } };
     cerrar.addEventListener('click', function () { alternar(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) alternar(false); });
     form.addEventListener('submit', function (e) { e.preventDefault(); enviar(texto.value); });

@@ -179,4 +179,40 @@ lead_check(stripos($sucio['html'], '<img src=x') === false, 'el mensaje se escap
 
 lead_check(cc_mail_enabled() === false, 'sin configuración, el envío se declara apagado');
 
+/* Formulario corto (30-nov-2026, decisión 10 de Luis): cinco campos visibles. Correo, comuna, organización y
+   mensaje pasan a ser opcionales; el teléfono sigue obligatorio porque la respuesta va por WhatsApp. */
+$corto = [
+    'nombre' => 'Paula Rojas',
+    'telefono' => '9 8765 4321',
+    'pais_telefono' => 'cl',
+    'tipo' => 'Feria o fecha especial',
+    'fecha' => '',
+    'mensaje' => '',
+    'consentimiento' => true,
+    'website' => '',
+];
+$vCorto = cb_validate_lead_input($corto);
+lead_check($vCorto['ok'], 'el formulario corto (sin correo, comuna ni mensaje) es válido: ' . json_encode($vCorto['errors'], JSON_UNESCAPED_UNICODE));
+lead_check(!cb_validate_lead_input(array_merge($corto, ['email' => 'no-es-correo']))['ok'], 'un correo escrito igual tiene que ser válido');
+lead_check(!cb_validate_lead_input(array_merge($corto, ['telefono' => '']))['ok'], 'el teléfono sigue siendo obligatorio');
+lead_check(!cb_validate_lead_input(array_merge($corto, ['tipo' => '']))['ok'], 'el tipo de evento sigue siendo obligatorio');
+lead_check(!cb_validate_lead_input(array_merge($corto, ['consentimiento' => false]))['ok'], 'el consentimiento sigue siendo obligatorio');
+lead_check(cb_validate_lead_input(array_merge($corto, ['tipo' => 'Cumpleaños']))['ok'], 'los tipos antiguos se siguen aceptando');
+
+$creadoCorto = cb_create_lead($corto, '203.0.113.9', 'CumpleClickTest/1.0');
+lead_check($creadoCorto['ok'], 'el formulario corto se guarda en cc_leads (columnas NOT NULL con texto vacío)');
+cb_lead_enviar_correos($creadoCorto['lead']);
+$filaCorta = cb_pdo()->query("SELECT * FROM cc_leads WHERE public_ref = " . cb_pdo()->quote($creadoCorto['reference']))->fetch(PDO::FETCH_ASSOC);
+lead_check(($filaCorta['confirmation_sent_at'] ?? null) === null, 'sin correo no se marca la confirmación como enviada');
+
+$avisoSinCorreo = cc_mail_aviso_interno($creadoCorto['lead'], '');
+lead_check(strpos($avisoSinCorreo['html'], 'mailto:') === false, 'sin correo, el aviso interno no ofrece responder por correo');
+lead_check(strpos($avisoSinCorreo['html'], 'wa.me/') !== false, 'sin correo, el aviso interno sí ofrece responder por WhatsApp');
+lead_check(strpos($avisoSinCorreo['text'], 'Correo:') === false && strpos($avisoSinCorreo['text'], 'Comuna o ciudad:') === false,
+    'el texto plano del aviso no deja renglones vacíos de correo ni comuna');
+$confSinComuna = cc_mail_confirmacion(array_merge($creadoCorto['lead'], ['email' => 'paula@example.test']));
+lead_check(strpos($confSinComuna['text'], 'Comuna o ciudad:') === false && strpos($confSinComuna['text'], 'Fecha:') === false,
+    'la confirmación en texto plano omite fecha y comuna cuando no vienen');
+lead_check(strpos($confSinComuna['text'], 'Tipo de evento: Feria o fecha especial') !== false, 'la confirmación conserva el tipo de evento');
+
 fwrite(STDOUT, "OK $tests checks leads\n");

@@ -150,6 +150,7 @@ $avisoMalo = in_array($aviso, ['falta_titulo', 'tomado_no_se_oculta', 'error', '
     .otra-pantalla { display:flex; justify-content:center; gap:8px; margin:0 0 20px; flex-wrap:wrap; }
     .otra-pantalla a, .otra-pantalla span {
       font: 600 .86rem/1 var(--fuente); padding:9px 15px; border-radius:999px;
+      display:inline-flex; align-items:center; min-height:40px; /* 34 px en un celular (barrido del 30-11) */
       text-decoration:none; border:1px solid color-mix(in srgb, var(--ink) 14%, transparent);
     }
     .otra-pantalla span { background:var(--pink-soft); color:var(--dark1); border-color:transparent; }
@@ -186,7 +187,8 @@ $avisoMalo = in_array($aviso, ['falta_titulo', 'tomado_no_se_oculta', 'error', '
       background:var(--pink); color:#fff; font-size:.92rem; font-weight:800;
     }
     .mini {
-      padding:6px 10px; border:1px solid color-mix(in srgb, var(--dark1) 16%, transparent);
+      min-height:40px; /* 32 px en un celular (barrido del 30-11) */
+      padding:8px 12px; border:1px solid color-mix(in srgb, var(--dark1) 16%, transparent);
       border-radius:9px; background:#fff; color:var(--dark1); font-size:.76rem; font-weight:700;
     }
 

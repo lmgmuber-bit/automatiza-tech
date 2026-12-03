@@ -32,6 +32,8 @@ index.php
 # repositorio no. Es el mismo accidente que ya se habia comido `sitio/vendor/`
 # con la regla pensada para Composer.
 !CumpleBooth/sitio/index.php
+# La página de eventos (cumpleclick.com/eventos/), del rediseño del 30-nov-2026: la misma trampa.
+!CumpleBooth/sitio/eventos/index.php
 
 # WordPress Cache y LiteSpeed
 wp-content/cache/

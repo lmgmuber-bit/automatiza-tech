@@ -1,0 +1,22 @@
+# cumpleclick.com: sitio público de CumpleClick (rediseño del 30-nov-2026, AT-CUMPLECLICK-030).
+# Búsqueda con IA permitida; entrenamiento de modelos no (misma decisión de Luis que en automatizatech.cl, 5-nov-2026).
+# /app/ no se bloquea a propósito: las invitaciones se comparten por WhatsApp y su vista previa no debe cortarse.
+# Lo privado de /app/ se protege con tokens y PIN, no con este archivo.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+Disallow: /
+
+Sitemap: https://cumpleclick.com/sitemap.xml

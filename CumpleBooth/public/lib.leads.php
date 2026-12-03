@@ -183,7 +183,10 @@ function cb_validate_lead_input(array $input): array
     if (is_string($input['organizacion'] ?? null) && trim((string) $input['organizacion']) !== '' && $data['organization'] === '') {
         $errors['organizacion'] = 'El nombre de la organización es demasiado largo o inválido.';
     }
-    if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) { $errors['email'] = 'Ingresa un correo válido.'; }
+    /* Correo, comuna y mensaje son OPCIONALES desde el 30-nov-2026: el formulario de eventos pasó de nueve
+       campos a cinco (decisión de Luis) y la respuesta va por WhatsApp al teléfono, que sigue obligatorio.
+       Si el correo viene, tiene que ser válido; si no viene, no se manda la confirmación por correo. */
+    if ($data['email'] !== '' && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) { $errors['email'] = 'Ingresa un correo válido.'; }
     /* El teléfono se guarda NORMALIZADO en E.164, no como lo escribió la
        persona. El país viene de un select, así que no hay nada que adivinar, y
        el largo se valida contra ESE país. */
@@ -193,7 +196,10 @@ function cb_validate_lead_input(array $input): array
     } else {
         $data['phone'] = $telefono['phone'];
     }
-    $eventTypes = ['Cumpleaños', 'Navidad', 'Día del Niño', 'Colegio o jardín', 'Evento de empresa', 'Otro evento especial'];
+    /* «Feria o fecha especial» entró con el rediseño (30-nov-2026), con el mismo nombre que el tipo de evento
+       del panel. Los demás se conservan aunque el formulario nuevo no ofrezca «Cumpleaños»: hay solicitudes
+       guardadas con esos valores y un envío desde una pestaña vieja no debe rebotar. */
+    $eventTypes = ['Cumpleaños', 'Navidad', 'Día del Niño', 'Colegio o jardín', 'Evento de empresa', 'Feria o fecha especial', 'Otro evento especial'];
     if (!in_array($data['event_type'], $eventTypes, true)) { $errors['tipo'] = 'Selecciona un tipo de evento válido.'; }
     if (is_string($input['fecha'] ?? null) && trim((string) $input['fecha']) !== '' && $data['event_date'] === '') {
         $errors['fecha'] = 'Ingresa una fecha válida.';
@@ -201,8 +207,7 @@ function cb_validate_lead_input(array $input): array
         $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $data['event_date']);
         if (!$parsed || $parsed->format('Y-m-d') !== $data['event_date']) { $errors['fecha'] = 'Ingresa una fecha válida.'; }
     }
-    if (strlen($data['commune']) < 2) { $errors['comuna'] = 'Ingresa la comuna o ciudad.'; }
-    if (strlen($data['message']) < 10) { $errors['mensaje'] = 'Cuéntanos un poco más sobre el evento.'; }
+    if ($data['commune'] !== '' && strlen($data['commune']) < 2) { $errors['comuna'] = 'Ingresa la comuna o ciudad.'; }
     if (($input['consentimiento'] ?? false) !== true && ($input['consentimiento'] ?? '') !== '1' && ($input['consentimiento'] ?? 0) !== 1) {
         $errors['consentimiento'] = 'Debes aceptar el uso de los datos para responder tu solicitud.';
     }
@@ -284,20 +289,25 @@ function cb_lead_enviar_correos(array $lead): void
     $ahora = gmdate('Y-m-d H:i:s');
 
     // --- Confirmación al cliente ---
-    $plantilla = cc_mail_confirmacion($lead);
-    $envio = cc_mail_send([
-        'to' => (string) ($lead['email'] ?? ''),
-        'to_name' => (string) ($lead['name'] ?? ''),
-        'subject' => $plantilla['subject'],
-        'html' => $plantilla['html'],
-        'text' => $plantilla['text'],
-        'headers' => $plantilla['headers'] ?? [],
-    ]);
-    if ($envio['ok']) {
-        $confirmado = $ahora;
+    // Sin correo no hay a quién confirmar: se anota y se sigue con el aviso interno, que es el que importa.
+    if (trim((string) ($lead['email'] ?? '')) === '') {
+        $errores[] = 'sin correo: no se envió confirmación';
     } else {
-        $errores[] = 'confirmación: ' . $envio['error'];
-        error_log('CumpleClick correo confirmación: ' . $envio['error']);
+        $plantilla = cc_mail_confirmacion($lead);
+        $envio = cc_mail_send([
+            'to' => (string) ($lead['email'] ?? ''),
+            'to_name' => (string) ($lead['name'] ?? ''),
+            'subject' => $plantilla['subject'],
+            'html' => $plantilla['html'],
+            'text' => $plantilla['text'],
+            'headers' => $plantilla['headers'] ?? [],
+        ]);
+        if ($envio['ok']) {
+            $confirmado = $ahora;
+        } else {
+            $errores[] = 'confirmación: ' . $envio['error'];
+            error_log('CumpleClick correo confirmación: ' . $envio['error']);
+        }
     }
 
     // --- Aviso interno ---

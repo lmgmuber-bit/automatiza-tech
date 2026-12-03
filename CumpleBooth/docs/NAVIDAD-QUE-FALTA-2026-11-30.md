@@ -25,7 +25,7 @@ Rama `claude/tematica-navidad`, PR lmgmuber-bit/automatiza-tech#151 (borrador). 
 | # | Qué | Por qué importa | Quién / cómo | Costo |
 |---|---|---|---|---|
 | 1 | **Mezclar `lib.ferias.php` con el PR #152** (Registro Civil y Cine Retro, en PROD y no en `main`) y rehacer el build | Sin esto, subir el PR rompe las ferias 3 y 4 | Orden aprobado por Luis: #152 primero, #151 después; luego se rehace la mezcla contra `main` | 0 |
-| 2 | **Música** (`themes/navidad/musica-fondo.mp3`) | Sin ella el kiosco y la invitación quedan mudos | Luis elige entre las dos CC0 de Freesound ya preparadas en loop (Festive Loop / Caja musical) | 0 |
+| 2 | ~~Música~~ **Resuelta el 3-dic** | Luis eligió la caja musical | `themes/navidad/musica-fondo.mp3`: «Christmas tree music box» (shaunlolz, Freesound 328652, CC0 1.0), mid-side decodificado a estéreo y nivelado a −18,8 LUFS | 0 |
 | 3 | **El chatbot del sitio no conoce Navidad** | La regla del proyecto: si el sitio cambia temáticas, el prompt del agente en n8n también. El formulario ya ofrece «Navidad» como tipo de evento | **OK de Luis el 30-nov**: el cambio en n8n (PROD) se aplica el mismo día en que suba la tarjeta de la landing, lo aplica Confeti, dueña del flujo, con el texto y las pruebas de `CHATBOT-NAVIDAD-2026-11-30.md`. El bot no da precio de Navidad: deriva a WhatsApp | 0 |
 | 4 | ~~Precio de Navidad~~ **Resuelto el 30-nov** | Luis decidió no publicar precio: lo da él por privado | Ni el sitio, ni la tarjeta, ni el bot muestran un precio de Navidad | — |
 | 5 | **Revisión B de Codex del último ciclo** (El Show, foto grupal, invitación, landing) | Método del piloto | Codex por cargos | 0 (plan de Codex) |

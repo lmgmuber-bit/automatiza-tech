@@ -4614,5 +4614,5 @@ resueltos (`Documents/Codex/Shared-Tools/Revision-B-Codex-AT-CUMPLECLICK-028.md`
 - Las voces de Matilda v3 en la tablet: se midió nivel y transcripción el 30-sep, no el acento.
 - El video de bienvenida en el navegador interno de Claude: el pane no lo mostró (reproducción automática con sonido);
   la E2E sí lo pasa en el modo evento.
-- La música: la temática suena muda hasta que exista `themes/navidad/musica-fondo.mp3`.
+- La música: **resuelta el 3-dic-2026**. Luis eligió la caja musical («Christmas tree music box», shaunlolz, Freesound 328652, CC0 1.0). Va en `public/themes/navidad/musica-fondo.mp3` (OBLIGATORIO en la subida, `app/themes/navidad/musica-fondo.mp3`): loop de 182 s, mid-side decodificado a estéreo (la grabación original viene en M/S y el canal derecho sonaba 6 dB más bajo), −18,8 LUFS, pico −1,8 dBFS, 160 kbps.
 

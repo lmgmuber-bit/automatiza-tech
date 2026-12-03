@@ -149,7 +149,7 @@ cc_barra('portada');
       <p class="bajada">Cada una tiene sus personajes, su ruleta, sus juegos y su invitación.</p>
       <ul class="riel" tabindex="0" aria-label="Temáticas de cumpleaños">
         <?php foreach ($tematicas as $t): ?>
-        <li class="poster"><img src="assets/img/<?= cc_e($t['img']) ?>" alt="<?= cc_e($t['alt']) ?>" width="620" height="758" loading="lazy" decoding="async"><h3><?= cc_e($t['nombre']) ?></h3></li>
+        <li class="poster"><img src="assets/img/<?= cc_e($t['img']) ?>" alt="<?= cc_e($t['alt']) ?>" width="620" height="758" loading="lazy" decoding="async"><h3><?= cc_e($t['nombre']) ?></h3><?php if (!empty($t['nota'])): ?><p class="poster__nota"><?= cc_icono('whatsapp-logo') ?><?= cc_e($t['nota']) ?></p><?php endif; ?></li>
         <?php endforeach; ?>
       </ul>
       <p class="riel__pista"><?= cc_icono('hand-pointing') ?>Desliza para ver las <?= count($tematicas) ?></p>

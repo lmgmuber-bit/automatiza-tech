@@ -118,7 +118,7 @@ cc_barra('eventos');
       <p class="bajada">Para niños, estas son algunas de las temáticas. Para eventos de adultos hay temáticas propias.</p>
       <ul class="riel" tabindex="0" aria-label="Temáticas disponibles para eventos">
         <?php foreach (cc_tematicas() as $t): ?>
-        <li class="poster"><img src="<?= cc_e(cc_url('assets/img/' . $t['img'])) ?>" alt="<?= cc_e($t['alt']) ?>" width="620" height="758" loading="lazy" decoding="async"><h3><?= cc_e($t['nombre']) ?></h3></li>
+        <li class="poster"><img src="<?= cc_e(cc_url('assets/img/' . $t['img'])) ?>" alt="<?= cc_e($t['alt']) ?>" width="620" height="758" loading="lazy" decoding="async"><h3><?= cc_e($t['nombre']) ?></h3><?php if (!empty($t['nota'])): ?><p class="poster__nota"><?= cc_icono('whatsapp-logo') ?><?= cc_e($t['nota']) ?></p><?php endif; ?></li>
         <?php endforeach; ?>
       </ul>
       <p class="riel__pista"><?= cc_icono('hand-pointing') ?>Desliza para ver más</p>

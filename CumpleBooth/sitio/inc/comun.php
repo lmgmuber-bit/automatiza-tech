@@ -150,6 +150,9 @@ function cc_tematicas(): array
         ['img' => 'mundo-tropical-c620.webp', 'nombre' => 'Lilo & Stitch', 'alt' => 'Temática Lilo y Stitch: una fiesta tropical'],
         ['img' => 'mundo-capitan-c620.webp', 'nombre' => 'Capitán América', 'alt' => 'Temática Capitán América: una fiesta de superhéroes'],
         ['img' => 'mundo-kpop-real-c620.webp', 'nombre' => 'KPop Demon Hunters', 'alt' => 'Temática KPop Demon Hunters: las guerreras en su escenario'],
+        // Navidad no tiene precio publicado (decisión de Luis, 30-nov y 3-dic-2026): se cotiza por WhatsApp.
+        ['img' => 'mundo-navidad-c620.webp', 'nombre' => 'Navidad del Viejito Pascuero', 'nota' => 'Precio por WhatsApp',
+         'alt' => 'Temática Navidad: el Viejito Pascuero, la Señora Pascuera, un reno, un duende, un muñeco de nieve y un pingüino'],
     ];
 }
 
@@ -184,6 +187,7 @@ function cc_faq_portada(): array
         ['¿Cuánto dura el servicio?', 'El Plan Premium cubre 2 horas de fiesta. Con el Plan Mágico nos ajustamos a tu programa: cuéntanos cuánto necesitas al agendar.'],
         ['¿Cuántos invitados caben?', 'Cada plan contempla hasta 200 fotos por fiesta. Al agendar coordinamos el flujo según la cantidad de invitados para que todos tengan su turno.'],
         ['¿Se puede personalizar con el nombre del cumpleañero?', 'Sí. Los diplomas llevan su nombre y la temática es la que él o ella elija, sin costo extra.'],
+        ['¿Tienen temática de Navidad?', 'Sí: Navidad del Viejito Pascuero, con seis personajes digitales que aparecen en la pantalla. Sirve para cumpleaños de diciembre y para eventos de fin de año. La cotización de Navidad se hace por WhatsApp.'],
         ['¿Dónde atienden?', 'Por ahora, en la Región Metropolitana. Cuéntanos la fecha y la comuna, y te confirmamos si está disponible y si hay costo de traslado antes de que decidas.'],
         ['¿Van a eventos de colegio o de empresa?', 'Sí. Llevamos varios mundos al mismo evento para jardines, colegios, empresas y ferias, y armamos la propuesta según la cantidad de personas, el lugar y la fecha.'],
         ['¿Cómo se cuidan las fotos y los datos?', 'Los datos del formulario se usan solo para responder tu solicitud. Las fotos de la fiesta se conservan 30 días después del evento, en todos los planes, para que alcancen a descargarlas, y el enlace del Álbum Recuerdo es privado.'],
@@ -300,7 +304,7 @@ function cc_cabeza(array $p): void
   <?php if (!empty($p['precarga'])): ?><link rel="preload" href="<?= cc_e(cc_url($p['precarga'])) ?>" as="image" type="image/webp" fetchpriority="high">
   <?php endif; ?><link rel="preload" href="<?= cc_e(cc_url('fonts/baloo-2-latin-800-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
   <!-- ?v= obliga al navegador a pedir el archivo nuevo: styles.css y sitio.js tienen nombre fijo. Subirlo al tocarlos. -->
-  <link rel="stylesheet" href="<?= cc_e(cc_url('css/styles.css?v=20261130a')) ?>">
+  <link rel="stylesheet" href="<?= cc_e(cc_url('css/styles.css?v=20261203a')) ?>">
   <?= cc_jsonld(['@context' => 'https://schema.org', '@graph' => $p['jsonld']]) ?>
 
 </head>

@@ -158,6 +158,7 @@ body.menu-abierto { overflow: hidden; }
 .poster { scroll-snap-align: start; }
 .poster img { width: 100%; aspect-ratio: 620 / 758; object-fit: cover; border-radius: var(--r-tarjeta); box-shadow: var(--sombra); background: var(--lila-suave); }
 .poster h3 { margin-top: 10px; font-size: 1.08rem; }
+.poster__nota { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: .9rem; font-weight: 700; color: var(--fucsia-oscuro); }
 .riel__pista { display: flex; align-items: center; gap: 6px; font-size: .92rem; color: var(--texto); }
 
 .baby { margin-top: 28px; background: var(--papel); border: 1px solid var(--borde); border-radius: var(--r-tarjeta); padding: 20px 16px; display: grid; gap: 18px; }
@@ -368,7 +369,7 @@ body.menu-abierto { overflow: hidden; }
   .camino__texto { padding: 26px; gap: 12px; }
   .camino h3 { font-size: 1.6rem; }
   .pasos__riel { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); overflow: visible; margin-inline: 0; padding-inline: 0; }
-  .riel { grid-auto-flow: row; grid-template-columns: repeat(6, 1fr); overflow: visible; margin-inline: 0; padding-inline: 0; gap: 14px; }
+  .riel { grid-auto-flow: row; grid-template-columns: repeat(7, 1fr); overflow: visible; margin-inline: 0; padding-inline: 0; gap: 12px; }
   .poster h3 { font-size: 1.02rem; }
   .demos__grid { grid-template-columns: 1fr 320px; align-items: start; gap: 40px; }
   .planes { max-width: none; grid-template-columns: repeat(3, 1fr); align-items: stretch; }

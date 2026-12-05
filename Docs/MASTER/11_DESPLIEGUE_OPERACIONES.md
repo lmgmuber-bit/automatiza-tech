@@ -84,7 +84,7 @@ git push
 
 ```powershell
 # En prod (SSH Hostinger):
-mysqldump -u u402745362_automatiza -p u402745362_automatizatech > backup.sql
+mysqldump -u <usuario_bd> -p <nombre_bd> > backup.sql
 # Descargar via SFTP a local
 # En WAMP local:
 mysql -u root -e "DROP DATABASE IF EXISTS automatiza_tech_local; CREATE DATABASE automatiza_tech_local;"
@@ -102,8 +102,8 @@ wp search-replace 'https://automatizatech.cl' 'http://localhost/automatiza-tech'
 
 ```php
 // BD
-define('DB_NAME', 'u402745362_automatizatech');
-define('DB_USER', 'u402745362_automatiza');
+define('DB_NAME', '<nombre_bd>');
+define('DB_USER', '<usuario_bd>');
 define('DB_PASSWORD', '...');
 define('DB_HOST', 'localhost');
 

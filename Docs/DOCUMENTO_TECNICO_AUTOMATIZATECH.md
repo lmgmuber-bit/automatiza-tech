@@ -35,7 +35,7 @@
 ### Entornos
 | Entorno | URL/Host | BD | Prefijo tablas | Notas |
 |---|---|---|---|---|
-| **PROD** | automatizatech.cl | u402745362_automatizatech | wp_ | Hostinger LiteSpeed |
+| **PROD** | automatizatech.cl | <nombre_bd> | wp_ | Hostinger LiteSpeed |
 | **LOCAL** | localhost/automatiza-tech | automatiza_tech_local | wp_ | WAMP64, Xdebug, banner naranja "AMBIENTE LOCAL" |
 
 ### Detección de entorno

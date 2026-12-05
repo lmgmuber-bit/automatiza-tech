@@ -27,9 +27,13 @@ mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'reunion', 'titulo
 mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'nota', 'titulo' => "Nota agregada {$M}", 'descripcion' => 'CANARIO-NOTA-PRIVADA de Luis', 'created_at' => $ahora]);
 mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'aviso_operativo', 'titulo' => "Aviso interno {$M}", 'descripcion' => 'CANARIO-INTERNO', 'created_at' => $ahora]);
 mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'whatsapp_no_entregado', 'titulo' => "No entregado {$M}", 'descripcion' => 'CANARIO-WA', 'metadata' => '{"x":"CANARIO-META"}', 'created_at' => $ahora]);
+mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'proyecto_creado', 'titulo' => "Proyecto creado {$M}", 'created_at' => $ahora]);
+foreach (['retomar_baja', 'retomar_omitido', 'retomar_detectado', 'tipo_nuevo_desconocido', ''] as $i => $tipo_raro) {
+	mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => $tipo_raro, 'titulo' => 'CANARIO-TIPO-' . ($tipo_raro ?: 'VACIO'), 'created_at' => $ahora]);
+}
 mx_ins('crm_historial', ['cliente_id' => $b, 'tipo_evento' => 'reunion', 'titulo' => "Evento solo de Beta {$M}", 'created_at' => $ahora]);
 for ($i = 1; $i <= 20; $i++) { // más de 15 eventos públicos: solo salen los últimos 15
-	mx_ins('crm_historial', ['cliente_id' => $c, 'tipo_evento' => 'correo', 'titulo' => "Evento {$i} de Gamma {$M}", 'created_at' => date('Y-m-d H:i:s', strtotime($ahora) - (30 - $i) * 60)]);
+	mx_ins('crm_historial', ['cliente_id' => $c, 'tipo_evento' => 'email', 'titulo' => "Evento {$i} de Gamma {$M}", 'created_at' => date('Y-m-d H:i:s', strtotime($ahora) - (30 - $i) * 60)]);
 }
 
 // Propuestas: pa (contrato y plan de A), pb (de B, con email compartido), pc (por email único de Gamma)
@@ -96,7 +100,8 @@ ok(count($A['proyectos']) === 1 && $A['proyectos'][0]['nombre'] === "Sitio web A
 ok(strpos($jA, "SECRETO de Beta") === false, 'A no ve el proyecto de B');
 
 echo "-- historial: sin notas ni eventos internos, máximo 15\n";
-ok(count($A['historial']) === 1 && strpos($A['historial'][0]['titulo'], 'Reunión de avance') === 0, 'A solo ve el evento público (sin nota, sin aviso interno, sin whatsapp_no_entregado)');
+$tit = array_column($A['historial'], 'titulo');
+ok(count($tit) === 2 && in_array("Reunión de avance {$M}", $tit, true) && in_array("Proyecto creado {$M}", $tit, true), 'A solo ve los eventos públicos (lista blanca: sin nota, avisos internos, retomar_* ni tipos desconocidos)');
 ok(strpos($jA, 'Nota agregada') === false && strpos($jA, 'Aviso interno') === false && strpos($jA, 'No entregado') === false, 'los títulos de eventos internos no aparecen');
 ok(count($C['historial']) === 15 && strpos($C['historial'][0]['titulo'], 'Evento 20 de Gamma') === 0, 'C ve los 15 más recientes, el más nuevo primero');
 ok(strpos($jA, 'Evento solo de Beta') === false, 'A no ve el historial de B');

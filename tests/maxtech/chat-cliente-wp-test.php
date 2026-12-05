@@ -18,6 +18,8 @@ mx_ins('crm_proyectos', ['cliente_id' => $b, 'nombre' => "Proyecto SOLO-BETA {$M
 mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'reunion', 'titulo' => "Reunión de avance {$M}", 'created_at' => $ahora]);
 mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'nota', 'titulo' => 'Nota agregada', 'descripcion' => 'CANARIO-NOTA-PRIVADA de Luis: este cliente se atrasa en los pagos', 'created_at' => $ahora]);
 mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'aviso_operativo', 'titulo' => 'CANARIO-AVISO-INTERNO', 'created_at' => $ahora]);
+mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'retomar_baja', 'titulo' => 'CANARIO-RETOMAR-BAJA', 'created_at' => $ahora]);
+mx_ins('crm_historial', ['cliente_id' => $a, 'tipo_evento' => 'tipo_desconocido', 'titulo' => 'CANARIO-DESCONOCIDO', 'created_at' => $ahora]);
 mx_ins('crm_historial', ['cliente_id' => $b, 'tipo_evento' => 'reunion', 'titulo' => "Evento SOLO-BETA {$M}", 'created_at' => $ahora]);
 
 $ref = new ReflectionMethod($GLOBALS['at_crm_ai'], '_ajax_chat_cliente_inner');
@@ -102,6 +104,13 @@ $r = chat($ref, $a, $tA, 'Hola sin IA');
 ok(($r['data']['respuesta'] ?? '') === AT_MX_MENSAJE_AMABLE, 'sin IA disponible el cliente recibe el mensaje amable');
 $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}crm_chat_historial WHERE session_id IN (%s, %s)", "client_{$a}_chat", "client_{$b}_chat"));
 at_mx_chat_limite_reiniciar($a);
+
+echo "-- historial_visible_cliente() (correos y camino de respaldo)\n";
+$hv = new ReflectionMethod($GLOBALS['at_crm_ai'], 'historial_visible_cliente');
+$filas = $hv->invoke($GLOBALS['at_crm_ai'], $a, 20);
+$titulos = array_map(fn($f) => $f->titulo, $filas);
+ok(in_array("Reunión de avance {$M}", $titulos, true), 'trae los eventos públicos');
+ok(strpos(implode('|', $titulos), 'CANARIO') === false && !in_array('Nota agregada', $titulos, true), 'sin notas, tipos internos, retomar_* ni tipos desconocidos');
 
 echo "-- carpeta de Drive compartida\n";
 ok(at_mx_drive_carpeta_exclusiva($a, "carpeta-{$M}") === false && at_mx_drive_carpeta_exclusiva($b, "carpeta-{$M}") === false, 'la misma carpeta en dos clientes no se lee para ninguno');

@@ -51,6 +51,11 @@ function at_mx_fichas_ids(int $crm_id): array {
 	return array_values(array_filter(array_map(static fn($t) => (int) $t->id, $filas)));
 }
 
+/** «%s,%s,%s» para un IN() de textos. */
+function at_mx_in_s(array $valores): string {
+	return implode(',', array_fill(0, count($valores), '%s'));
+}
+
 /** «%d,%d,%d» para un IN() seguro. */
 function at_mx_in(array $ids): string {
 	return implode(',', array_fill(0, count($ids), '%d'));
@@ -97,23 +102,24 @@ function at_mx_cliente_proyectos(int $crm_id): array {
 	return $filas;
 }
 
+/**
+ * LISTA BLANCA de tipo_evento que el cliente puede ver en su historial (los mismos que muestra la línea de tiempo pública
+ * de su ficha). Todo lo demás —notas, tipos internos del cierre, retomar_*, tipos nuevos o desconocidos— queda fuera.
+ */
+function at_mx_tipos_historial_cliente(): array {
+	return ['conversion', 'proyecto_creado', 'proyecto_update', 'reunion', 'email_bienvenida', 'entregable_version', 'entregable_respuesta', 'entregable_nota', 'email', 'whatsapp', 'hito_cierre_publicado', 'hito_cierre_correo', 'hito_cierre_whatsapp'];
+}
+
 function at_mx_cliente_historial(int $crm_id): array {
 	global $wpdb;
-	$internos = function_exists('at_cc_tipos_internos') ? at_cc_tipos_internos() : ['cierre_incompleto', 'aviso_operativo', 'pedido_respuesta', 'mensaje_whatsapp', 'whatsapp_no_entregado'];
-	$internos[] = 'nota';
+	$publicos = at_mx_tipos_historial_cliente();
 	$filas = (array) $wpdb->get_results($wpdb->prepare(
-		"SELECT tipo_evento, titulo, created_at FROM {$wpdb->prefix}crm_historial WHERE cliente_id = %d ORDER BY created_at DESC, id DESC LIMIT 200",
-		$crm_id
+		"SELECT tipo_evento, titulo, created_at FROM {$wpdb->prefix}crm_historial WHERE cliente_id = %d AND tipo_evento IN (" . at_mx_in_s($publicos) . ') ORDER BY created_at DESC, id DESC LIMIT 15',
+		$crm_id, ...$publicos
 	), ARRAY_A);
 	$salida = [];
 	foreach ($filas as $f) {
-		if (in_array(strtolower(trim((string) $f['tipo_evento'])), $internos, true)) {
-			continue; // notas de Luis y eventos internos: nunca al cliente
-		}
 		$salida[] = ['fecha' => (string) $f['created_at'], 'titulo' => at_mx_limpiar_texto($f['titulo'], 200)];
-		if (count($salida) >= 15) {
-			break;
-		}
 	}
 	return $salida;
 }

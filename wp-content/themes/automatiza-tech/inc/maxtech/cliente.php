@@ -141,10 +141,20 @@ function at_mx_cliente_proyectos(int $crm_id): array {
 
 /**
  * LISTA BLANCA de tipo_evento que el cliente puede ver en su historial (los mismos que muestra la línea de tiempo pública
- * de su ficha). Todo lo demás —notas, tipos internos del cierre, retomar_*, tipos nuevos o desconocidos— queda fuera.
+ * de su ficha). Las notas que Luis escribe en la ficha ('nota') son para ese cliente y SÍ salen (cada una solo en su propia
+ * ficha). Todo lo demás —tipos internos del cierre, retomar_*, tipos nuevos o desconocidos— queda fuera.
  */
 function at_mx_tipos_historial_cliente(): array {
-	return ['conversion', 'proyecto_creado', 'proyecto_update', 'reunion', 'email_bienvenida', 'entregable_version', 'entregable_respuesta', 'entregable_nota', 'email', 'whatsapp', 'hito_cierre_publicado', 'hito_cierre_correo', 'hito_cierre_whatsapp'];
+	return ['nota', 'conversion', 'proyecto_creado', 'proyecto_update', 'reunion', 'email_bienvenida', 'entregable_version', 'entregable_respuesta', 'entregable_nota', 'email', 'whatsapp', 'hito_cierre_publicado', 'hito_cierre_correo', 'hito_cierre_whatsapp'];
+}
+
+/**
+ * Quita de la descripción de una reunión agendada el bloque «- Notas:» y todo lo que sigue (son internas: el formulario
+ * de agendar dice «solo visible internamente»). Sin ese bloque, devuelve la descripción igual (con espacios finales recortados).
+ */
+function at_mx_sin_notas_reunion(string $descripcion): string {
+	$limpia = preg_replace('/^[ 	]*(?:-[ 	]*)?Notas[ 	]*:.*\z/imsu', '', $descripcion);
+	return rtrim($limpia === null ? $descripcion : $limpia);
 }
 
 function at_mx_cliente_historial(int $crm_id): array {

@@ -4752,7 +4752,7 @@ class AutomatizaTech_CRM_AI {
                     'id' => $h['id'],
                     'detail_type' => $detail_type,
                     'title' => $h['titulo'],
-                    'description' => $h['descripcion'],
+                    'description' => $tipo === 'reunion' ? self::sin_notas_reunion($h['descripcion']) : $h['descripcion'], // las notas de reunión son internas
                     'created_at' => $h['created_at'],
                     'display_date' => $h['created_at'],
                     'timestamp' => $ts,
@@ -6993,10 +6993,25 @@ class AutomatizaTech_CRM_AI {
     /** Historial que puede ver el cliente: LISTA BLANCA de tipo_evento (los de la línea de tiempo pública de su ficha); sin notas, tipos internos, retomar_* ni tipos desconocidos. */
     private function historial_visible_cliente($cliente_id, $limite) {
         global $wpdb;
-        $publicos = function_exists('at_mx_tipos_historial_cliente') ? at_mx_tipos_historial_cliente() : ['conversion', 'proyecto_creado', 'proyecto_update', 'reunion', 'email_bienvenida', 'entregable_version', 'entregable_respuesta', 'entregable_nota', 'email', 'whatsapp', 'hito_cierre_publicado', 'hito_cierre_correo', 'hito_cierre_whatsapp'];
+        $publicos = function_exists('at_mx_tipos_historial_cliente') ? at_mx_tipos_historial_cliente() : ['nota', 'conversion', 'proyecto_creado', 'proyecto_update', 'reunion', 'email_bienvenida', 'entregable_version', 'entregable_respuesta', 'entregable_nota', 'email', 'whatsapp', 'hito_cierre_publicado', 'hito_cierre_correo', 'hito_cierre_whatsapp'];
         $marcas = implode(',', array_fill(0, count($publicos), '%s'));
         $args = array_merge([(int) $cliente_id], $publicos, [(int) $limite]);
-        return $wpdb->get_results($wpdb->prepare("SELECT id, tipo_evento, titulo, descripcion, created_at FROM {$this->tabla_historial} WHERE cliente_id = %d AND tipo_evento IN ($marcas) ORDER BY created_at DESC LIMIT %d", $args));
+        $filas = $wpdb->get_results($wpdb->prepare("SELECT id, tipo_evento, titulo, descripcion, created_at FROM {$this->tabla_historial} WHERE cliente_id = %d AND tipo_evento IN ($marcas) ORDER BY created_at DESC LIMIT %d", $args));
+        foreach ((array) $filas as $f) {
+            if (($f->tipo_evento ?? '') === 'reunion') {
+                $f->descripcion = self::sin_notas_reunion((string) $f->descripcion); // las notas de la reunión son internas
+            }
+        }
+        return $filas;
+    }
+
+    /** Descripción de una reunión sin su bloque «Notas:» (internas); usa la función del tema y, si falta, el mismo recorte local. */
+    private static function sin_notas_reunion($descripcion) {
+        if (function_exists('at_mx_sin_notas_reunion')) {
+            return at_mx_sin_notas_reunion((string) $descripcion);
+        }
+        $limpia = preg_replace('/^[ \t]*(?:-[ \t]*)?Notas[ \t]*:.*\z/imsu', '', (string) $descripcion);
+        return rtrim($limpia === null ? (string) $descripcion : $limpia);
     }
 
     public function ajax_chat_cliente() {

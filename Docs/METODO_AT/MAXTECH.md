@@ -72,7 +72,7 @@ El módulo es aditivo: quitar `inc/maxtech/` hace que los mu-plugins vuelvan a s
 
 ## Ajustes de la revisión de seguridad (5-dic-2026)
 
-- **Historial del cliente: lista blanca de tipos.** Solo salen los `tipo_evento` de la línea de tiempo pública de la ficha (`at_mx_tipos_historial_cliente()`). Un tipo nuevo no aparece hasta que se agregue a esa lista.
+- **Historial del cliente: lista blanca de tipos.** Solo salen los `tipo_evento` de la línea de tiempo pública de la ficha (`at_mx_tipos_historial_cliente()`). Un tipo nuevo no aparece hasta que se agregue a esa lista. Las notas que Luis escribe en la ficha de un cliente (`nota`) las ve ese cliente, solo en su ficha; las «Notas» de una reunión agendada no: `at_mx_sin_notas_reunion()` las quita de la descripción en el chat, los correos y la línea de tiempo pública.
 - **Datos hallados solo por correo** (propuestas, reuniones y comprobantes): además de que el correo identifique a un único cliente del CRM, el nombre o la empresa del registro deben calzar (normalizados). Lo vinculado por contrato o plan se muestra siempre.
 - **ARIA** (el chat de la página MAXTECH y su widget): todos sus endpoints exigen administrador, cada sesión solo la lee su dueño y el widget no se imprime a otros roles.
 - **Instantánea del admin:** el texto de terceros va sin corchetes y el bloque se marca como datos, no como instrucciones.

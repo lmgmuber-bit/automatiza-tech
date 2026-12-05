@@ -99,11 +99,21 @@ if ($listo && !$envioDemasiadoGrande && ($_SERVER['REQUEST_METHOD'] ?? '') === '
             } else {
                 $feria = cb_feria_guardar($datos, $id, $por);
                 $ok = $id === null ? 'creada' : 'guardada';
+                // Revisión B: se comprueba cada borrado; si un archivo no se deja borrar, el panel lo dice.
                 try {
                     if ($logoForm['estado'] === 'ok') {
-                        cb_feria_logo_guardar($feria['id'], $logoForm['png']);
+                        $sinBorrar = 0;
+                        cb_feria_logo_guardar($feria['id'], $logoForm['png'], $sinBorrar);
+                        if ($sinBorrar > 0) {
+                            $ok = 'logo-viejo-sin-borrar';
+                        }
                     } elseif (!empty($_POST['quitar_logo'])) {
-                        cb_feria_logo_quitar($feria['id']);
+                        $quitado = cb_feria_logo_quitar($feria['id']);
+                        if ($quitado === 'oculto') {
+                            $ok = 'logo-oculto';
+                        } elseif ($quitado === 'fallo') {
+                            $ok = 'logo-no-quitado';
+                        }
                     }
                 } catch (Throwable $e) {
                     error_log('CumpleClick admin ferias logo: ' . $e->getMessage());
@@ -148,7 +158,7 @@ if ($listo && !$envioDemasiadoGrande && ($_SERVER['REQUEST_METHOD'] ?? '') === '
             exit;
         } elseif ($accion === 'duplicar') {
             $copia = cb_feria_duplicar((int) ($_POST['id'] ?? 0), $por);
-            header('Location: ferias.php?editar=' . $copia['id'] . '&ok=duplicada', true, 303);
+            header('Location: ferias.php?editar=' . $copia['id'] . '&ok=' . (!empty($copia['logo_no_copiado']) ? 'duplicada-sin-logo' : 'duplicada'), true, 303);
             exit;
         } else {
             $error = 'Acción desconocida.';
@@ -186,7 +196,7 @@ if (!$listo) {
 }
 
 $ferias = $vista === 'lista' ? array_values(array_filter(cb_ferias_listar(), static fn($f) => admin_fiesta_permitida($f['slug']))) : [];
-$okTexto = ['foto-eliminada' => 'Foto eliminada.', 'creada' => 'Feria creada.', 'guardada' => 'Feria guardada.', 'duplicada' => 'Feria duplicada: revisa la fecha y los datos, y actívala cuando esté lista.', 'registro' => 'Registro Civil activado: ya están los enlaces de Tótem y Cabina.', 'lista' => 'Lista guardada.', 'lista-conservo' => 'Lista guardada. Quien ya sacó número conserva ese turno, pero no volverá a aparecer en la lista.', 'logo-fallo' => 'La feria se guardó, pero el logo no se pudo guardar en el servidor. Vuelve a subirlo desde Editar.'][feria_q('ok')] ?? '';
+$okTexto = ['foto-eliminada' => 'Foto eliminada.', 'creada' => 'Feria creada.', 'guardada' => 'Feria guardada.', 'duplicada' => 'Feria duplicada: revisa la fecha y los datos, y actívala cuando esté lista.', 'registro' => 'Registro Civil activado: ya están los enlaces de Tótem y Cabina.', 'lista' => 'Lista guardada.', 'lista-conservo' => 'Lista guardada. Quien ya sacó número conserva ese turno, pero no volverá a aparecer en la lista.', 'logo-fallo' => 'La feria se guardó, pero el logo no se pudo guardar en el servidor. Vuelve a subirlo desde Editar.', 'logo-viejo-sin-borrar' => 'Feria guardada con el logo nuevo. El logo anterior ya no sale en las fotos, pero su archivo no se pudo borrar del servidor: avisa a soporte para limpiarlo.', 'logo-oculto' => 'Feria guardada. El logo ya no sale en las fotos ni en los diplomas, pero su archivo no se pudo borrar del servidor: avisa a soporte para limpiarlo.', 'logo-no-quitado' => 'La feria se guardó, pero el logo NO se pudo quitar: puede seguir saliendo en las fotos. Vuelve a intentarlo desde Editar.', 'duplicada-sin-logo' => 'Feria duplicada, pero su logo no se pudo copiar: vuelve a subir el logo en esta ficha. Revisa también la fecha y los datos, y actívala cuando esté lista.'][feria_q('ok')] ?? '';
 $base = rtrim(cb_public_base_url(), '/');
 $registroListo = cb_registro_listo();
 ?><!DOCTYPE html>

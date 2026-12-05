@@ -336,6 +336,37 @@ f_check($r['estado'] === 303 && cb_feria_logo($creada) === $rutaLogo, 'guardar l
 $r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
 $r = $panel->pedir('POST', '/admin/ferias.php', ['quitar_logo' => '1', 'csrf' => $panel->csrf($r['html'])] + $camposFicha);
 f_check($r['estado'] === 303 && cb_feria_logo($creada) === '' && !glob($tmp . '/ferias-logos/' . $creada['id'] . '-*'), 'quitar el logo borra el archivo');
+
+// Revisión B (5-dic): el panel no dice «guardada» a secas si el archivo no se dejó borrar, y avisa si duplicar no
+// pudo copiar el logo.
+$r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+$camposFicha['csrf'] = $panel->csrf($r['html']);
+$r = $panel->multipart('/admin/ferias.php', $camposFicha, 'logo', 'logo.png', $logoPng, 'image/png');
+$rutaTrabada = $tmp . '/ferias-logos/' . basename(cb_feria_logo($creada));
+if (PHP_OS_FAMILY === 'Windows') {
+    chmod($rutaTrabada, 0444);   // atributo de solo lectura: unlink() falla de verdad
+    $r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+    $r = $panel->pedir('POST', '/admin/ferias.php', ['quitar_logo' => '1', 'csrf' => $panel->csrf($r['html'])] + $camposFicha);
+    f_check($r['estado'] === 303 && str_contains($r['ubicacion'], 'ok=logo-oculto'), 'si el archivo no se deja borrar, el panel lo dice: ' . $r['ubicacion']);
+    f_check((pedir('GET', '/api.php?p=' . $creada['slug'] . '&tema=spidey&modo=infantil')['json']['feria']['logo'] ?? null) === '', 'y la API ya no entrega ese logo');
+    $r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id'] . '&ok=logo-oculto');
+    f_check(str_contains($r['html'], 'no se pudo borrar del servidor'), 'con un mensaje específico');
+    chmod($rutaTrabada, 0666);
+    $r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+    $camposFicha['csrf'] = $panel->csrf($r['html']);
+    $r = $panel->multipart('/admin/ferias.php', $camposFicha, 'logo', 'logo.png', $logoPng, 'image/png');
+} else {
+    echo "AVISO: la falla de unlink() en el panel solo se simula en Windows; se omite.\n";
+}
+f_check(cb_feria_logo($creada) !== '', 'la feria del panel vuelve a tener logo para duplicarla');
+$siguiente = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) + 1 FROM cc_ferias')->fetchColumn();
+mkdir($tmp . '/ferias-logos/' . $siguiente . '.actual');   // el marcador de la copia no se puede escribir
+$r = $panel->pedir('GET', '/admin/ferias.php');
+$r = $panel->pedir('POST', '/admin/ferias.php', ['csrf' => $panel->csrf($r['html']), 'action' => 'duplicar', 'id' => (string) $creada['id']]);
+f_check($r['estado'] === 303 && str_contains($r['ubicacion'], 'ok=duplicada-sin-logo'), 'duplicar sin poder copiar el logo lo avisa: ' . $r['ubicacion']);
+$r = $panel->pedir('GET', '/admin/' . ltrim($r['ubicacion'], '/'));
+f_check(str_contains($r['html'], 'vuelve a subir el logo'), 'con el texto «vuelve a subir el logo»');
+rmdir($tmp . '/ferias-logos/' . $siguiente . '.actual');
 $r = $panel->pedir('GET', '/admin/ferias.php?galeria=' . $feria['id'] . '&q=F-001');
 f_check($r['estado'] === 200 && str_contains($r['html'], 'F-001') && !str_contains($r['html'], '>F-002<'), 'la galería busca por número');
 f_check(str_contains($r['html'], 'data-qr="' . $base . '/ver.php?t='), 'cada foto trae su QR');

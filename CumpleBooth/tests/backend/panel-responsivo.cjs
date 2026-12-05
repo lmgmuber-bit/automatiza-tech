@@ -23,7 +23,7 @@ const PANTALLAS = [
   ['planes', 'planes.php', '/admin/planes.php'], ['finanzas', 'finanzas.php', '/admin/finanzas.php'], ['ajustes', 'ajustes.php', '/admin/ajustes.php'],
   ['usuarios', 'usuarios.php', '/admin/usuarios.php'], ['perfil', 'perfil.php', '/admin/perfil.php'],
   ['invitations', 'invitations.php', '/admin/invitations.php?party=' + F], ['aceptaciones', 'aceptaciones.php', '/admin/aceptaciones.php?party=' + F],
-  ['event-profile', 'event-profile.php', '/admin/event-profile.php?party=' + F], ['ferias', 'ferias.php', '/admin/ferias.php'], ['album', 'album.php', '/admin/album.php?party=' + F],
+  ['event-profile', 'event-profile.php', '/admin/event-profile.php?party=' + F], ['ferias', 'ferias.php', '/admin/ferias.php'], ['ferias/nueva', 'ferias.php', '/admin/ferias.php?nueva=1'], ['album', 'album.php', '/admin/album.php?party=' + F],
 ].filter((p) => !solo.length || solo.includes(p[1]));
 
 // Se ejecuta dentro de la página.

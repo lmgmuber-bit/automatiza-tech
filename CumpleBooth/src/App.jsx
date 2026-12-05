@@ -6027,7 +6027,10 @@ function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null, s
     drawStarSeal(ctx, eq, eq, W * 0.052, accent, yellow)
     // Con logo del organizador, su sello reemplaza a la estrella de la derecha: arriba, fuera del título y de la figura
     // (que vive en la banda 0,29-0,79 del alto).
-    if (selloOrganizador) dibujarSelloOrganizador(ctx, selloOrganizador, W - m - W * 0.06, m + W * 0.06, W * 0.075)
+    if (selloOrganizador) {
+      const rs = W * 0.09
+      dibujarSelloOrganizador(ctx, selloOrganizador, W - m - rs * 0.55, m + rs * 0.55, rs)
+    }
     else drawStarSeal(ctx, W - eq, eq, W * 0.052, accent, yellow)
   } else {
     // Marco decorativo dorado (doble línea)

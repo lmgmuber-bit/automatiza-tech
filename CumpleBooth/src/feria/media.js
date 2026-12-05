@@ -92,9 +92,11 @@ export function dibujarSelloOrganizador(ctx, logo, cx, cy, r) {
   ctx.beginPath(); ctx.arc(cx, cy, r - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke()
   ctx.lineWidth = r * 0.02; ctx.strokeStyle = '#f2d27a'
   ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, Math.PI * 2); ctx.stroke()
-  const lado = r * 1.25
-  const escala = Math.min(lado / anchoDe(logo), lado / altoDe(logo))
-  const w = anchoDe(logo) * escala, h = altoDe(logo) * escala
+  // El logo entra en el rectángulo de su misma proporción inscrito en el círculo interior (radio 0,8 r): un logo
+  // ancho aprovecha el ancho del medallón en vez de quedar metido en un cuadrado.
+  const a = anchoDe(logo) / altoDe(logo)
+  const h = (2 * r * 0.8) / Math.sqrt(1 + a * a)
+  const w = h * a
   ctx.beginPath(); ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2); ctx.clip()
   ctx.drawImage(logo, cx - w / 2, cy - h / 2, w, h)
   ctx.restore()
@@ -144,15 +146,24 @@ export async function withRemembrance(src, feria, held, pendones = PENDONES_GENE
   if (logo) { context.drawImage(logo, x, filaY - lado / 2, lado, lado); x += lado + W * 0.012 }
   line('CumpleClick', x, filaY, W * 0.2, W * 0.03, 'left')
   if (logoOrg && anchoDe(logoOrg) && altoDe(logoOrg)) {
-    // Con logo: placa + "Organiza …" como un solo grupo centrado en el mismo hueco que ocupaba el texto solo.
-    const desde = W * 0.335, hasta = W * 0.775
+    // Con logo: placa + texto como un solo grupo centrado en el hueco que ocupaba el texto solo. El texto va en dos
+    // renglones (organizador arriba, Instagram abajo): en uno solo, al lado de la placa, la letra quedaba ilegible.
+    const desde = W * 0.33, hasta = W * 0.79
     const alto = footer * 0.38
-    const medida = medirPlaca(logoOrg, alto, W * 0.2)
-    const espacio = organiza ? W * 0.014 : 0
-    const anchoTexto = organiza ? ajustar(organiza, hasta - desde - medida.ancho - espacio, W * 0.027) : 0
+    const medida = medirPlaca(logoOrg, alto, W * 0.17)
+    const nombreOrg = feria?.organizador ? `Organiza ${feria.organizador}` : ''
+    const renglones = [[nombreOrg, W * 0.026], [feria?.organizador_ig || '', W * 0.022]].filter(([t]) => t)
+    const espacio = renglones.length ? W * 0.014 : 0
+    const libre = hasta - desde - medida.ancho - espacio
+    const anchos = renglones.map(([t, size]) => ajustar(t, libre, size))
+    const anchoTexto = anchos.length ? Math.max(...anchos) : 0
     const x0 = (desde + hasta) / 2 - (medida.ancho + espacio + anchoTexto) / 2
     dibujarPlacaLogo(context, logoOrg, x0, filaY, medida, alto)
-    line(organiza, x0 + medida.ancho + espacio, filaY, anchoTexto + 1, W * 0.027, 'left')
+    const paso = footer * 0.13
+    renglones.forEach(([t, size], i) => {
+      const y = renglones.length === 1 ? filaY : filaY + (i === 0 ? -paso / 2 : paso / 2)
+      line(t, x0 + medida.ancho + espacio, y, anchos[i] + 1, size, 'left')
+    })
   } else {
     line(organiza, W * 0.54, filaY, W * 0.42, W * 0.027)
   }

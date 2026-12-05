@@ -218,6 +218,11 @@ class ARIA_Agente {
 
         // Determinar si el usuario actual es administrador
         $es_admin = current_user_can('manage_options');
+
+        // Panorama de todo el sistema (instantánea diaria de MAXTECH): solo para administradores.
+        if ($es_admin && function_exists('at_mx_snapshot_para_chat')) {
+            $contexto_crm .= at_mx_snapshot_para_chat();
+        }
         
         // Construir mensajes para OpenAI
         $messages = $this->construir_mensajes($contexto_crm, $historial, $mensaje, $archivos, $es_admin);

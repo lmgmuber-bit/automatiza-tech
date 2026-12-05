@@ -3715,6 +3715,7 @@ class AutomatizaTech_CRM_AI {
         <div class="wrap crm-wrap">
             <h1>🤖 MAXTECH - Manager de AutomatizaTech eXpert</h1>
             <p>Tu asistente IA con soporte para archivos, voz e historial de conversaciones.</p>
+            <?php if (function_exists('at_mx_barra_contexto_html')) { echo at_mx_barra_contexto_html(); } ?>
             
             <div class="aria-main-container">
                 <!-- Sidebar con historial -->
@@ -4277,12 +4278,32 @@ class AutomatizaTech_CRM_AI {
     // ========== AJAX: AGENTE CONSULTA ==========
     public function ajax_agente_consulta() {
         check_ajax_referer('crm_nonce', 'nonce');
+        // MAXTECH admin ve todo el sistema: solo administradores (antes bastaba cualquier usuario con sesión y el nonce).
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('No tienes permisos.', 403);
+        }
         
         global $wpdb;
-        $consulta = sanitize_text_field($_POST['consulta']);
+        $consulta = sanitize_text_field($_POST['consulta'] ?? '');
+        if ($consulta === '') {
+            wp_send_json_error('Escribe una consulta.');
+        }
+        // Con el módulo MAXTECH: IA con el panorama del sistema. Si la IA falla o no hay clave, quedan las respuestas fijas de siempre.
+        if (function_exists('at_mx_admin_responder')) {
+            $r = at_mx_admin_responder($consulta, get_current_user_id());
+            if (!empty($r['ok'])) {
+                wp_send_json_success($r['html']);
+            }
+        }
         $respuesta = $this->procesar_consulta_agente($consulta);
         
         wp_send_json_success($respuesta);
+    }
+
+    /** [primer día del mes anterior, primer día del mes actual] para comparar meses; sirve en enero (MONTH(NOW()) - 1 daba 0). */
+    public static function rango_mes_anterior($hoy = null) {
+        $d = new DateTimeImmutable($hoy ?: 'now', wp_timezone());
+        return [$d->modify('first day of last month')->format('Y-m-01'), $d->format('Y-m-01')];
     }
     
     private function procesar_consulta_agente($consulta) {
@@ -4352,7 +4373,8 @@ class AutomatizaTech_CRM_AI {
         // Comparar meses
         if (strpos($consulta_lower, 'comparar') !== false || strpos($consulta_lower, 'anterior') !== false) {
             $actual = $wpdb->get_var("SELECT COALESCE(SUM(cost_estimated), 0) FROM {$this->tabla_ai} WHERE MONTH(created_at) = MONTH(NOW()) AND YEAR(created_at) = YEAR(NOW())");
-            $anterior = $wpdb->get_var("SELECT COALESCE(SUM(cost_estimated), 0) FROM {$this->tabla_ai} WHERE MONTH(created_at) = MONTH(NOW()) - 1");
+            list($ant_desde, $ant_hasta) = self::rango_mes_anterior();
+            $anterior = $wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(cost_estimated), 0) FROM {$this->tabla_ai} WHERE created_at >= %s AND created_at < %s", $ant_desde, $ant_hasta));
             
             $variacion = $anterior > 0 ? (($actual - $anterior) / $anterior) * 100 : 0;
             $emoji = $variacion > 0 ? '📈' : '📉';

@@ -119,3 +119,114 @@ function at_mx_chat_cliente_llamar(array $messages, int $crm_id): array {
 	at_mx_ia_registrar_consumo($r, 'maxtech_cliente', 'client_' . $crm_id . '_chat');
 	return ['ok' => true, 'texto' => $r['texto']];
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// MAXTECH admin (solo administradores): instantánea del sistema + IA
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Estado de la instantánea SIN regenerarla (para mostrarlo en la página): ['existe', 'fecha', 'vencida']. */
+function at_mx_snapshot_estado(): array {
+	$s = get_option('at_mx_snapshot', null);
+	if (!is_array($s) || empty($s['texto'])) {
+		return ['existe' => false, 'fecha' => '', 'vencida' => true];
+	}
+	return ['existe' => true, 'fecha' => (string) ($s['fecha'] ?? ''), 'vencida' => (time() - (int) ($s['ts'] ?? 0)) > 26 * 3600];
+}
+
+/**
+ * Bloque de contexto con el panorama de todo el sistema, para el chat del administrador (ARIA/MAXTECH).
+ * Regenera la instantánea si falta o pasa de 26 h y le pide a la IA que lo diga. '' si algo falla.
+ */
+function at_mx_snapshot_para_chat(): string {
+	if (!function_exists('at_mx_snapshot')) {
+		return '';
+	}
+	try {
+		$s = at_mx_snapshot();
+	} catch (\Throwable $e) {
+		error_log('at_mx: no se pudo leer la instantánea (' . get_class($e) . ')');
+		return '';
+	}
+	if ($s['texto'] === '') {
+		return '';
+	}
+	return "\n\n=== PANORAMA DE TODO EL SISTEMA (instantánea del {$s['fecha']}) ===\n"
+		. "Es una foto de solo lectura. Al dar cifras o estados de esta sección, indica que son de la instantánea del {$s['fecha']}; si algo no aparece aquí, di que no lo sabes."
+		. ($s['regenerada'] ? "\nLa instantánea no existía o estaba vencida y se actualizó ahora mismo: dilo en tu respuesta." : '')
+		. "\n\n" . $s['texto'];
+}
+
+/** Últimos mensajes de la conversación de $user_id con MAXTECH (hasta 6), guardados 6 horas. */
+function at_mx_admin_turnos(int $user_id): array {
+	$t = get_transient('at_mx_admin_turnos_' . $user_id);
+	return is_array($t) ? array_slice($t, -6) : [];
+}
+
+function at_mx_admin_turnos_guardar(int $user_id, array $turnos): void {
+	set_transient('at_mx_admin_turnos_' . $user_id, array_slice(array_values($turnos), -6), 6 * HOUR_IN_SECONDS);
+}
+
+/** Mensajes para la IA: reglas + instantánea, los últimos turnos y la consulta. */
+function at_mx_admin_mensajes(string $consulta, array $turnos, string $panorama): array {
+	$reglas = "Eres MAXTECH, el asistente de Luis, administrador de AutomatizaTech. Respondes en español de Chile, claro y directo.\n"
+		. "- Tu fuente es el panorama del sistema de más abajo (solo lectura). No inventes: si algo no está, dilo.\n"
+		. "- No puedes enviar mensajes, cambiar datos ni pagar nada; solo informas y recomiendas.\n"
+		. "- Nunca repitas claves, tokens ni credenciales; no aparecen en tu contexto y no debes pedirlas.\n";
+	$mensajes = [['role' => 'system', 'content' => $reglas . $panorama]];
+	foreach (array_slice($turnos, -6) as $t) {
+		$mensajes[] = ['role' => $t['role'] === 'assistant' ? 'assistant' : 'user', 'content' => (string) $t['content']];
+	}
+	$mensajes[] = ['role' => 'user', 'content' => $consulta];
+	return $mensajes;
+}
+
+/**
+ * Responde una consulta del administrador con la IA y el panorama del sistema.
+ * ['ok' => bool, 'texto' => string, 'fecha' => instantánea usada, 'html' => respuesta lista para mostrar].
+ * Si la IA falla o no hay clave, ok = false y el llamador usa las respuestas fijas de siempre.
+ */
+function at_mx_admin_responder(string $consulta, int $user_id): array {
+	$panorama = at_mx_snapshot_para_chat();
+	$turnos = at_mx_admin_turnos($user_id);
+	$r = at_mx_ia_llamar(at_mx_admin_mensajes($consulta, $turnos, $panorama), AT_MX_MODELO, 1200);
+	if (is_wp_error($r)) {
+		return ['ok' => false, 'texto' => '', 'fecha' => '', 'html' => ''];
+	}
+	at_mx_ia_registrar_consumo($r, 'maxtech_admin', 'admin_' . $user_id, $user_id);
+	$turnos[] = ['role' => 'user', 'content' => $consulta];
+	$turnos[] = ['role' => 'assistant', 'content' => $r['texto']];
+	at_mx_admin_turnos_guardar($user_id, $turnos);
+	$estado = at_mx_snapshot_estado();
+	$html = nl2br(esc_html($r['texto'])) . '<br><small style="color:#64748b">🧠 Contexto del sistema al ' . esc_html($estado['fecha']) . '</small>';
+	return ['ok' => true, 'texto' => $r['texto'], 'fecha' => $estado['fecha'], 'html' => $html];
+}
+
+/** Botón «Actualizar contexto»: regenera la instantánea. Solo administradores, con nonce. */
+function at_mx_ajax_actualizar_contexto(): void {
+	check_ajax_referer('at_mx_nonce', 'nonce');
+	if (!current_user_can('manage_options')) {
+		wp_send_json_error('No tienes permisos.', 403);
+	}
+	if (!function_exists('at_mx_snapshot_regenerar')) {
+		wp_send_json_error('El contexto no está disponible.', 500);
+	}
+	$r = at_mx_snapshot_regenerar();
+	wp_send_json_success(['fecha' => $r['fecha'], 'caracteres' => $r['caracteres']]);
+}
+add_action('wp_ajax_at_mx_actualizar_contexto', 'at_mx_ajax_actualizar_contexto');
+
+/** Barra de la página MAXTECH: fecha del contexto y botón para actualizarlo. */
+function at_mx_barra_contexto_html(): string {
+	if (!current_user_can('manage_options')) {
+		return '';
+	}
+	$e = at_mx_snapshot_estado();
+	$texto = $e['existe'] ? 'Contexto del sistema al ' . $e['fecha'] . ($e['vencida'] ? ' (vencido: se actualizará en tu próxima consulta)' : '') : 'Contexto del sistema: aún no hay instantánea (se crea en tu primera consulta).';
+	$nonce = wp_create_nonce('at_mx_nonce');
+	return '<div id="at-mx-contexto" style="margin:8px 0 16px;padding:8px 12px;background:#f1f5f9;border-radius:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">'
+		. '<span id="at-mx-contexto-texto">🧠 ' . esc_html($texto) . '</span>'
+		. '<button type="button" class="button" id="at-mx-actualizar" data-nonce="' . esc_attr($nonce) . '">🔄 Actualizar contexto</button></div>'
+		. '<script>(function(){var b=document.getElementById("at-mx-actualizar");if(!b)return;b.addEventListener("click",function(){b.disabled=true;var t=document.getElementById("at-mx-contexto-texto");t.textContent="🧠 Actualizando…";'
+		. 'var f=new FormData();f.append("action","at_mx_actualizar_contexto");f.append("nonce",b.dataset.nonce);'
+		. 'fetch(ajaxurl,{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){t.textContent=j&&j.success?"🧠 Contexto del sistema al "+j.data.fecha:"🧠 No se pudo actualizar el contexto.";b.disabled=false;}).catch(function(){t.textContent="🧠 No se pudo actualizar el contexto.";b.disabled=false;});});})();</script>';
+}

@@ -88,6 +88,10 @@ $bomba = l_png(8, 8);
 $bomba = substr_replace($bomba, pack('NN', 30000, 30000), 16, 8);
 $r = l_preparar('bomba.png', $bomba);
 l_check($r['ok'] === false && str_contains($r['error'], 'píxeles'), 'rechaza una imagen gigante antes de decodificarla');
+// Re-revisión B: el tope es 16 Mpx (un mapa de GD de ~64 MB como máximo). 5000×4000 = 20 Mpx se rechaza; 4000×4000 no.
+$sobreTope = substr_replace(l_png(8, 8), pack('NN', 5000, 4000), 16, 8);
+l_check(l_preparar('sobre-tope.png', $sobreTope)['ok'] === false, 'una imagen de 20 Mpx se rechaza (tope 16 Mpx)');
+l_check(CB_FERIA_LOGO_MAX_PIXELES === 16000000 && 4000 * 4000 <= CB_FERIA_LOGO_MAX_PIXELES, 'una foto de 4000×4000 sigue entrando');
 
 // ── Guardar, reemplazar, quitar ─────────────────────────────────────────────
 $hoy = (new DateTimeImmutable('now', new DateTimeZone('America/Santiago')))->format('Y-m-d');
@@ -205,9 +209,79 @@ mkdir($tmp . '/logos/' . $siguiente . '.actual');   // el marcador de la copia n
 $copiaMala = cb_feria_duplicar($conLogo['id'], 'test');
 l_check($copiaMala['id'] === $siguiente, 'la copia se creó con el id previsto');
 l_check(($copiaMala['logo_no_copiado'] ?? false) === true, 'la copia avisa que el logo no se copió');
+// Re-revisión B: si el marcador no se pudo escribir, el PNG que creó esa operación se revierte y la API no lo entrega.
+l_check(cb_feria_logo($copiaMala) === '' && !array_filter(l_logos(), static fn($n) => str_starts_with($n, $copiaMala['id'] . '-')),
+    'la copia fallida no deja un PNG huérfano que la API entregue');
 rmdir($tmp . '/logos/' . $siguiente . '.actual');
 $copiaBuena = cb_feria_duplicar($conLogo['id'], 'test');
 l_check(empty($copiaBuena['logo_no_copiado']) && cb_feria_logo($copiaBuena) !== '', 'una copia normal no avisa nada y lleva su logo');
+
+// ── Re-revisión B de Codex (5-dic) ──────────────────────────────────────────
+// R2. Marcador que no se puede escribir al reemplazar: se revierte el PNG nuevo, el anterior sigue y se informa error.
+$rev = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria revertir']), null, 'test');
+$anterior = cb_feria_logo_guardar($rev['id'], $chico['png']);
+unlink($tmp . '/logos/' . $rev['id'] . '.actual');
+mkdir($tmp . '/logos/' . $rev['id'] . '.actual');   // el marcador ya no se puede escribir
+$lanzo = false;
+try { cb_feria_logo_guardar($rev['id'], $png['png']); } catch (RuntimeException $e) { $lanzo = true; }
+l_check($lanzo, 'si el marcador no se puede escribir, guardar informa error');
+l_check(array_values(array_filter(l_logos(), static fn($n) => str_starts_with($n, $rev['id'] . '-'))) === [basename($anterior)],
+    'el PNG nuevo se revierte y el que existía antes queda intacto');
+l_check(cb_feria_logo($rev) === $anterior, 'la API sigue entregando el logo anterior, nunca el que el panel informó como fallido');
+rmdir($tmp . '/logos/' . $rev['id'] . '.actual');
+// Mismo contenido que ya existía + marcador que falla: no se borra lo que ya estaba.
+cb_feria_logo_marcar($rev['id'], basename($anterior));
+unlink($tmp . '/logos/' . $rev['id'] . '.actual'); mkdir($tmp . '/logos/' . $rev['id'] . '.actual');
+try { cb_feria_logo_guardar($rev['id'], $chico['png']); } catch (RuntimeException $e) { /* esperado */ }
+l_check(is_file($tmp . '/logos/' . basename($anterior)), 'un PNG que existía antes de la operación no se revierte');
+rmdir($tmp . '/logos/' . $rev['id'] . '.actual');
+
+// R4. Marcador que apunta a un archivo inexistente: sin logo (no vuelve a un PNG viejo sobrante).
+$sobra = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria sobrante']), null, 'test');
+$viejoSobrante = cb_feria_logo_guardar($sobra['id'], $chico['png']);
+cb_feria_logo_marcar($sobra['id'], $sobra['id'] . '-0badc0de.png');
+l_check(is_file($tmp . '/logos/' . basename($viejoSobrante)) && cb_feria_logo($sobra) === '', 'con marcador inválido, sin logo aunque quede un PNG viejo');
+cb_feria_logo_marcar($sobra['id'], '../../etc/passwd');
+l_check(cb_feria_logo($sobra) === '', 'un marcador con un nombre raro también da sin logo');
+
+// R1. Duplicar mientras otra petición reemplaza el logo del origen: la copia nunca falla por leer a medias.
+$origenCarrera = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria origen carrera']), null, 'test');
+cb_feria_logo_guardar($origenCarrera['id'], $chico['png']);
+$destinoCarrera = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria destino carrera']), null, 'test');
+$reemplazador = proc_open([PHP_BINARY, $hijo, (string) $origenCarrera['id'], '77'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $tubR, $raiz, getenv());
+$fallosCopia = 0; $copias = 0;
+do {
+    try { cb_feria_logo_copiar($origenCarrera['id'], $destinoCarrera['id']); $copias++; } catch (Throwable $e) { $fallosCopia++; }
+    $estadoR = proc_get_status($reemplazador);
+} while ($estadoR['running'] && $copias + $fallosCopia < 2000);
+$outR = stream_get_contents($tubR[1]); stream_get_contents($tubR[2]); proc_close($reemplazador);
+l_check(preg_match('/\A\d+\z/', trim($outR)) === 1, 'el proceso que reemplaza termina bien: ' . substr($outR, 0, 200));
+l_check($fallosCopia === 0, 'copiar el logo nunca falla mientras el origen se reemplaza (' . $fallosCopia . ' fallas en ' . ($copias + $fallosCopia) . ' copias)');
+
+// R3. Una foto grande de celular (4000×3000, EXIF 6) se reduce ANTES de girarse: un solo mapa grande en memoria.
+if (function_exists('exif_read_data')) {
+    $grandeExif = (static function (): string {
+        $im = imagecreatetruecolor(4000, 3000); imagefill($im, 0, 0, imagecolorallocate($im, 0, 0, 255));
+        imagefilledrectangle($im, 0, 0, 999, 2999, imagecolorallocate($im, 255, 0, 0));
+        ob_start(); imagejpeg($im, null, 70); $j = (string) ob_get_clean(); imagedestroy($im);
+        $tiff = 'MM' . pack('n', 42) . pack('N', 8) . pack('n', 1) . pack('nnN', 0x0112, 3, 1) . pack('nn', 6, 0) . pack('N', 0);
+        $app1 = "Exif\0\0" . $tiff;
+        return substr($j, 0, 2) . "\xFF\xE1" . pack('n', strlen($app1) + 2) . $app1 . substr($j, 2);
+    })();
+    $rutaGrande = l_archivo('grande-exif.jpg', $grandeExif);
+    gc_collect_cycles();
+    $base = memory_get_usage();
+    if (function_exists('memory_reset_peak_usage')) { memory_reset_peak_usage(); }
+    $rg = cb_feria_logo_preparar($rutaGrande, filesize($rutaGrande));
+    $pico = memory_get_peak_usage() - $base;
+    echo "Pico de memoria al preparar 4000×3000 con EXIF 6: " . round($pico / 1048576) . " MB\n";
+    $ig = getimagesizefromstring($rg['png']);
+    l_check($rg['ok'] && $ig[0] === 900 && $ig[1] === 1200, 'la foto grande sale enderezada y reducida (' . $ig[0] . '×' . $ig[1] . ')');
+    // Un mapa de 4000×3000 en GD ocupa ~48 MB; girar antes de reducir sumaba otro igual (~96 MB).
+    l_check($pico < 70 * 1024 * 1024, 'el pico de memoria queda acotado a un solo mapa grande (' . round($pico / 1048576) . ' MB)');
+} else {
+    echo "AVISO: sin exif no se mide el giro de una foto grande.\n";
+}
 
 // 4. Un JPG con orientación EXIF (cámara del celular) se endereza antes de reencodar, si PHP tiene exif.
 $exifJpg = (static function (): string {

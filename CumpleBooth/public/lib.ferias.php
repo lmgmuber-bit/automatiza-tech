@@ -283,8 +283,9 @@ function cb_feria_fondo(array $feria): string
 const CB_FERIA_LOGO_MAX_BYTES = 3 * 1024 * 1024;
 const CB_FERIA_LOGO_LADO = 1200;
 // Tope de píxeles de la imagen de origen, mirado en la cabecera antes de decodificar: un PNG chico puede declarar
-// 30.000 × 30.000 y pedirle a GD varios GB de memoria.
-const CB_FERIA_LOGO_MAX_PIXELES = 25000000;
+// 30.000 × 30.000 y pedirle a GD varios GB de memoria. 16 Mpx (re-revisión B): GD usa 4 bytes por píxel, así que el
+// mapa de origen ocupa ~64 MB como máximo, y como se reduce antes de girar no hay un segundo mapa grande.
+const CB_FERIA_LOGO_MAX_PIXELES = 16000000;
 
 /** Carpeta pública de los logos (`app/ferias-logos/` en PROD). Las pruebas la cambian con CC_FERIA_LOGOS_DIR. */
 function cb_feria_logos_dir(): string
@@ -382,8 +383,11 @@ function cb_feria_logo(array $feria): string
         if (preg_match('/\A' . $id . '-[0-9a-f]{8}\.png\z/', $nombre) && is_file(cb_feria_logos_dir() . '/' . $nombre)) {
             return 'ferias-logos/' . $nombre;
         }
+        // Re-revisión B: un marcador que apunta a algo que no existe NO vuelve a un PNG viejo sobrante: sin logo.
+        error_log('CumpleClick logo: marcador inválido para el evento ' . $id);
+        return '';
     }
-    // Sin marcador (o con uno roto): el archivo más nuevo, si hay.
+    // Solo sin marcador (logos de antes del marcador): el archivo más nuevo, si hay.
     $archivos = cb_feria_logo_archivos($id);
     if (!$archivos) {
         return '';
@@ -418,34 +422,24 @@ function cb_feria_logo_preparar(string $ruta, int $tamano): array
         return $mal($formatos);
     }
     if ($w * $h > CB_FERIA_LOGO_MAX_PIXELES) {
-        return $mal('El logo tiene demasiados píxeles (' . $w . ' × ' . $h . '). Con 1200 px por lado basta.');
+        return $mal('El logo tiene demasiados píxeles (' . $w . ' × ' . $h . '). Achícalo: con 1200 px por lado basta.');
+    }
+    // Un JPG de celular puede venir «acostado» con la orientación en EXIF, y GD no la aplica. Si PHP tiene la extensión
+    // exif, se endereza (el PNG resultante ya no lleva EXIF). Sin exif, queda como venga.
+    $orientacion = 1;
+    if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+        $exif = @exif_read_data($ruta);
+        $orientacion = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
     }
     $bytes = (string) file_get_contents($ruta);
     $origen = @imagecreatefromstring($bytes);
+    unset($bytes);
     if (!$origen instanceof GdImage) {
         // GD no abre, por ejemplo, un WebP animado.
         return $mal('No pudimos leer esa imagen. Guárdala de nuevo como PNG o JPG y vuelve a subirla.');
     }
-    // Un JPG de celular puede venir «acostado» con la orientación en EXIF, y GD no la aplica. Si PHP tiene la extensión
-    // exif, se endereza aquí, antes de reencodar (el PNG resultante ya no lleva EXIF). Sin exif, queda como venga.
-    if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
-        $exif = @exif_read_data($ruta);
-        $orientacion = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
-        if ($orientacion >= 2 && $orientacion <= 8) {
-            if (in_array($orientacion, [2, 4, 5, 7], true)) {
-                imageflip($origen, $orientacion === 4 ? IMG_FLIP_VERTICAL : IMG_FLIP_HORIZONTAL);
-            }
-            // imagerotate gira en sentido antihorario con ángulos positivos.
-            $giro = [3 => 180, 5 => 90, 6 => -90, 7 => -90, 8 => 90][$orientacion] ?? 0;
-            if ($giro !== 0) {
-                $girada = imagerotate($origen, $giro, 0);
-                if ($girada instanceof GdImage) {
-                    $origen = $girada;
-                }
-            }
-            [$w, $h] = [imagesx($origen), imagesy($origen)];
-        }
-    }
+    // Primero se reduce y recién después se gira (re-revisión B): así hay un solo mapa grande en memoria, el de origen,
+    // y el giro trabaja sobre la imagen ya chica.
     $escala = min(1, CB_FERIA_LOGO_LADO / max($w, $h));
     $nw = max(1, (int) round($w * $escala));
     $nh = max(1, (int) round($h * $escala));
@@ -459,6 +453,24 @@ function cb_feria_logo_preparar(string $ruta, int $tamano): array
     imagealphablending($origen, false);
     imagesavealpha($origen, true);
     imagecopyresampled($destino, $origen, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    imagedestroy($origen);
+    unset($origen);
+    if ($orientacion >= 2 && $orientacion <= 8) {
+        if (in_array($orientacion, [2, 4, 5, 7], true)) {
+            imageflip($destino, $orientacion === 4 ? IMG_FLIP_VERTICAL : IMG_FLIP_HORIZONTAL);
+        }
+        // imagerotate gira en sentido antihorario con ángulos positivos.
+        $giro = [3 => 180, 5 => 90, 6 => -90, 7 => -90, 8 => 90][$orientacion] ?? 0;
+        if ($giro !== 0) {
+            $girada = imagerotate($destino, $giro, imagecolorallocatealpha($destino, 0, 0, 0, 127));
+            if ($girada instanceof GdImage) {
+                imagedestroy($destino);
+                $destino = $girada;
+                imagealphablending($destino, false);
+                imagesavealpha($destino, true);
+            }
+        }
+    }
     ob_start();
     $listo = imagepng($destino, null, 9);
     $png = (string) ob_get_clean();
@@ -507,6 +519,7 @@ function cb_feria_logo_guardar(int $id, string $png, ?int &$sinBorrar = null): s
         $dir = cb_feria_logos_dir();
         $nombre = $id . '-' . substr(hash('sha256', $png), 0, 8) . '.png';
         $final = $dir . '/' . $nombre;
+        $creado = false;   // ¿este PNG lo creó ESTA operación? Solo ese se revierte si algo falla después.
         if (!is_file($final) || hash_file('sha256', $final) !== hash('sha256', $png)) {
             // Se escribe aparte y se renombra: el kiosco nunca ve un PNG a medio escribir.
             $temporal = $dir . '/.subiendo-' . bin2hex(random_bytes(6));
@@ -515,8 +528,18 @@ function cb_feria_logo_guardar(int $id, string $png, ?int &$sinBorrar = null): s
                 throw new RuntimeException('No se pudo escribir el logo en la carpeta.');
             }
             @chmod($final, 0644);
+            $creado = true;
         }
-        cb_feria_logo_marcar($id, $nombre);
+        try {
+            cb_feria_logo_marcar($id, $nombre);
+        } catch (Throwable $e) {
+            // Re-revisión B: sin marcador, el lector caería al PNG más nuevo y entregaría un logo que el panel informó
+            // como fallido. Se revierte lo creado aquí; lo que existía antes queda intacto.
+            if ($creado) {
+                @unlink($final);
+            }
+            throw $e;
+        }
         foreach (cb_feria_logo_archivos($id) as $ruta) {
             if (basename($ruta) !== $nombre && !@unlink($ruta)) {
                 $sinBorrar++;
@@ -564,15 +587,21 @@ function cb_feria_logo_quitar(int $id): string
 /** Copia el logo de un evento a otro (al duplicar). Sin logo de origen, no hace nada. */
 function cb_feria_logo_copiar(int $desde, int $hacia): string
 {
-    $actual = cb_feria_logo(['id' => $desde]);
-    if ($actual === '') {
-        return '';
-    }
-    $png = (string) @file_get_contents(cb_feria_logos_dir() . '/' . basename($actual));
-    if ($png === '') {
-        throw new RuntimeException('No se pudo leer el logo de origen.');
-    }
-    return cb_feria_logo_guardar($hacia, $png);
+    // Re-revisión B: se elige y se lee el logo del ORIGEN con el bloqueo del origen (un reemplazo o un quitar simultáneo
+    // ya no lo borra entre medio), se suelta, y recién después se guarda en el destino con su propio bloqueo. Nunca hay
+    // dos bloqueos tomados a la vez, así que dos copias cruzadas no pueden trabarse.
+    $png = cb_feria_logo_con_bloqueo($desde, static function () use ($desde): ?string {
+        $actual = cb_feria_logo(['id' => $desde]);
+        if ($actual === '') {
+            return null;
+        }
+        $bytes = (string) @file_get_contents(cb_feria_logos_dir() . '/' . basename($actual));
+        if ($bytes === '') {
+            throw new RuntimeException('No se pudo leer el logo de origen.');
+        }
+        return $bytes;
+    });
+    return $png === null ? '' : cb_feria_logo_guardar($hacia, $png);
 }
 
 /** Imagen de muestra de un mundo para el selector: el banner si existe, si no el fondo de la sala. */

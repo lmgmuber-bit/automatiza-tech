@@ -53,7 +53,7 @@ checks:
   plan_aprobado_por_luis: "DONE 2026-12-05"
   etapa_1_implementada: "DONE 2026-12-05 en la rama, sin desplegar — at-lienzo-claude (claude-opus-5-5). Ver CumpleBooth/docs/FTP-MANIFEST.md, sección «NO DESPLEGADO — Feria en tablet»."
   medicion_autor: "DONE 2026-12-05 — el mismo Lienzo corrió feria-kiosco.cjs en 360, 390, 412, 800×1280, 800×1333 y 1280×800 con cámara falsa, más un evento de dos mundos y modo adulto. Es medición del autor, no independiente."
-  medicion_orquestador: "PENDIENTE — Confeti (mismo host Claude; no cuenta como revisión cruzada)"
+  medicion_orquestador: "DONE 2026-12-05 — Confeti (claude-fable-5-2) corrió feria-kiosco.cjs a 800×1280 y 800×1333 (densidad 1,5): 0 fuera, 0 bajo 44 px, letra mínima 16, QR 1024, 5 de 5 comprobaciones; npm test 465 de 469 con la falla conocida de casa-munecas. Mismo host: no cuenta como revisión cruzada. Evidencias en Documents/AT-Informes/CumpleClick/2026-12-05-feria-navidad-tablet-evidencias/."
   pruebas_automaticas: "DONE 2026-12-05 por el autor — npm test, feria-browser y feria-integracion (backend local, PHP 8.2) en verde salvo la falla conocida y ajena «casa-munecas: falta musica-fondo.mp3»."
   centinela: NOT_RUN
   vigia: NOT_RUN
@@ -66,12 +66,17 @@ checks:
     marca `saliendo` anula toda continuación tardía de prepare/save/showDiploma, y los botones de la pantalla final se
     desactivan mientras hay trabajo. Pruebas nuevas en feria-browser (botón, 60 s y subida) en rojo contra el
     FeriaBooth de a3a4ebd (despedida → diploma / despedida → qr) y en verde con el arreglo. El override de abandono ahora
-    solo se acepta en localhost. Segunda vuelta (B2) sobre el arreglo: PEER_REVIEW_PENDING. Mejora posterior anotada
+    solo se acepta en localhost. Segunda vuelta (B2) sobre 94b001b, misma sesión de Codex: APTO CON AJUSTES, sin bloqueantes; cerrada la carrera en
+    las tres vías y sin bucle en la redirección de a3a4ebd. Sus dos ajustes menores (contador desincronizado y botones
+    de cabecera durante la despedida) los aplicó el orquestador en 8362805; Codex NO revisó ese último commit. Codex no
+    corrió navegador, integración PHP ni tablets. Informes en la bóveda privada. Mejora posterior anotada
     por Codex, sin tocar: reserva sin clave idempotente (lib.ferias.php, MAX(numero)+1).
   prueba_en_tablets_reales: "NOT_RUN — Luis en la Tab A7 y la Tab A9+, de pie y en pantalla completa"
   camara_real: NOT_RUN
   impresion: "NOT_RUN — la Etapa 1 no toca la impresión"
   despliegue_prod: "NOT_RUN — requiere OK de Luis, cotejo previo, respaldo y verificación"
+  videos_1080: "DONE 2026-12-05 en la rama (4e81057) — orquestador, ffmpeg local (lanczos + nitidez, crf 23), mismo audio y duración, sin gasto. Mejora con IA: la API de Higgsfield no tiene subir resolución; su edición de video con Kling costaría US$ 0,084/s de lista y no se probó (espera el OK de Luis)."
+  enlace_sin_mundo: "DONE 2026-12-05 (a3a4ebd) — orquestador: un evento abierto como ?p=<slug> sin tema va al selector. Origen: la feria de prueba de Luis en PROD abría la primera temática de su lista."
   etapa_2: "NOT_RUN — videos (cotizar con muestra antes/después), íconos Phosphor en vez de emojis, peso de la ruleta; cada una con su OK"
 
 scope:

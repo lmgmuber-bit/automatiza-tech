@@ -43,10 +43,16 @@ comandos de arriba antes de subir). Destino `cumpleclick.com/app/`:
 
 | Orden | Local (`CumpleBooth/dist/`) | Destino | Clase |
 |---|---|---|---|
-| 1 | `assets/feria-B_P3Llrq.js`, `assets/feria-BaDdN9uP.js`, `assets/feria-Dwjqh0qr.css`, `assets/girar-CSVoTk9A.js`, `assets/fonts-BfX_vQ4P.js`, `assets/main-Cl0igC9X.js`, `assets/registro-CIJLwOyu.js`, `assets/cumpleclick-mark-C2JZLqUO.svg` (si no está) — build del arreglo de la revisión B, sobre `a3a4ebd` | `app/assets/` | OBLIGATORIO |
+| 1 | `assets/feria-B_P3Llrq.js`, `assets/feria-BaDdN9uP.js`, `assets/feria-Dwjqh0qr.css`, `assets/girar-CSVoTk9A.js`, `assets/fonts-BfX_vQ4P.js`, `assets/main-CJUEzAgG.js`, `assets/registro-CIJLwOyu.js`, `assets/cumpleclick-mark-C2JZLqUO.svg` (si no está) — build del arreglo de la revisión B, sobre `a3a4ebd` | `app/assets/` | OBLIGATORIO |
 | 2 | `index.html` | `app/index.html` | OBLIGATORIO, después de los trozos |
 | 2 | `feria.html` | `app/feria.html` | OBLIGATORIO, después de los trozos |
 | 2 | `registro.html` | `app/registro.html` | OBLIGATORIO (comparte el componente de íconos; su trozo cambió) |
+| 3 | `themes/navidad/welcome-navidad.mp4`, `despedida-navidad.mp4` y los seis `saludo-*.mp4` | `app/themes/navidad/` (mismos nombres) | OPCIONAL (nitidez): 1080×1920, mismo audio y duración; 20,6 MB en total (antes 13,9). Reescalado local, sin IA |
+
+Los videos conservan su nombre: el CDN retiene la copia anterior, así que el día de la subida hay que vaciar la caché
+en hPanel y comprobar desde afuera que llega el de 1080 px. También entran en esta subida dos arreglos posteriores:
+un evento abierto con el enlace de su fiesta (`?p=<slug>` sin mundo) va al selector en vez de mostrar el primer mundo
+de la lista, y los ajustes de la revisión B2 (contador al día y cabecera sin salidas durante la despedida).
 
 `album.html`, `carteles.html` y `cartel-qr.html` salen idénticos al build de `7b6d2d9`: no se suben. No subir
 `scripts/responsivo/feria-kiosco.cjs`, pruebas ni docs.

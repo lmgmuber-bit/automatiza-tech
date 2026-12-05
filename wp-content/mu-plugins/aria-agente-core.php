@@ -193,8 +193,16 @@ class ARIA_Agente {
     /**
      * Procesar mensaje del chat
      */
+    /** ARIA da el panorama del CRM y puede agendar: solo administradores (el nonce también se imprime a otros roles con acceso a wp-admin). */
+    private function exigir_admin() {
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('No tienes permisos.', 403);
+        }
+    }
+
     public function procesar_chat() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         global $wpdb;
         $mensaje = sanitize_textarea_field($_POST['mensaje']);
@@ -426,6 +434,7 @@ class ARIA_Agente {
      */
     public function procesar_upload() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         if (empty($_FILES['archivo'])) {
             wp_send_json_error('No se recibió archivo');
@@ -465,6 +474,7 @@ class ARIA_Agente {
      */
     public function generar_audio() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         $texto = sanitize_textarea_field($_POST['texto']);
         
@@ -522,6 +532,7 @@ class ARIA_Agente {
      */
     public function obtener_historial() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         global $wpdb;
         $user_id = get_current_user_id();
@@ -560,6 +571,7 @@ class ARIA_Agente {
      */
     public function cargar_sesion() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         global $wpdb;
         $session_id = sanitize_text_field($_POST['session_id']);
@@ -580,6 +592,7 @@ class ARIA_Agente {
      */
     public function nueva_sesion() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         $session_id = 'aria_' . get_current_user_id() . '_' . time();
         wp_send_json_success(array('session_id' => $session_id));
@@ -593,10 +606,10 @@ class ARIA_Agente {
         return $wpdb->get_results($wpdb->prepare("
             SELECT role, content
             FROM {$this->tabla_historial}
-            WHERE session_id = %s
+            WHERE session_id = %s AND user_id = %d
             ORDER BY created_at ASC
             LIMIT 20
-        ", $session_id), ARRAY_A);
+        ", $session_id, get_current_user_id()), ARRAY_A);
     }
     
     /**
@@ -1738,6 +1751,7 @@ class ARIA_Agente {
      */
     public function buscar_cliente() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         global $wpdb;
         $busqueda = sanitize_text_field($_POST['busqueda']);
@@ -1781,6 +1795,7 @@ class ARIA_Agente {
      */
     public function obtener_disponibilidad() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         global $wpdb;
         $fecha = sanitize_text_field($_POST['fecha']);
@@ -1820,6 +1835,7 @@ class ARIA_Agente {
      */
     public function agendar_seguimiento() {
         check_ajax_referer('aria_nonce', 'nonce');
+        $this->exigir_admin();
         
         global $wpdb;
         $followup_table = $wpdb->prefix . 'automatiza_followup_meetings';

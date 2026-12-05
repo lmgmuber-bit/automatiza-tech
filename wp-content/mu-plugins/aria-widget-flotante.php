@@ -12,6 +12,10 @@ class ARIA_Widget_Flotante {
     }
     
     public function render_widget() {
+        // Solo administradores: el widget trae el nonce de ARIA y el panorama del CRM.
+        if (!current_user_can('manage_options')) {
+            return;
+        }
         $user_id = get_current_user_id();
         $session_id = 'aria_' . $user_id . '_' . time();
         $nonce = wp_create_nonce('aria_nonce');

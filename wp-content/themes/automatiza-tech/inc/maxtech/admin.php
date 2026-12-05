@@ -219,6 +219,8 @@ function at_mx_secciones_admin(array $d): array {
 /** Regenera la instantánea y la guarda (opción sin autoload). ['fecha', 'caracteres', 'recortado']. */
 function at_mx_snapshot_regenerar(): array {
 	$r = at_mx_texto(at_mx_secciones_admin(at_mx_datos_admin()), AT_MX_TOPE);
+	// Corchetes de cualquier texto de terceros fuera: no pueden imitar las marcas de acción de ARIA.
+	$r['texto'] = strtr($r['texto'], ['[' => '(', ']' => ')']);
 	$snap = ['ts' => time(), 'fecha' => current_time('Y-m-d H:i'), 'texto' => $r['texto'], 'caracteres' => mb_strlen($r['texto']), 'recortado' => $r['recortado']];
 	update_option(AT_MX_SNAPSHOT_OPCION, $snap, false);
 	return ['fecha' => $snap['fecha'], 'caracteres' => $snap['caracteres'], 'recortado' => $snap['recortado']];

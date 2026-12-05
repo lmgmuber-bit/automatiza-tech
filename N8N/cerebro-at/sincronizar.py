@@ -12,6 +12,7 @@ Qué sincroniza (cada tramo va entre marcas en el prompt; lo de fuera de las mar
 - personalidad-whatsapp.md -> «PERSONALIDAD» de WhatsApp.
 - validacion.js           -> nodo «Check Email Booking» de WhatsApp (nombre y correo para agendar).
 - personalidad-instagram.md y validacion.js también los usa el asistente de Instagram (N8N/instagram/).
+- cerebro-at.md y planes.md también se copian (sin tocar n8n) a wp-content/themes/automatiza-tech/inc/maxtech/cerebro/ para MAXTECH; se copian siempre, también en vista previa.
 La primera vez que un prompt no tiene las marcas, se migra con reemplazos que deben calzar una sola vez.
 La clave de n8n se lee de ~/.claude.json y nunca se imprime. Respaldos en ~/respaldos/n8n/cerebro-at/<fecha>/.
 """
@@ -161,7 +162,26 @@ MENSAJES = [  # (nodo, texto viejo, texto nuevo): se aplican una sola vez
 ]
 
 
+TEMA_CEREBRO = os.path.join(AQUI, '..', '..', 'wp-content', 'themes', 'automatiza-tech', 'inc', 'maxtech', 'cerebro')
+
+
+def copiar_al_tema(destino=TEMA_CEREBRO):
+    """Copia cerebro-at.md y planes.md al tema (los lee MAXTECH). Siempre con saltos de linea LF; devuelve los archivos cuyo contenido cambio."""
+    os.makedirs(destino, exist_ok=True)
+    cambiados = []
+    for nombre in ('cerebro-at.md', 'planes.md'):
+        texto = leer(nombre) + '\n'
+        ruta = os.path.join(destino, nombre)
+        previo = io.open(ruta, encoding='utf-8', newline='').read() if os.path.exists(ruta) else None
+        if previo != texto:
+            io.open(ruta, 'w', encoding='utf-8', newline='\n').write(texto)
+            cambiados.append(nombre)
+    print('MAXTECH: copias del Cerebro AT en el tema', ('actualizadas: ' + ', '.join(cambiados)) if cambiados else 'al dia')
+    return cambiados
+
+
 def main():
+    copiar_al_tema()
     subir = '--subir' in sys.argv
     ig = sys.argv[sys.argv.index('--instagram') + 1] if '--instagram' in sys.argv else ''
     key = json.load(io.open(os.path.expanduser('~/.claude.json'), encoding='utf-8'))['mcpServers']['n8n-mcp']['env']['N8N_API_KEY']

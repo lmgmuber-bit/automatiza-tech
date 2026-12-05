@@ -69,3 +69,12 @@ php tests/maxtech/texto-test.php    # puras, sin WordPress
 ## Cómo volver atrás
 
 El módulo es aditivo: quitar `inc/maxtech/` hace que los mu-plugins vuelvan a su camino anterior (`function_exists`). Restaurar los respaldos de `crm-ai-completo.php` y `aria-agente-core.php` deshace los cambios de los chats.
+
+## Ajustes de la revisión de seguridad (5-dic-2026)
+
+- **Historial del cliente: lista blanca de tipos.** Solo salen los `tipo_evento` de la línea de tiempo pública de la ficha (`at_mx_tipos_historial_cliente()`). Un tipo nuevo no aparece hasta que se agregue a esa lista.
+- **Datos hallados solo por correo** (propuestas, reuniones y comprobantes): además de que el correo identifique a un único cliente del CRM, el nombre o la empresa del registro deben calzar (normalizados). Lo vinculado por contrato o plan se muestra siempre.
+- **ARIA** (el chat de la página MAXTECH y su widget): todos sus endpoints exigen administrador, cada sesión solo la lee su dueño y el widget no se imprime a otros roles.
+- **Instantánea del admin:** el texto de terceros va sin corchetes y el bloque se marca como datos, no como instrucciones.
+- **Drive:** la carpeta se compara por su id (también si se guardó como enlace).
+- Queda a decisión de Luis: vencimiento o invalidación del enlace de la ficha y validación de las subidas del chat del cliente.

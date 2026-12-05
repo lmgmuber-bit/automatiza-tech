@@ -6981,7 +6981,7 @@ class AutomatizaTech_CRM_AI {
 
             $chat_history[] = [
                 'role' => $msg->role, 
-                'content' => $msg->content . $files_html . $audio_html,
+                'content' => wp_kses_post($msg->content) . $files_html . $audio_html, // sin HTML activo del modelo (onerror, script)
                 'timestamp' => $msg->created_at
             ];
         }

@@ -112,6 +112,19 @@ $titulos = array_map(fn($f) => $f->titulo, $filas);
 ok(in_array("Reunión de avance {$M}", $titulos, true), 'trae los eventos públicos');
 ok(strpos(implode('|', $titulos), 'CANARIO') === false && !in_array('Nota agregada', $titulos, true), 'sin notas, tipos internos, retomar_* ni tipos desconocidos');
 
+echo "-- historial del chat recuperado: sin HTML activo\n";
+$wpdb->insert($wpdb->prefix . 'crm_chat_historial', ['session_id' => "client_{$a}_chat", 'user_id' => $a, 'role' => 'assistant', 'content' => 'Hola <img src=x onerror=alert(1)> <script>alert(2)</script> **negrita** [enlace](https://example.test/x)', 'created_at' => $ahora]);
+$rh = new ReflectionMethod($GLOBALS['at_crm_ai'], '_ajax_chat_history_inner');
+$_POST = ['cid' => $a, 'token' => $tA, 'order' => 'ASC'];
+ob_start();
+try { $rh->invoke($GLOBALS['at_crm_ai']); } catch (MxFin $e) {}
+$hist = json_decode(ob_get_clean(), true);
+$cont = (string) ($hist['data'][0]['content'] ?? '');
+ok(($hist['success'] ?? null) === true && strpos($cont, 'Hola') === 0, 'el historial se recupera');
+ok(stripos($cont, 'onerror') === false && stripos($cont, '<script') === false, 'sin onerror ni script en lo que se devuelve (' . substr($cont, 0, 60) . ')');
+ok(strpos($cont, '**negrita**') !== false && strpos($cont, '[enlace](https://example.test/x)') !== false, 'el texto y el markdown legítimos se conservan');
+$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}crm_chat_historial WHERE session_id = %s", "client_{$a}_chat"));
+
 echo "-- carpeta de Drive compartida\n";
 ok(at_mx_drive_carpeta_exclusiva($a, "carpeta-{$M}") === false && at_mx_drive_carpeta_exclusiva($b, "carpeta-{$M}") === false, 'la misma carpeta en dos clientes no se lee para ninguno');
 ok(at_mx_drive_carpeta_exclusiva($a, "carpeta-unica-{$M}") === true && at_mx_drive_carpeta_exclusiva($a, '') === false, 'carpeta única sí; vacía no');

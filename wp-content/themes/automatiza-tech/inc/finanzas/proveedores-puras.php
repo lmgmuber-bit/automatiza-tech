@@ -89,3 +89,28 @@ function at_fin_sus_estado_calc(array $sus, string $hoy): array {
 	$sus['alerta'] = $dias <= 7 && (int) ($sus['renovacion_auto'] ?? 0) === 0;
 	return $sus;
 }
+
+/**
+ * Une el resumen de pagos con las suscripciones: a cada proveedor le suma `vigentes` (ni caducadas ni canceladas),
+ * `vencen_pronto` y `alertas`. Un proveedor que solo tiene suscripciones aparece con los pagos en cero.
+ */
+function at_fin_prov_unir(array $resumen, array $suscripciones, string $hoy): array {
+	$filas = [];
+	foreach ($resumen as $r) { $filas[$r['clave']] = $r + ['vigentes' => 0, 'vencen_pronto' => 0, 'alertas' => 0]; }
+	foreach ($suscripciones as $s) {
+		$nombre = trim((string) preg_replace('/\s+/u', ' ', (string) ($s['proveedor'] ?? '')));
+		$clave = at_fin_prov_clave($nombre);
+		if ($clave === '') { continue; }
+		if (!isset($filas[$clave])) {
+			$filas[$clave] = ['clave' => $clave, 'nombre' => $nombre, 'mes_clp' => 0, 'doce_clp' => 0, 'pagos' => 0, 'pendientes' => 0, 'por_moneda' => [], 'vigentes' => 0, 'vencen_pronto' => 0, 'alertas' => 0];
+		}
+		if (in_array($s['estado'] ?? '', ['caducada', 'cancelada'], true)) { continue; }
+		$c = at_fin_sus_estado_calc($s, $hoy);
+		$filas[$clave]['vigentes']++;
+		if ($c['vence_pronto']) { $filas[$clave]['vencen_pronto']++; }
+		if ($c['alerta']) { $filas[$clave]['alertas']++; }
+	}
+	$lista = array_values($filas);
+	usort($lista, static fn(array $a, array $b): int => [$b['doce_clp'], $a['nombre']] <=> [$a['doce_clp'], $b['nombre']]);
+	return $lista;
+}

@@ -10,7 +10,7 @@ function ok($valor, string $mensaje): void {
 	if (!$valor) { $fallas++; }
 	echo ($valor ? 'ok ' : 'FALLA ') . $mensaje . "\n";
 }
-foreach (['prov_clave', 'prov_resumen', 'prov_por_dueno', 'sus_estado_calc'] as $f) { ok(function_exists('at_fin_' . $f), 'interfaz at_fin_' . $f); }
+foreach (['prov_clave', 'prov_resumen', 'prov_por_dueno', 'sus_estado_calc', 'prov_unir'] as $f) { ok(function_exists('at_fin_' . $f), 'interfaz at_fin_' . $f); }
 if ($fallas) { echo "$total pruebas, $fallas fallas\n"; exit(1); }
 
 $hoy = '2026-12-04';
@@ -115,6 +115,23 @@ $c = at_fin_sus_estado_calc(sus('2026-12-05', 'en_prueba'), $hoy);
 ok($c['vence_pronto'] === true, 'en prueba sí es vigente');
 $c = at_fin_sus_estado_calc(['estado' => 'activa', 'proxima_fecha' => '2026-12-05', 'servicio' => 'x', 'renovacion_auto' => '1'], $hoy);
 ok($c['servicio'] === 'x' && $c['alerta'] === false, 'conserva los demás campos y acepta renovacion_auto como texto');
+
+// unir resumen + suscripciones
+$res = at_fin_prov_resumen([mov('pago', '2026-12-01', 'ProvUno', 1000), mov('pago', '2026-12-01', 'Solo Pagos', 5000)], $hoy);
+$susc = [
+	['proveedor' => 'provuno ', 'estado' => 'activa', 'proxima_fecha' => '2026-12-06', 'renovacion_auto' => 0],
+	['proveedor' => 'PROVUNO', 'estado' => 'cancelada', 'proxima_fecha' => '2026-12-06', 'renovacion_auto' => 0],
+	['proveedor' => 'ProvUno', 'estado' => 'activa', 'proxima_fecha' => '2027-06-01', 'renovacion_auto' => 1],
+	['proveedor' => 'Solo Suscripcion', 'estado' => 'en_prueba', 'proxima_fecha' => '2026-12-10', 'renovacion_auto' => 1],
+];
+$u = at_fin_prov_unir($res, $susc, $hoy);
+$por = array_column($u, null, 'clave');
+ok(count($u) === 3, 'unir: proveedores con pagos y proveedores solo con suscripciones');
+ok($por['provuno']['vigentes'] === 2 && $por['provuno']['vencen_pronto'] === 1 && $por['provuno']['alertas'] === 1, 'unir: vigentes (sin canceladas), vencen pronto y alertas por proveedor');
+ok($por['solo pagos']['vigentes'] === 0 && $por['solo pagos']['vencen_pronto'] === 0 && $por['solo pagos']['doce_clp'] === 5000, 'unir: proveedor sin suscripciones queda en cero');
+ok($por['solo suscripcion']['doce_clp'] === 0 && $por['solo suscripcion']['pagos'] === 0 && $por['solo suscripcion']['nombre'] === 'Solo Suscripcion' && $por['solo suscripcion']['vigentes'] === 1, 'unir: proveedor solo con suscripciones aparece con pagos en cero');
+ok($u[0]['clave'] === 'solo pagos' && $u[2]['clave'] === 'solo suscripcion', 'unir: orden por gasto de 12 meses descendente');
+ok(at_fin_prov_unir([], [], $hoy) === [], 'unir: sin datos, vacío');
 
 echo "$total pruebas, $fallas fallas\n";
 exit($fallas ? 1 : 0);

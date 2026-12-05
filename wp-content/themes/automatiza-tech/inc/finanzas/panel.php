@@ -72,10 +72,10 @@ function at_fin_tipo_texto(string $tipo): string {
 /* ---------- Pestañas ---------- */
 
 function at_fin_panel_pestanas(): array {
-	return ['suscripciones' => 'Suscripciones', 'pagos' => 'Pagos por mes', 'cuentas' => 'Cuentas'];
+	return ['suscripciones' => 'Suscripciones', 'pagos' => 'Pagos por mes', 'cuentas' => 'Cuentas', 'proveedores' => 'Proveedores'];
 }
 
-/** Pestaña pedida en `?tab=`: una de las tres, y si no, «suscripciones». */
+/** Pestaña pedida en `?tab=`: una de las cuatro, y si no, «suscripciones». */
 function at_fin_panel_tab_actual($valor): string {
 	return is_string($valor) && isset(at_fin_panel_pestanas()[$valor]) ? $valor : 'suscripciones';
 }
@@ -137,6 +137,11 @@ function at_fin_panel_estilos(): void {
 		.at-fin-panel .at-fin-cuadrar input[type=text]{width:130px}
 		.at-fin-panel details.at-fin-registro{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:12px 16px;margin:16px 0}
 		.at-fin-panel details>summary{cursor:pointer;font-weight:600}
+		.at-fin-panel .at-fin-chip{display:inline-block;border-radius:999px;padding:0 8px;font-size:11px;border:1px solid #c3c4c7;background:#f6f7f7;color:#3c434a}
+		.at-fin-panel .at-fin-chip-activa{background:#edfaef;border-color:#00a32a;color:#005c12}
+		.at-fin-panel .at-fin-chip-vence_pronto{background:#fcf9e8;border-color:#dba617;color:#674e00}
+		.at-fin-panel .at-fin-chip-en_prueba{background:#f0f6fc;border-color:#2271b1;color:#0a4b78}
+		.at-fin-panel .at-fin-chip-caducada,.at-fin-panel .at-fin-chip-cancelada{background:#fcf0f1;border-color:#d63638;color:#8a2424}
 	</style>
 	<?php
 }
@@ -259,7 +264,7 @@ function at_fin_registrar_renovacion($gasto) {
 
 /* ---------- Página ---------- */
 
-/** Pestañas «Pagos por mes» y «Cuentas» completas: título, pestañas, resultado de la acción enviada y contenido. */
+/** Pestañas «Pagos por mes», «Cuentas» y «Proveedores» completas: título, pestañas, resultado de la acción enviada y contenido. */
 function at_fin_panel_pagina(string $tab): void {
 	if (!current_user_can('manage_options')) { wp_die('Sin permisos'); }
 	$resultado = at_fin_panel_procesar();
@@ -271,6 +276,8 @@ function at_fin_panel_pagina(string $tab): void {
 	}
 	if ($tab === 'cuentas') {
 		at_fin_panel_cuentas();
+	} elseif ($tab === 'proveedores') {
+		at_fin_panel_proveedores();
 	} else {
 		at_fin_panel_pagos(isset($_GET['mes']) && is_string($_GET['mes']) ? $_GET['mes'] : '');
 	}

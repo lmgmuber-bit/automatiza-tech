@@ -15,11 +15,25 @@ function at_fin_ahora(): string {
 
 function at_fin_tabla_cuentas(): string { global $wpdb; return $wpdb->prefix . 'at_fin_cuentas'; }
 function at_fin_tabla_movimientos(): string { global $wpdb; return $wpdb->prefix . 'at_fin_movimientos'; }
+function at_fin_tabla_suscripciones(): string { global $wpdb; return $wpdb->prefix . 'at_fin_suscripciones'; }
 
-/** Crea o actualiza las dos tablas (idempotente). Barato: si la opción ya está en 1 no hace nada. */
+/**
+ * Crea o actualiza las tablas (idempotente). Esquema 1: cuentas y movimientos; esquema 2: suscripciones de proveedores.
+ * Barato: si la opción ya está en 2 no hace nada. Se llama en cada petición: un fallo nunca debe romper el sitio.
+ */
 function at_fin_migrar(): void {
+	if (get_option('at_fin_schema') === '2') { return; }
+	try {
+		if (get_option('at_fin_schema') !== '1' && !at_fin_migrar_v1()) { return; }
+		at_fin_migrar_v2();
+	} catch (Throwable $e) {
+		// Se reintenta en la próxima petición; el sitio sigue funcionando.
+	}
+}
+
+/** Esquema 1: cuentas y movimientos. Devuelve true si quedó marcado en 1. */
+function at_fin_migrar_v1(): bool {
 	global $wpdb;
-	if (get_option('at_fin_schema') === '1') { return; }
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	$cuentas = at_fin_tabla_cuentas();
 	$movs = at_fin_tabla_movimientos();
@@ -66,6 +80,39 @@ function at_fin_migrar(): void {
 	if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($cuentas))) !== null
 		&& $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($movs))) !== null) {
 		update_option('at_fin_schema', '1');
+		return true;
+	}
+	return false;
+}
+
+/** Esquema 2: suscripciones de cada proveedor. No toca las tablas del esquema 1. */
+function at_fin_migrar_v2(): void {
+	global $wpdb;
+	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	$tabla = at_fin_tabla_suscripciones();
+	dbDelta("CREATE TABLE {$tabla} (
+		id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+		proveedor varchar(120) NOT NULL,
+		ref_externa varchar(120) COLLATE utf8mb4_bin NOT NULL,
+		servicio varchar(120) NOT NULL DEFAULT '',
+		recurso varchar(255) NOT NULL DEFAULT '',
+		dueno varchar(80) NOT NULL DEFAULT '',
+		precio_renovacion decimal(14,4) DEFAULT NULL,
+		moneda char(3) NOT NULL DEFAULT 'CLP',
+		periodo varchar(16) NOT NULL DEFAULT 'desconocido',
+		estado varchar(20) NOT NULL DEFAULT 'activa',
+		renovacion_auto tinyint(1) NOT NULL DEFAULT 0,
+		proxima_fecha date DEFAULT NULL,
+		decision text NOT NULL,
+		actualizado_por varchar(60) NOT NULL DEFAULT '',
+		created_at datetime NOT NULL,
+		updated_at datetime NOT NULL,
+		PRIMARY KEY  (id),
+		UNIQUE KEY prov_ref (proveedor, ref_externa),
+		KEY proxima_fecha (proxima_fecha)
+	) ENGINE=InnoDB " . $wpdb->get_charset_collate() . ';');
+	if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($tabla))) !== null) {
+		update_option('at_fin_schema', '2');
 	}
 }
 
@@ -340,4 +387,142 @@ function at_fin_completar_pendientes(int $max = 20): int {
 		if ($ok !== false) { $completados++; }
 	}
 	return $completados;
+}
+
+/* ---------- Suscripciones de proveedores ---------- */
+
+function at_fin_sus_estados(): array { return ['activa', 'vence_pronto', 'en_prueba', 'caducada', 'cancelada']; }
+function at_fin_sus_periodos(): array { return ['mensual', 'anual', 'desconocido']; }
+
+function at_fin_sus_fila(array $fila): array {
+	$fila['id'] = (int) $fila['id'];
+	$fila['renovacion_auto'] = (int) $fila['renovacion_auto'];
+	return $fila;
+}
+
+/** Una suscripción por proveedor + referencia del proveedor; null si no existe. */
+function at_fin_suscripcion(string $proveedor, string $ref_externa): ?array {
+	global $wpdb;
+	$fila = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . at_fin_tabla_suscripciones() . ' WHERE proveedor = %s AND ref_externa = %s', $proveedor, $ref_externa), ARRAY_A);
+	return $fila ? at_fin_sus_fila($fila) : null;
+}
+
+/** Texto sin recortar: lo que llega, sin espacios en los extremos ('' si no es texto). */
+function at_fin_texto_completo($v): string { return is_scalar($v) ? trim((string) $v) : ''; }
+
+/**
+ * Crea la suscripción o, si ya existe una con ese proveedor y esa referencia, actualiza los campos que vengan.
+ * Un campo en `null` cuenta como ausente (se conserva lo que había); para borrar un texto se manda "".
+ * El UPDATE escribe solo las columnas recibidas. Proveedor y referencia nunca se recortan: si pasan de 120 caracteres es un error.
+ * Devuelve ['estado' => 'creado'|'actualizado', 'id' => int] o WP_Error 400 con la lista de errores (500 si falla la base).
+ */
+function at_fin_suscripcion_guardar(array $d) {
+	global $wpdb;
+	at_fin_migrar();
+	$proveedor = at_fin_texto_completo($d['proveedor'] ?? '');
+	$ref = at_fin_texto_completo($d['ref_externa'] ?? '');
+	$errores = [];
+	if ($proveedor === '') { $errores[] = 'El proveedor es obligatorio.'; }
+	elseif (mb_strlen($proveedor) > 120) { $errores[] = 'El proveedor no puede pasar de 120 caracteres.'; }
+	if ($ref === '') { $errores[] = 'La referencia del proveedor (ref_externa) es obligatoria.'; }
+	elseif (mb_strlen($ref) > 120) { $errores[] = 'La referencia del proveedor (ref_externa) no puede pasar de 120 caracteres.'; }
+	$existente = $errores === [] ? at_fin_suscripcion($proveedor, $ref) : null;
+	$actual = static fn(string $k, $defecto) => $existente[$k] ?? $defecto;
+	// Un `null` explícito es lo mismo que no mandar el campo.
+	$viene = static fn(string $k): bool => isset($d[$k]);
+	// Campos de lista cerrada: se comparan completos con su lista blanca antes de cualquier recorte; vacío = no cambia.
+	$lista = static function (string $k, array $permitidos, string $defecto, bool $mayus) use ($d, $viene, $actual, &$errores): string {
+		$bruto = $viene($k) ? at_fin_texto_completo($d[$k]) : '';
+		if ($bruto === '') { return (string) $actual($k, $defecto); }
+		$v = $mayus ? strtoupper($bruto) : strtolower($bruto);
+		if (!in_array($v, $permitidos, true)) { $errores[] = ['estado' => 'Estado', 'periodo' => 'Periodo', 'moneda' => 'Moneda'][$k] . ' no válido (' . implode(', ', $permitidos) . ').'; }
+		return $v;
+	};
+	$estado = $lista('estado', at_fin_sus_estados(), 'activa', false);
+	$periodo = $lista('periodo', at_fin_sus_periodos(), 'desconocido', false);
+	$moneda = $lista('moneda', ['CLP', 'USD'], 'CLP', true);
+
+	$precio = $actual('precio_renovacion', null);
+	if ($viene('precio_renovacion') && at_fin_texto_completo($d['precio_renovacion']) !== '') {
+		$precio = at_fin_monto($d['precio_renovacion']);
+		if ($precio === null || $precio < 0 || $precio > 9999999999) { $errores[] = 'El precio de renovación debe ser un número entre 0 y 9.999.999.999.'; $precio = null; }
+		elseif ($moneda === 'CLP' && abs($precio - round($precio)) > 0.00005) { $errores[] = 'En pesos no hay decimales.'; $precio = null; }
+	} elseif ($viene('precio_renovacion')) {
+		$precio = null;
+	}
+
+	$fecha = $actual('proxima_fecha', null);
+	if ($viene('proxima_fecha')) {
+		$bruto = at_fin_texto_completo($d['proxima_fecha']);
+		$tope = (new DateTimeImmutable(at_fin_hoy()))->modify('+10 years')->format('Y-m-d');
+		if ($bruto === '') { $fecha = null; }
+		elseif (!at_fin_fecha_valida($bruto)) { $errores[] = 'Fecha de próxima renovación no válida (use AAAA-MM-DD).'; }
+		elseif ($bruto < at_fin_fecha_minima() || $bruto > $tope) { $errores[] = 'La próxima renovación debe estar entre ' . at_fin_fecha_minima() . ' y ' . $tope . '.'; }
+		else { $fecha = $bruto; }
+	}
+	$decision = $viene('decision') ? at_fin_texto_completo($d['decision']) : $actual('decision', '');
+	if (mb_strlen((string) $decision) > 2000) { $errores[] = 'La decisión no puede pasar de 2.000 caracteres.'; }
+	if ($errores !== []) {
+		return new WP_Error('validacion', implode(' ', $errores), ['status' => 400, 'errores' => $errores]);
+	}
+
+	// Valores finales de cada columna editable, y cuáles llegaron en la petición (el UPDATE escribe solo esas).
+	$campos = [
+		'servicio' => $viene('servicio') ? at_fin_texto($d['servicio'], 120) : $actual('servicio', ''),
+		'recurso' => $viene('recurso') ? at_fin_texto($d['recurso'], 255) : $actual('recurso', ''),
+		'dueno' => $viene('dueno') ? at_fin_texto($d['dueno'], 80) : $actual('dueno', ''),
+		'precio_renovacion' => $precio === null ? null : at_fin_monto_texto($precio),
+		'moneda' => $moneda,
+		'periodo' => $periodo,
+		'estado' => $estado,
+		'renovacion_auto' => at_fin_activa($d['renovacion_auto'] ?? null, $actual('renovacion_auto', 0)),
+		'proxima_fecha' => $fecha,
+		'decision' => $decision,
+		'actualizado_por' => $viene('actualizado_por') ? at_fin_texto($d['actualizado_por'], 60) : $actual('actualizado_por', ''),
+	];
+	$llegaron = [];
+	foreach (array_keys($campos) as $k) {
+		$llego = in_array($k, ['moneda', 'periodo', 'estado'], true) ? $viene($k) && at_fin_texto_completo($d[$k]) !== '' : $viene($k);
+		if ($llego) { $llegaron[] = $k; }
+	}
+	$ahora = at_fin_ahora();
+	$tabla = at_fin_tabla_suscripciones();
+	$actualizar = static function (int $id) use ($wpdb, $tabla, $campos, $llegaron, $ahora) {
+		$cambios = array_intersect_key($campos, array_flip($llegaron)) + ['updated_at' => $ahora];
+		if ($wpdb->update($tabla, $cambios, ['id' => $id]) === false) {
+			return new WP_Error('error_bd', 'No se pudo actualizar la suscripción.', ['status' => 500]);
+		}
+		return ['estado' => 'actualizado', 'id' => $id];
+	};
+	if ($existente) { return $actualizar($existente['id']); }
+	// Un conflicto UNIQUE (otra petición creó la misma suscripción) se resuelve abajo: que «Duplicate entry» no llegue a ninguna respuesta.
+	$suprimido = $wpdb->suppress_errors(true);
+	$insertado = $wpdb->insert($tabla, $campos + ['proveedor' => $proveedor, 'ref_externa' => $ref, 'created_at' => $ahora, 'updated_at' => $ahora]);
+	$wpdb->suppress_errors($suprimido);
+	if ($insertado === false) {
+		$de_otro = at_fin_suscripcion($proveedor, $ref);
+		return $de_otro ? $actualizar($de_otro['id']) : new WP_Error('error_bd', 'No se pudo guardar la suscripción.', ['status' => 500]);
+	}
+	return ['estado' => 'creado', 'id' => (int) $wpdb->insert_id];
+}
+
+/** Suscripciones, todas o las de un proveedor (por su `at_fin_prov_clave`, que agrupa las variantes de escritura). */
+function at_fin_suscripciones(?string $clave = null): array {
+	global $wpdb;
+	$filas = $wpdb->get_results('SELECT * FROM ' . at_fin_tabla_suscripciones() . ' ORDER BY proveedor ASC, servicio ASC, id ASC', ARRAY_A) ?: [];
+	$lista = [];
+	foreach ($filas as $f) {
+		if ($clave === null || at_fin_prov_clave((string) $f['proveedor']) === $clave) { $lista[] = at_fin_sus_fila($f); }
+	}
+	return $lista;
+}
+
+/** Pagos y recargas desde una fecha ('Y-m-d'), los más recientes primero. Fecha no válida: lista vacía. */
+function at_fin_movimientos_desde(string $desde_ymd): array {
+	global $wpdb;
+	if (!at_fin_fecha_valida($desde_ymd)) { return []; }
+	return $wpdb->get_results($wpdb->prepare(
+		'SELECT id, fecha, tipo, proveedor, categoria, descripcion, proyecto, monto, moneda, tipo_cambio, monto_clp, tc_estado, referencia FROM ' . at_fin_tabla_movimientos() . " WHERE tipo IN ('pago', 'recarga') AND fecha >= %s ORDER BY fecha DESC, id DESC",
+		$desde_ymd
+	), ARRAY_A) ?: [];
 }

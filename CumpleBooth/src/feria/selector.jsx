@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { armIdle, enabledModes, grantConsent, kioskUrl, returnUrl } from './contract.js'
+import { armIdle, enabledModes, entradaDirecta, grantConsent, kioskUrl, returnUrl } from './contract.js'
 import { FullscreenButton, useFullscreenOnTap } from './fullscreen.jsx'
 import { fondoEstilo } from './fondo.js'
+import { AvisoGirar } from './girar.jsx'
 import './feria.css'
 
 const BASE = import.meta.env.BASE_URL
@@ -63,15 +64,22 @@ function Selector() {
     if (mode === 'infantil') grantConsent(slug, world.slug)
     location.assign(kioskUrl(slug, world.slug, mode, returnUrl('', slug)))
   }
+  // Un solo modo y un solo mundo (031): la portada entra directo al kiosco y la autorización se pide allá, en el nombre.
+  const empezar = () => {
+    const directo = entradaDirecta(data.mundos)
+    if (directo) location.assign(kioskUrl(slug, directo.world.slug, directo.mode, returnUrl('', slug)))
+    else setScreen('modes')
+  }
   const brand = <div className="feria-brand"><img src={BASE + 'brand/cumpleclick-mark.svg'} alt="" /><span>CumpleClick</span></div>
 
   if (error || !data) return <main className="feria-selector feria-center" style={fondo}>{brand}<h1>{error ? 'Volvamos a intentarlo' : 'Preparando la feria…'}</h1><p role={error ? 'alert' : 'status'}>{error || 'Un momento, ya comenzamos.'}</p>{error && <button onClick={() => setRetry(retry + 1)}>Reintentar</button>}</main>
 
   return <main className={`feria-selector ${screen === 'idle' ? 'feria-idle' : 'feria-screen-' + screen}`} style={fondo}>
+    <AvisoGirar />
     {screen === 'idle' ? <>
       {data.video_espera && !videoFailed && !reduced.current && <video className="feria-idle-video" src={BASE + data.video_espera} autoPlay loop muted playsInline onError={() => setVideoFailed(true)} />}
       <FullscreenButton className="feria-fullscreen-idle" />
-      <button className="feria-idle-touch" onClick={() => setScreen('modes')} aria-label="Toca para empezar">
+      <button className="feria-idle-touch" onClick={empezar} aria-label="Toca para empezar">
         {brand}<span className="feria-eyebrow">UN RECUERDO PARA LLEVAR</span><h1>{data.feria.nombre}</h1><p>Tu foto. Tu momento.<br />Un recuerdo de hoy.</p><span className="feria-start">Toca para empezar <span aria-hidden="true">→</span></span>
         <span className="feria-location">{[data.feria.fecha_texto, data.feria.lugar].filter(Boolean).join(' · ')}</span>
       </button>

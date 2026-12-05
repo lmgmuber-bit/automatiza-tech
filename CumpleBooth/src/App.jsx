@@ -4468,7 +4468,10 @@ function GuiaAsomate({ personaje, caja }) {
   )
 }
 
-function Capture({ onCapture, guia, onCancel }) {
+// `resolucion`: lo que se le pide a la cámara como ideal. Las fiestas siguen en 1280×720; la feria pide 1920×1080
+// para que la cara salga nítida en la tablet (AT-CUMPLECLICK-031).
+const CAPTURA_RESOLUCION = { ancho: 1280, alto: 720 }
+function Capture({ onCapture, guia, onCancel, resolucion = CAPTURA_RESOLUCION }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const [error, setError] = useState(null)
@@ -4535,8 +4538,8 @@ function Capture({ onCapture, guia, onCancel }) {
         }
         if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop())
         const videoConstraints = selectedCamera
-          ? { deviceId: { exact: selectedCamera }, width: { ideal: 1280 }, height: { ideal: 720 } }
-          : { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          ? { deviceId: { exact: selectedCamera }, width: { ideal: resolucion.ancho }, height: { ideal: resolucion.alto } }
+          : { facingMode: { ideal: 'user' }, width: { ideal: resolucion.ancho }, height: { ideal: resolucion.alto } }
         const stream = await navigator.mediaDevices.getUserMedia({
           video: videoConstraints,
           audio: false,

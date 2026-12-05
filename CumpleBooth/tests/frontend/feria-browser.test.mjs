@@ -34,7 +34,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
   })
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port
-  let uploads = 0, reserves = 0, failReserve = false, failUpload = false
+  let uploads = 0, reserves = 0, failReserve = false, failUpload = false, unSoloMundo = false
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.setRequestInterception(true)
@@ -48,7 +48,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
       }
       return json({ ok: true, feria, video_espera: '', mundos: {
         infantil: [{ slug: 'estudio', nombre: 'Mundo de estrellas', imagen: theme.images.banner, personajes: true }],
-        adulto: [{ slug: 'estudio', nombre: 'Estudio', imagen: theme.images.banner, personajes: false }],
+        adulto: unSoloMundo ? [] : [{ slug: 'estudio', nombre: 'Estudio', imagen: theme.images.banner, personajes: false }],
       } })
     }
     if (url.pathname === '/api.php') {
@@ -121,7 +121,14 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     await button('Ver mi diploma')
     await page.waitForSelector('.feria-diploma img')
     assert.match(await page.$eval('.feria-diploma img', (img) => img.alt), /Encuentro de Primavera · 26 sep 2026/)
-    await page.waitForSelector('.feria-idle', { timeout: 5000 })
+    // 031: la espera del final ya no vuelve a la portada: el niño siguiente parte en el nombre de la misma temática,
+    // en blanco y con la autorización del adulto pedida otra vez.
+    const antes = page.url()
+    await page.waitForSelector('[data-step="name"] .feria-consent input', { timeout: 5000 })
+    assert.equal(page.url(), antes)
+    assert.equal(await page.$eval('.feria-consent input', (node) => node.checked), false)
+    assert.equal(await page.$eval('input[maxlength]', (node) => node.value), '')
+    assert.equal(await page.$eval('.feria-name .feria-primary', (node) => node.disabled), true)
   })
   await t.test('adultos: cámara directa, filtro BN, retry sin perder foto ni repetir número', async () => {
     await open('/?p=feria-prueba&modo=adulto&tema=estudio')
@@ -155,7 +162,8 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     assert.equal(reserves, count)
     assert.equal(await page.$('.feria-diploma'), null)
     assert.doesNotMatch(await page.$eval('main', (node) => node.textContent), /diploma/i)
-    await page.waitForSelector('.feria-idle', { timeout: 5000 })
+    await page.waitForSelector('[data-step="name"]', { timeout: 5000 })
+    assert.equal(await page.$('.feria-consent'), null, 'adultos no piden autorización')
   })
   await t.test('cámara denegada: informa y permite reintentar sin fingir una captura', async () => {
     await page.evaluateOnNewDocument(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Prueba', 'NotAllowedError') } })
@@ -164,6 +172,21 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     await page.waitForSelector('[role=alert]')
     assert.equal(await page.$eval('.feria-camera .feria-primary', (node) => node.disabled), true)
     assert.match(await page.$eval('.feria-camera', (node) => node.textContent), /Reintentar cámara/)
+  })
+  await t.test('031: «Inicio del evento» vuelve a la portada; con un solo mundo la portada entra directo', async () => {
+    await open('/?p=feria-prueba&modo=infantil&tema=estudio&volver=' + encodeURIComponent(origin + '/feria.html?f=feria-prueba'))
+    await step('name')
+    unSoloMundo = true
+    await button('Inicio del evento')
+    await page.waitForSelector('.feria-idle')
+    assert.match(page.url(), /\/feria\.html\?f=feria-prueba$/)
+    await button('Toca para empezar')
+    await step('name')
+    const url = new URL(page.url())
+    assert.equal(url.searchParams.get('modo'), 'infantil')
+    assert.equal(url.searchParams.get('tema'), 'estudio')
+    assert.equal(await page.$eval('.feria-consent input', (node) => node.checked), false, 'la autorización se pide en el kiosco')
+    unSoloMundo = false
   })
   assert.ok(uploads >= 3)
   assert.deepEqual(errors, [])

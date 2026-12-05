@@ -3,24 +3,61 @@ import QRCode from 'qrcode'
 import Camera from './Camera.jsx'
 import { createSegmenter } from './segmentation.js'
 import { filterImage } from './photo.js'
-import { afterName, armIdle, firstName, initialPhotoStep, reservation, returnUrl, takeConsent, upload } from './contract.js'
+import { abandonoMs, abandonoVigila, afterName, armIdle, firstName, initialPhotoStep, reservation, returnUrl, takeConsent, upload } from './contract.js'
 import { downloadImage, withRemembrance } from './media.js'
 import { FullscreenButton, useFullscreenOnTap } from './fullscreen.jsx'
+import { AvisoGirar } from './girar.jsx'
+import { Icon } from '../registro/Icon.jsx'
 import { prepararVideo, urlDeVideo } from '../videoListo.js'
 import { fondoEstilo, pendonesDe } from './fondo.js'
 import { INTRO_ARRANQUE_MS, alVencer, esperaPorDuracion, restanteMinimo } from './intro.js'
 import './feria.css'
 
+// Nitidez sin costo (031): el QR se genera al doble de lo que se pinta en la tablet y Asómate pide la cámara en 1080p.
+const QR_PX = 1024
+const ASOMATE_RESOLUCION = { ancho: 1920, alto: 1080 }
+
 // Niños en feria recupera lo de una fiesta (Luis, 26-09, ya en la feria): el minijuego del personaje antes de la
 // foto y Asómate cuando la temática lo trae. Las piezas son las del kiosco normal y llegan como props, para que
 // este archivo no dependa del estado de BoothApp; la foto igual sale con número, recuerdo y QR de la feria.
-export default function FeriaBooth({ feria, theme, themeData, characters, filter, base, Spinner, Character, renderPhoto, renderDiploma,
-  asomate = null, gameFor = null, Game = null, AsomatePick = null, Capture = null, AsomateReview = null, asomatePerson = null, prepareAsomate = null,
-  welcomeSrc = null, despedidaSrc = null, music = null, volantinUrl = null }) {
+//
+// Una sesión por niño (AT-CUMPLECLICK-031, Luis 5-dic): al terminar, la tablet vuelve sola a «¿Cómo te llamas?» de la
+// misma temática, sin recargar ni pasar por la portada. Lo que dura todo el evento (música, pantalla completa,
+// segmentador, videos ya bajados) vive aquí; lo de cada niño vive en FeriaSesion, que se vuelve a montar entera con
+// otra `key`: nombre, autorización, personaje, foto, diploma, reserva, QR, ruta y elenco parten en blanco sin
+// reponerlos uno a uno. «Inicio del evento» sigue siendo la vuelta a la portada de siempre.
+export default function FeriaBooth(props) {
+  const { feria, themeData, base, welcomeSrc, despedidaSrc, music } = props
   const [segmenter, setSegmenter] = useState(null)
+  const [sesion, setSesion] = useState(0)
+  const [step, setStep] = useState('name')
+  const destination = returnUrl(new URLSearchParams(location.search).get('volver'), feria.slug)
+  const leave = useCallback(() => location.replace(destination), [destination])
+  const reiniciar = useCallback(() => { setStep('name'); setSesion((n) => n + 1) }, [])
+  useFullscreenOnTap()
+  // Los videos de la temática se bajan enteros apenas se abre el kiosco, como la despedida en una fiesta: la intro
+  // arranca en el acto aunque el wifi del salón esté lento y no se cae a media descarga (Luis, 28-09).
+  useEffect(() => { prepararVideo(welcomeSrc); prepararVideo(despedidaSrc) }, [welcomeSrc, despedidaSrc])
+  const musica = useFeriaMusic(music, step)
+  useEffect(() => {
+    if (themeData.modoFoto !== 'fondo') return
+    const current = createSegmenter(base)
+    setSegmenter(current)
+    return () => current.dispose()
+  }, [base, themeData])
+  return <FeriaSesion key={sesion} {...props} primera={sesion === 0} segmenter={segmenter} musica={musica} onStep={setStep}
+    reiniciar={reiniciar} leave={leave} destination={destination} />
+}
+
+function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinner, Character, renderPhoto, renderDiploma,
+  asomate = null, gameFor = null, Game = null, AsomatePick = null, Capture = null, AsomateReview = null, asomatePerson = null, prepareAsomate = null,
+  welcomeSrc = null, despedidaSrc = null, music = null, volantinUrl = null,
+  primera, segmenter, musica, onStep, reiniciar, leave, destination }) {
   const [step, setStep] = useState('name')
   const [name, setName] = useState('')
-  const [consent, setConsent] = useState(() => feria.modo !== 'infantil' || takeConsent(feria.slug, theme))
+  const child = feria.modo === 'infantil'
+  // La autorización del adulto llega del selector solo para el primer niño; desde el segundo se pide aquí cada vez.
+  const [consent, setConsent] = useState(() => !child || (primera && takeConsent(feria.slug, theme)))
   const [person, setPerson] = useState(null)
   const [raw, setRaw] = useState(null)
   const [photo, setPhoto] = useState(null)
@@ -38,41 +75,40 @@ export default function FeriaBooth({ feria, theme, themeData, characters, filter
   const reservationRef = useRef(null)
   const uploaded = useRef('')
   const heading = useRef(null)
-  const child = feria.modo === 'infantil'
-  const destination = returnUrl(new URLSearchParams(location.search).get('volver'), feria.slug)
-  const leave = useCallback(() => location.replace(destination), [destination])
-  // Al terminar, la despedida de la temática como en una fiesta (Luis, 28-09); sin video se vuelve directo al selector.
-  const finish = useCallback(() => { if (despedidaSrc && held) setStep('despedida'); else leave() }, [despedidaSrc, held, leave])
+  useEffect(() => { onStep(step) }, [step, onStep])
+  // Al terminar, la despedida de la temática como en una fiesta (Luis, 28-09) y después el niño siguiente; sin video o
+  // sin foto tomada, el niño siguiente de una vez.
+  const terminar = useCallback(() => { if (despedidaSrc && held) setStep('despedida'); else reiniciar() }, [despedidaSrc, held, reiniciar])
   const winner = useCallback((value) => { setPerson(value); setStep('character') }, [])
   const camera = useCallback(() => setStep('camera'), [])
   const afterCharacter = useCallback(() => setStep(child && gameFor && person && gameFor(person.name) ? 'juego' : 'camera'), [child, gameFor, person])
   const asomateOk = Boolean(asomate && AsomatePick && Capture && AsomateReview)
-  useFullscreenOnTap()
-  // Los videos de la temática se bajan enteros apenas se abre el kiosco, como la despedida en una fiesta: la intro
-  // arranca en el acto aunque el wifi del salón esté lento y no se cae a media descarga (Luis, 28-09).
-  useEffect(() => { prepararVideo(welcomeSrc); prepararVideo(despedidaSrc) }, [welcomeSrc, despedidaSrc])
   const afterWelcome = useCallback(() => setStep(afterName(characters, asomateOk)), [characters, asomateOk])
-  const { start: startMusic, muted, toggle: toggleMusic } = useFeriaMusic(music, step)
+  const { start: startMusic, muted, toggle: toggleMusic } = musica
   // Tras el nombre, la intro de la temática como en una fiesta (Luis, 26-09). El toque del nombre es el gesto
   // que deja sonar el video y la música; sin intro se sigue directo.
   const afterNameStep = () => { startMusic(); setStep(welcomeSrc ? 'welcome' : afterName(characters, asomateOk)) }
 
-  useEffect(() => {
-    if (themeData.modoFoto !== 'fondo') return
-    const current = createSegmenter(base)
-    setSegmenter(current)
-    return () => current.dispose()
-  }, [base, themeData])
   useEffect(() => { heading.current?.focus() }, [step])
   const completed = step === 'qr' || step === 'diploma'
   useEffect(() => {
     if (!completed) return
     setRemaining(60)
     const end = Date.now() + 60000
-    const idle = armIdle(finish, 60000)
+    const idle = armIdle(terminar, 60000)
     const clock = setInterval(() => setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000))), 1000)
     return () => { idle.stop(); clearInterval(clock) }
-  }, [completed, finish])
+  }, [completed, terminar])
+  // Abandono a medio camino: sin un toque en 90 s, la tablet vuelve sola al nombre. En el nombre solo si quedó algo
+  // escrito o la autorización marcada, para que el niño siguiente no herede ni el nombre ni el permiso de otro.
+  const enNombreLimpio = step === 'name' && !name && !(child && consent)
+  useEffect(() => {
+    if (!abandonoVigila(step) || enNombreLimpio) return
+    const idle = armIdle(() => { if (locked.current) idle.touch(); else reiniciar() }, abandonoMs(globalThis.__ccFeriaAbandonoMs))
+    const eventos = ['pointerdown', 'keydown', 'input']
+    for (const e of eventos) window.addEventListener(e, idle.touch, true)
+    return () => { idle.stop(); for (const e of eventos) window.removeEventListener(e, idle.touch, true) }
+  }, [step, enNombreLimpio, reiniciar])
 
   // `precompuesta`: la escena de Asómate ya viene armada por su propio compositor; solo le falta el recuerdo y el número.
   const prepare = async (source, precompuesta = route === 'asomate') => {
@@ -101,7 +137,7 @@ export default function FeriaBooth({ feria, theme, themeData, characters, filter
         downloadImage(photo, held.etiqueta)
         uploaded.current = await upload(base, feria.slug, name, photo, held)
       }
-      setQr(await QRCode.toDataURL(uploaded.current, { width: 420, margin: 4, errorCorrectionLevel: 'M', color: { dark: '#241137', light: '#ffffff' } }))
+      setQr(await QRCode.toDataURL(uploaded.current, { width: QR_PX, margin: 4, errorCorrectionLevel: 'M', color: { dark: '#241137', light: '#ffffff' } }))
       setStep('qr')
     } catch { setError('No pudimos obtener el QR. Tu foto sigue disponible. Revisa la conexión y vuelve a intentar.') }
     finally { locked.current = false; setBusy(false) }
@@ -137,13 +173,16 @@ export default function FeriaBooth({ feria, theme, themeData, characters, filter
 
   return <main className={`app feria-kiosco feria-kiosco-${feria.modo}`} data-step={step} data-segmentation={segmenter ? JSON.stringify(segmenter.metrics) : undefined}
     style={fondoEstilo(base, location.href, themeData?.images?.fondoEvento, feria.fondo)}>
-    <header className="feria-kiosk-header"><span>CumpleClick <b>·</b> {feria.nombre}</span><span className="feria-kiosk-acciones">{music && <button className="feria-fullscreen" type="button" onClick={toggleMusic} aria-label={muted ? 'Activar música' : 'Silenciar música'} title={muted ? 'Activar música' : 'Silenciar música'}><span aria-hidden="true">{muted ? '🔇' : '🎵'}</span></button>}<FullscreenButton />{!completed && <button className="feria-quiet" disabled={busy} onClick={finish}>Salir</button>}</span></header>
+    <AvisoGirar />
+    <header className="feria-kiosk-header"><span className="feria-kiosk-marca">CumpleClick <b>·</b> {feria.nombre}</span><span className="feria-kiosk-acciones">{music && <button className="feria-fullscreen" type="button" onClick={toggleMusic} aria-label={muted ? 'Activar música' : 'Silenciar música'} title={muted ? 'Activar música' : 'Silenciar música'}><span aria-hidden="true">{muted ? '🔇' : '🎵'}</span></button>}<FullscreenButton />
+      {!completed && step !== 'name' && <button className="feria-nav" type="button" disabled={busy} onClick={terminar} aria-label="Otra foto: empezar con el niño siguiente"><Icon name="cameraPlus" size="1.25em" /><span className="feria-nav-texto">Otra foto</span></button>}
+      {!completed && <button className="feria-nav" type="button" disabled={busy} onClick={leave} aria-label="Inicio del evento"><Icon name="house" size="1.25em" /><span className="feria-nav-texto">Inicio del evento</span></button>}</span></header>
     {step === 'name' && <section className="feria-panel feria-name"><img className="feria-name-logo" src={base + 'brand/cumpleclick-mark.svg'} alt="CumpleClick" /><span className="feria-eyebrow">{child ? 'TU AVENTURA COMIENZA' : 'UN RETRATO A TU MANERA'}</span><h1 ref={heading} tabIndex={-1}>¿Cómo te llamas?</h1><p>Solo tu primer nombre, si quieres.</p><label className="feria-name-label">Tu nombre <span>(opcional)</span><input value={name} maxLength={20} autoComplete="off" autoCapitalize="words" onChange={(e) => setName(e.target.value)} placeholder="Tu primer nombre" /></label>
       {child && !consent && <label className="feria-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Soy el adulto responsable y autorizo tomar la foto</label>}
       <button className="feria-primary" disabled={!consent} onClick={() => { setName(firstName(name)); afterNameStep() }}>Continuar <span aria-hidden="true">→</span></button><button className="feria-quiet" disabled={!consent} onClick={() => { setName(''); afterNameStep() }}>Saltar</button>
     </section>}
     {step === 'welcome' && welcomeSrc && <FeriaVideo marca="welcome" src={welcomeSrc} titulo={name ? '¡Te damos la bienvenida!' : '¡Bienvenidos!'} name={name} emoji="🎉" onDone={afterWelcome} />}
-    {step === 'despedida' && despedidaSrc && <FeriaVideo marca="despedida" src={despedidaSrc} titulo="¡Gracias por venir!" name={name} emoji="👋" onDone={leave} />}
+    {step === 'despedida' && despedidaSrc && <FeriaVideo marca="despedida" src={despedidaSrc} titulo="¡Gracias por venir!" name={name} emoji="👋" onDone={reiniciar} />}
     {step === 'menu' && <section className="feria-panel feria-menu"><span className="feria-eyebrow">{child ? 'ELIGE TU AVENTURA' : 'ELIGE TU FOTO'}</span><h1 ref={heading} tabIndex={-1}>¿Cómo quieres tu foto?</h1>
       <div className="feria-menu-opciones">
         <button className="feria-opcion" onClick={startPersonaje}><span aria-hidden="true">{withCharacters ? '🎡' : '📸'}</span><strong>{withCharacters ? 'Foto con tu personaje' : 'Foto con la temática'}</strong><small>{withCharacters ? 'Gira la ruleta, conoce a tu personaje y juega antes de la foto' : 'Tu foto con el fondo de esta temática'}</small></button>
@@ -157,7 +196,7 @@ export default function FeriaBooth({ feria, theme, themeData, characters, filter
     {step === 'asomate-elegir' && asomateOk && <AsomatePick onDone={(nuevo) => { setElenco(nuevo); setFotosAsomate([]); setStep('asomate-capturar') }} onCancel={() => setStep('menu')} />}
     {step === 'asomate-capturar' && asomateOk && elenco.length > 0 && <>
       {elenco.length > 1 && <p className="asomate-turno-aviso">Le toca a {elenco[fotosAsomate.length]?.emoji} <strong>{elenco[fotosAsomate.length]?.nombre}</strong> · {fotosAsomate.length + 1} de {elenco.length}</p>}
-      <Capture key={fotosAsomate.length} guia={elenco[fotosAsomate.length]} onCapture={(dataUrl) => {
+      <Capture key={fotosAsomate.length} resolucion={ASOMATE_RESOLUCION} guia={elenco[fotosAsomate.length]} onCapture={(dataUrl) => {
         const fotos = [...fotosAsomate, dataUrl]
         setFotosAsomate(fotos)
         if (fotos.length >= elenco.length) setStep('asomate-preview')
@@ -173,7 +212,7 @@ export default function FeriaBooth({ feria, theme, themeData, characters, filter
     </section>}
     {completed && <section className={`feria-panel feria-complete ${step === 'diploma' ? 'feria-diploma' : ''}`}><span className="feria-eyebrow">{step === 'diploma' ? 'UN DIPLOMA PARA TI' : 'LLÉVATE ESTE MOMENTO'}</span><h1 ref={heading} tabIndex={-1}>Tu foto: {held.etiqueta}</h1>
       {step === 'qr' ? <><img className="feria-qr" src={qr} alt="Escanea este código QR para descargar tu foto" /><p>Escanea el QR con tu celular.<br />Guarda tu número para encontrar tu foto.</p>{child && <button disabled={busy} onClick={showDiploma}>{busy ? 'Preparando diploma…' : 'Ver mi diploma'}</button>}</> : <><img className="feria-result" src={diploma} alt={`Diploma en ${feria.nombre} · ${feria.fecha_texto}`} /><div className="feria-actions"><button onClick={() => downloadImage(diploma, `diploma-${held.etiqueta}`)}>Guardar diploma en la tablet</button><button className="feria-quiet" onClick={() => setStep('qr')}>Volver al QR de mi foto</button></div></>}
-      {error && <p role="alert">{error}</p>}<button className="feria-primary" onClick={finish}>Terminar</button><p className="feria-countdown">Volvemos al inicio en {remaining} s</p>
+      {error && <p role="alert">{error}</p>}<div className="feria-actions feria-fin"><button className="feria-primary" onClick={terminar}><Icon name="cameraPlus" size="1.2em" />Otra foto</button><button className="feria-secundario" onClick={leave}><Icon name="house" size="1.2em" />Inicio del evento</button></div><p className="feria-countdown">La foto siguiente empieza sola en {remaining} s</p>
     </section>}
   </main>
 }

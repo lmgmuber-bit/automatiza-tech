@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { afterName, souvenirLines, apiQuery, feriaFromResponse, firstName, returnUrl, kioskUrl, enabledModes, initialPhotoStep, filterFor, reservation, upload, armIdle, footerLines } from '../../src/feria/contract.js'
+import { afterName, souvenirLines, apiQuery, feriaFromResponse, firstName, returnUrl, kioskUrl, enabledModes, initialPhotoStep, filterFor, reservation, upload, armIdle, footerLines, entradaDirecta, abandonoVigila, abandonoMs, ABANDONO_MS, pideGirar } from '../../src/feria/contract.js'
 
 test('una fiesta normal no activa feria aunque su URL tenga modo y tema', () => {
   assert.equal(feriaFromResponse({ ok: true, party: {}, theme: {} }), null)
@@ -78,4 +78,27 @@ test('inactividad: reinicia al tocar, dispara una vez y cancela al salir', () =>
   const qr = armIdle(() => {}, 60000, clock)
   assert.equal(tasks.get(id).ms, 60000)
   qr.stop(); assert.equal(tasks.size, 0)
+})
+test('031: un solo modo y un solo mundo entran directo; con más, el selector de siempre', () => {
+  const navidad = { slug: 'navidad', nombre: 'Navidad' }
+  assert.deepEqual(entradaDirecta({ infantil: [navidad], adulto: [] }), { mode: 'infantil', world: navidad })
+  assert.deepEqual(entradaDirecta({ adulto: [navidad] }), { mode: 'adulto', world: navidad })
+  assert.equal(entradaDirecta({ infantil: [navidad, { slug: 'hielo' }], adulto: [] }), null)
+  assert.equal(entradaDirecta({ infantil: [navidad], adulto: [navidad] }), null)
+  assert.equal(entradaDirecta({ infantil: [], adulto: [] }), null)
+  assert.equal(entradaDirecta(null), null)
+})
+test('031: el abandono vigila el recorrido, no la intro, la despedida ni la espera del QR', () => {
+  for (const paso of ['name', 'menu', 'roulette', 'character', 'juego', 'camera', 'preview', 'asomate-elegir', 'asomate-capturar', 'asomate-preview']) assert.equal(abandonoVigila(paso), true, paso)
+  for (const paso of ['welcome', 'despedida', 'qr', 'diploma']) assert.equal(abandonoVigila(paso), false, paso)
+  assert.equal(ABANDONO_MS, 90000)
+  assert.equal(abandonoMs(undefined), 90000)
+  assert.equal(abandonoMs(3000), 3000)
+  for (const malo of [0, 100, -5, 'x', 600000, Infinity]) assert.equal(abandonoMs(malo), 90000, String(malo))
+})
+test('031: «gira la tablet» solo en pantallas táctiles acostadas', () => {
+  assert.equal(pideGirar(1280, 800, true), true)
+  assert.equal(pideGirar(800, 1280, true), false)
+  assert.equal(pideGirar(1280, 800, false), false)
+  assert.equal(pideGirar(800, 800, true), false)
 })

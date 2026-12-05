@@ -184,11 +184,13 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
   await button('Ver mi diploma');await page.waitForSelector('.feria-diploma img');await shot('11-ninos-diploma')
 
   // ── Despedida y respaldo de la intro (28-09: en la feria la intro se saltaba y caía directo a la ruleta) ─────
-  // Al terminar, la despedida de la temática antes de volver al selector, como en una fiesta.
-  const vuelta=page.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000})
-  await button('Terminar');await page.waitForSelector('[data-feria-video=despedida]');await shot('11b-ninos-despedida')
-  assert.ok(await page.evaluate(()=>window.__pasos.includes('despedida')),'Hielo despide antes de volver al selector')
-  await vuelta;assert.ok(page.url().includes('/feria.html'),'la despedida vuelve al selector: '+page.url())
+  // Al terminar, la despedida de la temática y después el niño siguiente en el nombre de la misma temática, sin
+  // recargar ni pasar por el selector (031); «Inicio del evento» es la vuelta al selector.
+  const kiosco=page.url()
+  await button('Otra foto');await page.waitForSelector('[data-feria-video=despedida]');await shot('11b-ninos-despedida')
+  assert.ok(await page.evaluate(()=>window.__pasos.includes('despedida')),'Hielo despide antes del niño siguiente')
+  await page.waitForSelector('[data-step=name] .feria-consent input',{timeout:45000})
+  assert.equal(page.url(),kiosco,'la despedida vuelve al nombre de la misma temática: '+page.url())
   // Si el video de la intro no llega (wifi caído), queda la tarjeta con el emoji un mínimo antes de seguir: nunca salta de una.
   await page.setRequestInterception(true)
   page.on('request',(req)=>req.url().includes('welcome-hielo')?req.abort():req.continue())

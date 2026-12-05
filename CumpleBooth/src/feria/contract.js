@@ -46,6 +46,28 @@ export const souvenirLines = (feria, held) => ({
   etiqueta: held?.etiqueta || '',
 })
 
+// Evento con un solo modo y un solo mundo (AT-CUMPLECLICK-031): elegir experiencia y mundo no decide nada, así que la
+// portada entra directo al kiosco. Con dos modos o dos mundos, el selector de siempre.
+export function entradaDirecta(mundos) {
+  const modos = enabledModes(mundos)
+  if (modos.length !== 1 || mundos[modos[0]].length !== 1) return null
+  return { mode: modos[0], world: mundos[modos[0]][0] }
+}
+
+// Abandono a medio camino (031): 90 s sin tocar la pantalla y la tablet vuelve sola a «¿Cómo te llamas?» de la misma
+// temática. No corre mientras se ven la intro o la despedida (terminan solas) ni en el QR y el diploma, que ya tienen
+// su propia espera de 60 s. Las pruebas pueden acortarlo con `__ccFeriaAbandonoMs` (nunca por la URL).
+export const ABANDONO_MS = 90000
+export const abandonoVigila = (step) => !['welcome', 'despedida', 'qr', 'diploma'].includes(step)
+export function abandonoMs(override) {
+  const ms = Number(override)
+  return Number.isFinite(ms) && ms >= 500 && ms <= ABANDONO_MS ? ms : ABANDONO_MS
+}
+
+// Tablet acostada (031): el kiosco es 9:16 y acostado queda en una columna angosta que corta títulos y botones.
+// Solo se avisa en pantallas táctiles: en un computador una ventana ancha es lo normal.
+export const pideGirar = (ancho, alto, tactil) => Boolean(tactil) && ancho > alto
+
 export function armIdle(onIdle, milliseconds, clock = globalThis) {
   let timer
   const stop = () => clock.clearTimeout(timer)

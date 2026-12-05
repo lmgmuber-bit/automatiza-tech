@@ -686,3 +686,13 @@ body.at-home-premium #automatiza-ai-chat-widget {
 [data-theme="light"] .chat-form select:focus { border-color: #0d9488 !important; outline: none; }
 [data-theme="light"] .chat-form button { background: #0d9488 !important; color: #ffffff !important; }
 [data-theme="light"] .chat-form button:hover { background: #0b7c72 !important; }
+
+/* Celular: con el modal de diagnostico/agenda abierto (clase puesta por at-home.js) el chat
+   completo -boton, burbujas e invitacion- se oculta para no montarse encima. Al cerrar el
+   modal la clase se quita y vuelve igual. Tablet y escritorio no cambian. */
+@media (max-width: 767px) {
+    body.at-modal-open #automatiza-chat-toggle-container,
+    body.at-modal-open #automatiza-ai-chat-widget {
+        display: none !important;
+    }
+}

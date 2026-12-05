@@ -39,7 +39,12 @@
       el.style.display = v[el.getAttribute('data-when')] ? 'contents' : 'none';
     });
   }
-  function setState(patch) { Object.assign(state, patch); applyScIf(); applyTheme(); }
+  function setState(patch) {
+    Object.assign(state, patch); applyScIf(); applyTheme();
+    // Clase en <body> mientras el modal de diagnóstico/agenda está abierto: el CSS del chat
+    // (assets/chat/css/style.css) oculta el widget en celular para que no se monte encima.
+    if (document.body) document.body.classList.toggle('at-modal-open', !!state.modalOpen);
+  }
 
   // Modal "Diagnóstico | Demo" toggle: swaps title/subtitle, preselects the
   // "interés" option and writes the hidden intent field Codex reads.

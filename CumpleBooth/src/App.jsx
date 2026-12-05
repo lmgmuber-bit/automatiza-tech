@@ -502,6 +502,7 @@ export default function App() {
     renderPhoto={composeFeriaPhoto} renderDiploma={composeFeriaDiploma}
     asomate={CONFIG.asomate || null} gameFor={feriaGameFor} Game={Juego} AsomatePick={AsomateElegir} Capture={Capture}
     AsomateReview={AsomatePreview} asomatePerson={personajeDeAsomate} prepareAsomate={prepararAsomateFeria}
+    grupal={CONFIG.grupal || null} GrupalReview={GrupalPreview} AvisoGrupal={AvisoAcostar}
     welcomeSrc={FERIA_THEME?.videos?.welcome || THEME_SLUG === 'carreras' ? WELCOME_VIDEO_PRIMARY : null}
     despedidaSrc={FERIA_THEME?.videos?.despedida ? CONFIG.videos.despedida : null}
     volantinUrl={THEME_SLUG === 'fiestas-patrias' ? BASE + 'juego/volantin/' : null}

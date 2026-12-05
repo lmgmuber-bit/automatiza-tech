@@ -91,6 +91,9 @@ test('031: un solo modo y un solo mundo entran directo; con más, el selector de
 test('031: el abandono vigila el recorrido, no la intro, la despedida ni la espera del QR', () => {
   for (const paso of ['name', 'menu', 'roulette', 'character', 'juego', 'camera', 'preview', 'asomate-elegir', 'asomate-capturar', 'asomate-preview']) assert.equal(abandonoVigila(paso), true, paso)
   for (const paso of ['welcome', 'despedida', 'qr', 'diploma']) assert.equal(abandonoVigila(paso), false, paso)
+  // Foto de todos (5-dic): ordenar a un grupo frente a la cámara puede pasar los 90 s sin tocar la pantalla.
+  for (const paso of ['grupal-autoriza', 'grupal-preview']) assert.equal(abandonoVigila(paso), true, paso)
+  assert.equal(abandonoVigila('grupal-capturar'), false)
   assert.equal(ABANDONO_MS, 90000)
   assert.equal(abandonoMs(undefined, 'localhost'), 90000)
   assert.equal(abandonoMs(3000, 'localhost'), 3000)

@@ -106,6 +106,8 @@
 .feria-opcion>span{font-size:1.9em;line-height:1}
 .feria-opcion small{font-size:max(16px,.58em);font-weight:400;color:#6d5580;line-height:1.35}
 .feria-kiosco .feria-opcion-asomate{background:#fdeaf3f2;border-color:#f1b8d2;box-shadow:0 10px 0 #f6d3e3}
+/* Foto de todos (5-dic): tercera opción, en verde para no confundirla con las otras dos. */
+.feria-kiosco .feria-opcion-grupal{background:#e8f6eef2;border-color:#a9dcc0;box-shadow:0 10px 0 #cdebd9}
 /* 7: la cabecera fija de la feria tapaba el selector de cámara y el borde de arriba de Asómate. */
 .feria-kiosco .camera-picker{top:calc(var(--feria-cab) + 12px)}
 .feria-kiosco .capture,.feria-kiosco .preview,.feria-kiosco .asomate-elegir{padding-top:var(--feria-cab)}
@@ -124,3 +126,6 @@
 /* «Gira la tablet»: aviso sin bloquear y sin atrapar toques, abajo para no tapar la cabecera. */
 .feria-girar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2000;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);margin:0;padding:10px 18px;border-radius:999px;background:#ffb800;color:#3a1f2b;font:700 18px/1.25 'Baloo 2',system-ui,sans-serif;box-shadow:0 8px 24px #0004;pointer-events:none}
 .feria-girar .rc-icon{flex:none}
+/* Foto de todos (5-dic): el aviso «Pon la tablet acostada» de las fiestas, fijo bajo la cabecera; en el flujo de la feria
+   quedaba debajo de la cámara y no se veía. */
+.feria-kiosco .grupal-acostar{position:fixed;left:50%;top:clamp(84px,12cqw,104px);transform:translateX(-50%);z-index:2000;width:max-content;max-width:calc(100% - 24px);margin:0;font:700 18px/1.25 'Baloo 2',system-ui,sans-serif;box-shadow:0 8px 24px #0004;pointer-events:none}

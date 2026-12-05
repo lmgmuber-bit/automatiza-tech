@@ -34,7 +34,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
   })
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port
-  let uploads = 0, reserves = 0, failReserve = false, failUpload = false, unSoloMundo = false, conDespedida = false, subidaRetenida = null
+  let uploads = 0, reserves = 0, failReserve = false, failUpload = false, unSoloMundo = false, conDespedida = false, conGrupal = false, subidaRetenida = null
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.setRequestInterception(true)
@@ -54,7 +54,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     if (url.pathname === '/api.php') {
       if (url.searchParams.get('p') === 'normal') return json({ ok: true, party, theme: { ...theme, personajes: [{ name: 'Estrella', emoji: '✦', img: theme.images.banner }] } })
       const child = url.searchParams.get('modo') === 'infantil'
-      return json({ ok: true, party, theme: { ...theme, videos: conDespedida ? { despedida: 'themes/estudio/despedida.mp4' } : theme.videos, filtro: child ? undefined : 'bn', personajes: child ? [{ name: 'Estrella', emoji: '✦', img: theme.images.banner, game: {} }] : [] }, feria: { ...feria, modo: child ? 'infantil' : 'adulto' } })
+      return json({ ok: true, party, theme: { ...theme, ...(conGrupal ? { grupal: { fondo: theme.images.sala, frameBox: { x: .12, y: .2, w: .76, h: .3 }, titulo: 'La foto de todos' } } : {}), videos: conDespedida ? { despedida: 'themes/estudio/despedida.mp4' } : theme.videos, filtro: child ? undefined : 'bn', personajes: child ? [{ name: 'Estrella', emoji: '✦', img: theme.images.banner, game: {} }] : [] }, feria: { ...feria, modo: child ? 'infantil' : 'adulto' } })
     }
     if (url.pathname === '/upload.php') {
       uploads++
@@ -271,6 +271,31 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     pasos = await page.evaluate(() => window.__pasosFeria.slice())
     assert.deepEqual(trasDespedida(pasos), [], 'subida: después de la despedida solo puede venir el nombre: ' + pasos.join(' → '))
     conDespedida = false
+  })
+  // 5-dic (Luis): en la feria de Navidad no aparecía la foto de todos, que sí tienen las fiestas con la misma temática.
+  await t.test('031: foto de todos en la feria: tercera opción, autorización de los adultos, número y QR, sin diploma', async () => {
+    conGrupal = true
+    await open('/?p=feria-prueba&modo=infantil&tema=estudio')
+    await step('name')
+    await page.click('.feria-consent input')
+    await button('Saltar')
+    await step('menu')
+    await button('Foto de todos')
+    await step('grupal-autoriza')
+    assert.equal(await page.$eval('.feria-grupal-autoriza .feria-primary', (b) => b.disabled), true, 'sin la autorización no hay cámara')
+    await page.click('.feria-grupal-autoriza input[type=checkbox]')
+    await button('A la foto')
+    await step('grupal-capturar')
+    assert.equal(await page.$('.feria-girar'), null, 'en la foto de todos no se pide parar la tablet')
+    await page.waitForSelector('.shutter:not([disabled])')
+    await page.click('.shutter')
+    await step('grupal-preview')
+    await button('Guardar')
+    await page.waitForSelector('.feria-result')
+    await button('Guardar y ver mi QR')
+    await step('qr')
+    assert.equal(await page.$$eval('main button', (bs) => bs.some((b) => b.textContent.includes('Ver mi diploma'))), false, 'la foto de todos no lleva diploma')
+    conGrupal = false
   })
   assert.ok(uploads >= 3)
   assert.deepEqual(errors, [])

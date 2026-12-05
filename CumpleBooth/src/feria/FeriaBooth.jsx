@@ -16,6 +16,8 @@ import './feria.css'
 // Nitidez sin costo (031): el QR se genera al doble de lo que se pinta en la tablet y Asómate pide la cámara en 1080p.
 const QR_PX = 1024
 const ASOMATE_RESOLUCION = { ancho: 1920, alto: 1080 }
+// La foto de todos (Luis, 5-dic): la misma foto grupal de las fiestas, con la tablet acostada y la cámara en 1080p.
+const GRUPAL_RESOLUCION = { ancho: 1920, alto: 1080 }
 
 // Niños en feria recupera lo de una fiesta (Luis, 26-09, ya en la feria): el minijuego del personaje antes de la
 // foto y Asómate cuando la temática lo trae. Las piezas son las del kiosco normal y llegan como props, para que
@@ -51,6 +53,7 @@ export default function FeriaBooth(props) {
 
 function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinner, Character, renderPhoto, renderDiploma,
   asomate = null, gameFor = null, Game = null, AsomatePick = null, Capture = null, AsomateReview = null, asomatePerson = null, prepareAsomate = null,
+  grupal = null, GrupalReview = null, AvisoGrupal = null,
   welcomeSrc = null, despedidaSrc = null, music = null, volantinUrl = null,
   primera, segmenter, musica, onStep, reiniciar, leave, destination }) {
   const [step, setStep] = useState('name')
@@ -71,6 +74,8 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
   const [elenco, setElenco] = useState([])
   const [fotosAsomate, setFotosAsomate] = useState([])
   const [heroe, setHeroe] = useState(null)
+  const [grupalFoto, setGrupalFoto] = useState(null)
+  const [grupalOk, setGrupalOk] = useState(false)
   const locked = useRef(false)
   const reservationRef = useRef(null)
   const uploaded = useRef('')
@@ -97,11 +102,13 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
   const camera = useCallback(() => setStep('camera'), [])
   const afterCharacter = useCallback(() => setStep(child && gameFor && person && gameFor(person.name) ? 'juego' : 'camera'), [child, gameFor, person])
   const asomateOk = Boolean(asomate && AsomatePick && Capture && AsomateReview)
-  const afterWelcome = useCallback(() => setStep(afterName(characters, asomateOk)), [characters, asomateOk])
+  const grupalLista = Boolean(grupal && Capture && GrupalReview)
+  const hayMenu = asomateOk || grupalLista
+  const afterWelcome = useCallback(() => setStep(afterName(characters, hayMenu)), [characters, hayMenu])
   const { start: startMusic, muted, toggle: toggleMusic } = musica
   // Tras el nombre, la intro de la temática como en una fiesta (Luis, 26-09). El toque del nombre es el gesto
   // que deja sonar el video y la música; sin intro se sigue directo.
-  const afterNameStep = () => { startMusic(); setStep(welcomeSrc ? 'welcome' : afterName(characters, asomateOk)) }
+  const afterNameStep = () => { startMusic(); setStep(welcomeSrc ? 'welcome' : afterName(characters, hayMenu)) }
 
   useEffect(() => { heading.current?.focus() }, [step])
   const completed = step === 'qr' || step === 'diploma'
@@ -183,9 +190,11 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     setRoute('asomate'); setElenco([]); setFotosAsomate([]); setStep('asomate-elegir')
   }
   const startPersonaje = () => { setRoute('personaje'); setStep(initialPhotoStep(characters)) }
+  // En niños, la autorización del nombre la dio el adulto de UN niño: la foto de todos pide la de los demás (Luis, 5-dic).
+  const startGrupal = () => { setRoute('grupal'); setPerson(null); setGrupalFoto(null); setGrupalOk(!child); setStep(child ? 'grupal-autoriza' : 'grupal-capturar') }
   const retake = () => {
     setPhoto(null); setError('')
-    if (route === 'asomate') { setFotosAsomate([]); setStep('asomate-capturar') } else setStep('camera')
+    if (route === 'asomate') { setFotosAsomate([]); setStep('asomate-capturar') } else if (route === 'grupal') { setGrupalFoto(null); setStep('grupal-capturar') } else setStep('camera')
   }
   const withCharacters = Boolean(characters?.length)
   // Chile en Volantín en la feria (26-09): sin `p`, así que no anota puntaje ni hay tabla con nombres de niños ajenos;
@@ -198,7 +207,7 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
 
   return <main className={`app feria-kiosco feria-kiosco-${feria.modo}`} data-step={step} data-segmentation={segmenter ? JSON.stringify(segmenter.metrics) : undefined}
     style={fondoEstilo(base, location.href, themeData?.images?.fondoEvento, feria.fondo)}>
-    <AvisoGirar />
+    {step === 'grupal-capturar' ? (AvisoGrupal && <AvisoGrupal />) : <AvisoGirar />}
     <header className={`feria-kiosk-header${!completed && step !== 'name' && step !== 'despedida' ? ' feria-kiosk-header--salidas' : ''}`}><span className="feria-kiosk-marca"><img className="feria-kiosk-logo" src={base + 'brand/cumpleclick-mark.svg'} alt="CumpleClick" /><span className="feria-kiosk-marca-texto">CumpleClick <b>·</b> {feria.nombre}</span></span><span className="feria-kiosk-acciones">{music && <button className="feria-fullscreen" type="button" onClick={toggleMusic} aria-label={muted ? 'Activar música' : 'Silenciar música'} title={muted ? 'Activar música' : 'Silenciar música'}><span aria-hidden="true">{muted ? '🔇' : '🎵'}</span></button>}<FullscreenButton />
       {!completed && step !== 'name' && step !== 'despedida' && <button className="feria-nav" type="button" disabled={busy} onClick={terminar} aria-label="Empezar de nuevo con el niño siguiente"><Icon name="cameraPlus" size="1.25em" /><span className="feria-nav-texto">Empezar de nuevo</span></button>}
       {!completed && step !== 'despedida' && <button className="feria-nav" type="button" disabled={busy} onClick={irAlInicio} aria-label="Inicio del evento"><Icon name="house" size="1.25em" /><span className="feria-nav-texto">Inicio del evento</span></button>}</span></header>
@@ -212,7 +221,8 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
       <div className="feria-menu-opciones">
         <button className="feria-opcion" onClick={startPersonaje}><span aria-hidden="true">{withCharacters ? '🎡' : '📸'}</span><strong>{withCharacters ? 'Foto con tu personaje' : 'Foto con la temática'}</strong><small>{withCharacters ? 'Gira la ruleta, conoce a tu personaje y juega antes de la foto' : 'Tu foto con el fondo de esta temática'}</small></button>
         {volantin && <button className="feria-opcion feria-opcion-juego" onClick={() => location.assign(volantin)}><span aria-hidden="true">🪁</span><strong>Juega Chile en Volantín</strong><small>Encumbra tu volantín de los cerros a la fonda</small></button>}
-        <button className="feria-opcion feria-opcion-asomate" onClick={startAsomate}><strong>{asomate?.boton || '🦸 Asómate y sé el héroe'}</strong><small>{asomate?.titulo || 'Pon tu cara en el traje de tu personaje'}</small></button>
+        {asomateOk && <button className="feria-opcion feria-opcion-asomate" onClick={startAsomate}><strong>{asomate?.boton || '🦸 Asómate y sé el héroe'}</strong><small>{asomate?.titulo || 'Pon tu cara en el traje de tu personaje'}</small></button>}
+        {grupalLista && <button className="feria-opcion feria-opcion-grupal" onClick={startGrupal}><span aria-hidden="true">👫</span><strong>Foto de todos</strong><small>Todos juntos en el marco de {themeData?.nombre ? `«${themeData.nombre}»` : 'la temática'}</small></button>}
       </div>
     </section>}
     {step === 'roulette' && <Spinner onDone={winner} />}
@@ -230,13 +240,21 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     {step === 'asomate-preview' && asomateOk && elenco.length > 0 && <AsomateReview elenco={elenco} fotos={fotosAsomate} invitado={name}
       onRetry={() => { setFotosAsomate([]); setStep('asomate-capturar') }}
       onSave={(compuesta, paraDiploma) => { setPerson(asomatePerson ? asomatePerson(elenco) : null); setHeroe(paraDiploma || null); setDiploma(null); prepare(compuesta, true) }} />}
+    {step === 'grupal-autoriza' && <section className="feria-panel feria-grupal-autoriza"><span className="feria-eyebrow">FOTO DE TODOS</span><h1 ref={heading} tabIndex={-1}>¿Salen varios niños?</h1><p>Cada niño que aparece en la foto necesita el permiso de su adulto responsable.</p>
+      <label className="feria-consent"><input type="checkbox" checked={grupalOk} onChange={(e) => setGrupalOk(e.target.checked)} />Los adultos de todos los niños que salen en la foto lo autorizan</label>
+      <div className="feria-actions"><button className="feria-primary" disabled={!grupalOk} onClick={() => setStep('grupal-capturar')}>A la foto <span aria-hidden="true">→</span></button><button className="feria-quiet" onClick={() => setStep('menu')}>Volver</button></div>
+    </section>}
+    {step === 'grupal-capturar' && grupalLista && grupalOk && <Capture resolucion={GRUPAL_RESOLUCION} onCancel={() => setStep('menu')} onCapture={(dataUrl) => { setGrupalFoto(dataUrl); setStep('grupal-preview') }} />}
+    {step === 'grupal-preview' && grupalLista && grupalFoto && <GrupalReview foto={grupalFoto}
+      onRetry={() => { setGrupalFoto(null); setStep('grupal-capturar') }}
+      onSave={(compuesta) => { setPerson(null); setDiploma(null); prepare(compuesta, true) }} />}
     {step === 'camera' && <Camera filter={filter} segmenter={segmenter} scene={themeData.images?.escena} base={base} onCapture={prepare} />}
     {step === 'preview' && <section className="feria-panel feria-preview"><span className="feria-eyebrow">TU RECUERDO DE HOY</span><h1 ref={heading} tabIndex={-1}>{held ? `Tu foto: ${held.etiqueta}` : 'Preparando tu recuerdo'}</h1>{photo ? <img className="feria-result" src={photo} alt="Tu foto con el recuerdo y el número de la feria" /> : <p role="status">{busy ? 'Estamos preparando tu foto…' : 'La foto está lista para reintentar.'}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="feria-actions">{photo ? <button className="feria-primary" disabled={busy} onClick={save}>{busy ? 'Preparando el QR…' : 'Guardar y ver mi QR'}</button> : <button className="feria-primary" disabled={busy} onClick={() => prepare(raw)}>Reintentar</button>}<button className="feria-quiet" disabled={busy} onClick={retake}>Tomar otra foto</button>{error && raw && <button className="feria-quiet" onClick={() => downloadImage(photo || raw, held?.etiqueta)}>Guardar en esta tablet</button>}</div>
     </section>}
     {completed && <section className={`feria-panel feria-complete ${step === 'diploma' ? 'feria-diploma' : ''}`}><span className="feria-eyebrow">{step === 'diploma' ? 'UN DIPLOMA PARA TI' : 'LLÉVATE ESTE MOMENTO'}</span><h1 ref={heading} tabIndex={-1}>Tu foto: {held.etiqueta}</h1>
-      {step === 'qr' ? <><img className="feria-qr" src={qr} alt="Escanea este código QR para descargar tu foto" /><p>Escanea el QR con tu celular.<br />Guarda tu número para encontrar tu foto.</p>{child && <button disabled={busy} onClick={showDiploma}>{busy ? 'Preparando diploma…' : 'Ver mi diploma'}</button>}</> : <><img className="feria-result" src={diploma} alt={`Diploma en ${feria.nombre} · ${feria.fecha_texto}`} /><div className="feria-actions"><button onClick={() => downloadImage(diploma, `diploma-${held.etiqueta}`)}>Guardar diploma en la tablet</button><button className="feria-quiet" onClick={() => setStep('qr')}>Volver al QR de mi foto</button></div></>}
+      {step === 'qr' ? <><img className="feria-qr" src={qr} alt="Escanea este código QR para descargar tu foto" /><p>Escanea el QR con tu celular.<br />Guarda tu número para encontrar tu foto.</p>{child && route !== 'grupal' && <button disabled={busy} onClick={showDiploma}>{busy ? 'Preparando diploma…' : 'Ver mi diploma'}</button>}</> : <><img className="feria-result" src={diploma} alt={`Diploma en ${feria.nombre} · ${feria.fecha_texto}`} /><div className="feria-actions"><button onClick={() => downloadImage(diploma, `diploma-${held.etiqueta}`)}>Guardar diploma en la tablet</button><button className="feria-quiet" onClick={() => setStep('qr')}>Volver al QR de mi foto</button></div></>}
       {error && <p role="alert">{error}</p>}<div className="feria-actions feria-fin"><button className="feria-primary" disabled={busy} onClick={terminar}><Icon name="cameraPlus" size="1.2em" />Empezar de nuevo</button><button className="feria-secundario" disabled={busy} onClick={irAlInicio}><Icon name="house" size="1.2em" />Inicio del evento</button></div><p className="feria-countdown">La foto siguiente empieza sola en {remaining} s</p>
     </section>}
   </main>

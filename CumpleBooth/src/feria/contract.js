@@ -35,8 +35,9 @@ export function kioskUrl(slug, theme, mode, selector) {
 
 export const enabledModes = (worlds) => ['infantil', 'adulto'].filter((mode) => Array.isArray(worlds?.[mode]) && worlds[mode].length)
 export const initialPhotoStep = (characters) => characters?.length ? 'roulette' : 'camera'
-// Con Asómate disponible se ofrece elegir; sin él, el recorrido de siempre (ruleta o cámara directa).
-export const afterName = (characters, hasAsomate) => hasAsomate ? 'menu' : initialPhotoStep(characters)
+// Con otra foto para elegir (Asómate o la foto de todos) se ofrece el menú; sin ellas, el recorrido de siempre (ruleta o
+// cámara directa).
+export const afterName = (characters, hayOtrasFotos) => hayOtrasFotos ? 'menu' : initialPhotoStep(characters)
 export const filterFor = (filter) => filter === 'bn' ? 'grayscale(1) contrast(1.08)' : 'none'
 export const footerLines = (feria, held) => [feria.recuerdo || feria.nombre || '', feria.organizador_ig || feria.organizador || '', held.etiqueta]
 // Franja de recuerdo (26-09): la feria y su fecha arriba; abajo el organizador nombrado (sin su logo, pidió Luis) y el número.
@@ -63,7 +64,8 @@ export function entradaDirecta(mundos) {
 // su propia espera de 60 s. Las pruebas pueden acortarlo con `__ccFeriaAbandonoMs`, nunca por la URL y solo en un
 // servidor local: en cumpleclick.com siempre son 90 s.
 export const ABANDONO_MS = 90000
-export const abandonoVigila = (step) => !['welcome', 'despedida', 'qr', 'diploma'].includes(step)
+// En la cámara de la foto de todos no: ordenar a un grupo puede pasar los 90 s sin que nadie toque la pantalla.
+export const abandonoVigila = (step) => !['welcome', 'despedida', 'qr', 'diploma', 'grupal-capturar'].includes(step)
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 export function abandonoMs(override, host = '') {
   if (!LOCAL.has(String(host).toLowerCase())) return ABANDONO_MS

@@ -97,14 +97,29 @@ function at_mx_chat_limite_reiniciar(int $crm_id): void {
 	delete_transient('at_mx_rl_' . $crm_id);
 }
 
-/** La carpeta de Drive solo se lee si pertenece a UN cliente: con la misma carpeta en dos fichas, entregaría documentos de otro. */
+/** Id de una carpeta de Drive: de una URL (…/folders/ID, …?id=ID) o de un id suelto; '' si no hay. */
+function at_mx_drive_id(string $valor): string {
+	$v = trim($valor);
+	if (preg_match('#/folders/([A-Za-z0-9_-]+)#', $v, $m) || preg_match('#[?&]id=([A-Za-z0-9_-]+)#', $v, $m)) {
+		return $m[1];
+	}
+	return preg_match('/^[A-Za-z0-9_-]+$/', $v) ? $v : '';
+}
+
+/** La carpeta de Drive solo se lee si pertenece a UN cliente (comparando el id, no el texto guardado): con la misma carpeta en dos fichas, entregaría documentos de otro. */
 function at_mx_drive_carpeta_exclusiva(int $crm_id, string $carpeta): bool {
-	$carpeta = trim($carpeta);
-	if ($carpeta === '') {
+	$id = at_mx_drive_id($carpeta);
+	if ($id === '') {
 		return false;
 	}
 	global $wpdb;
-	return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}crm_clientes WHERE drive_folder_id = %s AND id <> %d", $carpeta, $crm_id)) === 0;
+	$otras = (array) $wpdb->get_col($wpdb->prepare("SELECT drive_folder_id FROM {$wpdb->prefix}crm_clientes WHERE id <> %d AND drive_folder_id IS NOT NULL AND drive_folder_id <> '' AND drive_folder_id LIKE %s", $crm_id, '%' . $wpdb->esc_like($id) . '%'));
+	foreach ($otras as $o) {
+		if (at_mx_drive_id((string) $o) === $id) {
+			return false;
+		}
+	}
+	return true;
 }
 
 /**

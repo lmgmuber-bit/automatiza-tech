@@ -115,5 +115,9 @@ ok(strpos(implode('|', $titulos), 'CANARIO') === false && !in_array('Nota agrega
 echo "-- carpeta de Drive compartida\n";
 ok(at_mx_drive_carpeta_exclusiva($a, "carpeta-{$M}") === false && at_mx_drive_carpeta_exclusiva($b, "carpeta-{$M}") === false, 'la misma carpeta en dos clientes no se lee para ninguno');
 ok(at_mx_drive_carpeta_exclusiva($a, "carpeta-unica-{$M}") === true && at_mx_drive_carpeta_exclusiva($a, '') === false, 'carpeta única sí; vacía no');
+ok(at_mx_drive_id("https://drive.google.com/drive/folders/1AbC_dEf-GhI?usp=sharing") === '1AbC_dEf-GhI' && at_mx_drive_id('https://drive.google.com/open?id=1AbC_dEf-GhI') === '1AbC_dEf-GhI' && at_mx_drive_id(' 1AbC_dEf-GhI ') === '1AbC_dEf-GhI', 'el id de Drive se saca de una URL o de un id suelto');
+$wpdb->update($wpdb->prefix . 'crm_clientes', ['drive_folder_id' => "https://drive.google.com/drive/folders/zz{$M}?usp=sharing"], ['id' => $a]);
+$wpdb->update($wpdb->prefix . 'crm_clientes', ['drive_folder_id' => "zz{$M}"], ['id' => $b]);
+ok(at_mx_drive_carpeta_exclusiva($b, "zz{$M}") === false && at_mx_drive_carpeta_exclusiva($a, "https://drive.google.com/drive/folders/zz{$M}") === false, 'la misma carpeta guardada como URL en una ficha y como id en otra tampoco se lee (H7)');
 ok(count(array_filter($GLOBALS['mx_http'], fn($u) => strpos($u, 'googleapis') !== false)) === 0, 'no hubo llamadas a Google con la carpeta compartida');
 fin();

@@ -27,7 +27,7 @@ Siempre por el puente `crm_clientes.id` → fichas operativas → contratos y pl
 
 ## Lo que nunca llega al cliente
 
-Notas internas y eventos internos del historial, borradores (propuestas, planes y contratos que el cliente aún no recibió), metadata, credenciales, precios internos, tokens, códigos o enlaces firmados, transcripciones, prompts, datos de otros clientes, Rastro, Finanzas y reseñas. Se logra con una **lista blanca**: cada lector pide solo las columnas permitidas. Texto libre: sin etiquetas ni URLs (se reemplazan por «[enlace]»).
+Notas internas y eventos internos del historial, borradores (propuestas, planes y contratos que el cliente aún no recibió), metadata, credenciales, precios internos, tokens, códigos o enlaces firmados, transcripciones, prompts, datos de otros clientes, Rastro, Finanzas y reseñas. Se logra con una **lista blanca**: cada lector pide solo las columnas permitidas. Texto libre: sin etiquetas ni URLs (se reemplazan por «(enlace)») y sin corchetes.
 
 ## Tamaño del contexto
 

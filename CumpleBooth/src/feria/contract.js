@@ -48,6 +48,10 @@ export const souvenirLines = (feria, held) => ({
 
 // Evento con un solo modo y un solo mundo (AT-CUMPLECLICK-031): elegir experiencia y mundo no decide nada, así que la
 // portada entra directo al kiosco. Con dos modos o dos mundos, el selector de siempre.
+// Un evento abierto con el enlace de su fiesta (`?p=<slug>` a secas, como el botón «Abrir» de la pestaña Fiestas) no trae
+// mundo elegido: antes el servidor ponía el primero de la lista y el visitante no podía elegir (Luis, 5-dic). Va al selector.
+export const faltaElegirMundo = (search) => !new URLSearchParams(search).get('tema')
+
 export function entradaDirecta(mundos) {
   const modos = enabledModes(mundos)
   if (modos.length !== 1 || mundos[modos[0]].length !== 1) return null

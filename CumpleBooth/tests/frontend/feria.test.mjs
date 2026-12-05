@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { afterName, souvenirLines, apiQuery, feriaFromResponse, firstName, returnUrl, kioskUrl, enabledModes, initialPhotoStep, filterFor, reservation, upload, armIdle, footerLines, entradaDirecta, abandonoVigila, abandonoMs, ABANDONO_MS, pideGirar } from '../../src/feria/contract.js'
+import { afterName, souvenirLines, apiQuery, feriaFromResponse, firstName, returnUrl, kioskUrl, enabledModes, initialPhotoStep, filterFor, reservation, upload, armIdle, footerLines, entradaDirecta, abandonoVigila, abandonoMs, ABANDONO_MS, pideGirar, faltaElegirMundo } from '../../src/feria/contract.js'
 
 test('una fiesta normal no activa feria aunque su URL tenga modo y tema', () => {
   assert.equal(feriaFromResponse({ ok: true, party: {}, theme: {} }), null)
@@ -101,4 +101,10 @@ test('031: «gira la tablet» solo en pantallas táctiles acostadas', () => {
   assert.equal(pideGirar(800, 1280, true), false)
   assert.equal(pideGirar(1280, 800, false), false)
   assert.equal(pideGirar(800, 800, true), false)
+})
+
+test('un evento abierto sin mundo elegido va al selector; con mundo, entra', () => {
+  assert.equal(faltaElegirMundo('?p=feria-demo'), true)
+  assert.equal(faltaElegirMundo('?p=feria-demo&tema=&modo=infantil'), true)
+  assert.equal(faltaElegirMundo('?p=feria-demo&tema=navidad&modo=infantil'), false)
 })

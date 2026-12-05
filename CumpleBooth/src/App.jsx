@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import FeriaBooth from './feria/FeriaBooth.jsx'
-import { apiQuery, feriaFromResponse } from './feria/contract.js'
+import { apiQuery, faltaElegirMundo, feriaFromResponse, returnUrl } from './feria/contract.js'
 import { loadImage } from './feria/media.js'
 import { createFeriaPhoto } from './feria/photo.js'
 import { ensureCanvasFonts } from './fonts.js'
@@ -470,6 +470,8 @@ export default function App() {
       .then((data) => {
         if (!alive) return
         FERIA = feriaFromResponse(data)
+        // Evento sin mundo elegido: al selector, que es donde se elige (o entra directo si hay uno solo).
+        if (FERIA && faltaElegirMundo(location.search)) { location.replace(returnUrl('', FERIA.slug)); return }
         FERIA_THEME = FERIA ? data.theme : null
         buildRuntime(data.party, data.theme, p)
         if (FERIA) THEME_LABEL = (data.theme.nombre || '').toUpperCase()

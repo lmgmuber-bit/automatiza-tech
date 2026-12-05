@@ -55,3 +55,8 @@ cumpleclick-chat.php
 # la carpeta, con su .gitkeep.
 public/themes/*/animador/*
 !public/themes/*/animador/.gitkeep
+
+# Logos de organizadores de eventos (AT-CUMPLECLICK-031): los sube el admin en PROD y no van al repositorio
+# (son de terceros y este repo es público). Se versiona solo la carpeta con su .htaccess.
+public/ferias-logos/*
+!public/ferias-logos/.htaccess

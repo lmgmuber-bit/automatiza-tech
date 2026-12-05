@@ -234,6 +234,7 @@ function cb_feria_publica(array $feria, ?string $modo = null): array
         'mesa' => $feria['mesa'],
         'recuerdo' => cb_feria_recuerdo($feria),
         'fondo' => cb_feria_fondo($feria),
+        'logo' => cb_feria_logo($feria),
     ];
     if ($modo !== null) {
         $out['modo'] = $modo;
@@ -267,6 +268,184 @@ function cb_feria_fondo(array $feria): string
         }
     }
     return '';
+}
+
+// ── Logo del organizador (AT-CUMPLECLICK-031, 5-dic-2026) ───────────────────
+//
+// Luis: cada evento (jardín, colegio, academia, empresa) puede llevar el logo de quien lo organiza, en la franja de
+// la foto y en el diploma; no en la pantalla del kiosco ni en los carteles. Es un archivo por evento y no una columna,
+// igual que los fondos: `cc_ferias` se lee con una lista fija de columnas y una nueva obliga a migrar antes del código.
+//
+// El nombre lleva una huella del contenido (`<id>-<huella8>.png`): el CDN de Hostinger cachea por nombre, así que
+// cambiar el logo tiene que cambiar la URL. Todo logo entra reencodado a PNG por GD, que descarta metadatos y
+// cualquier cosa escondida detrás de la imagen; el SVG no se acepta porque puede llevar código.
+
+const CB_FERIA_LOGO_MAX_BYTES = 3 * 1024 * 1024;
+const CB_FERIA_LOGO_LADO = 1200;
+// Tope de píxeles de la imagen de origen, mirado en la cabecera antes de decodificar: un PNG chico puede declarar
+// 30.000 × 30.000 y pedirle a GD varios GB de memoria.
+const CB_FERIA_LOGO_MAX_PIXELES = 25000000;
+
+/** Carpeta pública de los logos (`app/ferias-logos/` en PROD). Las pruebas la cambian con CC_FERIA_LOGOS_DIR. */
+function cb_feria_logos_dir(): string
+{
+    $env = getenv('CC_FERIA_LOGOS_DIR');
+    return is_string($env) && $env !== '' ? rtrim($env, '/\\') : __DIR__ . '/ferias-logos';
+}
+
+/** Los archivos de logo de un evento (normalmente uno), solo con el nombre exacto `<id>-<huella8>.png`. */
+function cb_feria_logo_archivos(int $id): array
+{
+    if ($id < 1) {
+        return [];
+    }
+    $out = [];
+    foreach (glob(cb_feria_logos_dir() . '/' . $id . '-*.png') ?: [] as $ruta) {
+        if (preg_match('/\A' . $id . '-[0-9a-f]{8}\.png\z/', basename($ruta)) && is_file($ruta)) {
+            $out[] = $ruta;
+        }
+    }
+    return $out;
+}
+
+/** Ruta relativa al webroot del logo del evento (`ferias-logos/12-0a1b2c3d.png`), o cadena vacía. */
+function cb_feria_logo(array $feria): string
+{
+    $archivos = cb_feria_logo_archivos((int) ($feria['id'] ?? 0));
+    if (!$archivos) {
+        return '';
+    }
+    // Si un reemplazo quedó a medias y hay dos, manda el más nuevo.
+    usort($archivos, static fn($a, $b) => filemtime($b) <=> filemtime($a));
+    return 'ferias-logos/' . basename($archivos[0]);
+}
+
+/**
+ * Valida y reencoda un logo subido. Recibe la ruta del archivo y su tamaño declarado; devuelve
+ * `['ok' => true, 'png' => bytes]` o `['ok' => false, 'error' => texto para el usuario]`.
+ * Se decide por el contenido (finfo + getimagesize), nunca por la extensión ni por el tipo que manda el navegador.
+ */
+function cb_feria_logo_preparar(string $ruta, int $tamano): array
+{
+    $mal = static fn(string $e): array => ['ok' => false, 'error' => $e];
+    $formatos = 'El logo tiene que ser una imagen PNG, JPG o WebP.';
+    if ($tamano > CB_FERIA_LOGO_MAX_BYTES || (is_file($ruta) && filesize($ruta) > CB_FERIA_LOGO_MAX_BYTES)) {
+        return $mal('El logo pesa más de 3 MB. Achícalo o expórtalo de nuevo y vuelve a subirlo.');
+    }
+    if ($tamano < 1 || !is_file($ruta) || filesize($ruta) < 1) {
+        return $mal('El archivo del logo llegó vacío. Vuelve a elegirlo.');
+    }
+    $tipos = [IMAGETYPE_PNG => 'image/png', IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_WEBP => 'image/webp'];
+    $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file($ruta);
+    $info = @getimagesize($ruta);
+    if ($info === false || !isset($tipos[$info[2]]) || $tipos[$info[2]] !== $mime) {
+        return $mal($formatos);
+    }
+    [$w, $h] = [(int) $info[0], (int) $info[1]];
+    if ($w < 1 || $h < 1) {
+        return $mal($formatos);
+    }
+    if ($w * $h > CB_FERIA_LOGO_MAX_PIXELES) {
+        return $mal('El logo tiene demasiados píxeles (' . $w . ' × ' . $h . '). Con 1200 px por lado basta.');
+    }
+    $bytes = (string) file_get_contents($ruta);
+    $origen = @imagecreatefromstring($bytes);
+    if (!$origen instanceof GdImage) {
+        // GD no abre, por ejemplo, un WebP animado.
+        return $mal('No pudimos leer esa imagen. Guárdala de nuevo como PNG o JPG y vuelve a subirla.');
+    }
+    $escala = min(1, CB_FERIA_LOGO_LADO / max($w, $h));
+    $nw = max(1, (int) round($w * $escala));
+    $nh = max(1, (int) round($h * $escala));
+    $destino = imagecreatetruecolor($nw, $nh);
+    imagealphablending($destino, false);
+    imagesavealpha($destino, true);
+    imagefilledrectangle($destino, 0, 0, $nw, $nh, imagecolorallocatealpha($destino, 0, 0, 0, 127));
+    if (!imageistruecolor($origen)) {
+        imagepalettetotruecolor($origen);
+    }
+    imagealphablending($origen, false);
+    imagesavealpha($origen, true);
+    imagecopyresampled($destino, $origen, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    ob_start();
+    $listo = imagepng($destino, null, 9);
+    $png = (string) ob_get_clean();
+    if (!$listo || $png === '') {
+        return $mal('No pudimos preparar el logo. Vuelve a intentarlo.');
+    }
+    return ['ok' => true, 'png' => $png];
+}
+
+/**
+ * Lo que llega del formulario del admin (`$_FILES['logo']`). Devuelve `['estado' => 'nada']` si no se eligió archivo,
+ * `['estado' => 'ok', 'png' => ...]` o `['estado' => 'error', 'error' => ...]`.
+ */
+function cb_feria_logo_desde_formulario($archivo): array
+{
+    if (!is_array($archivo) || !isset($archivo['error']) || is_array($archivo['error'])) {
+        return ['estado' => 'nada'];
+    }
+    $codigo = (int) $archivo['error'];
+    if ($codigo === UPLOAD_ERR_NO_FILE) {
+        return ['estado' => 'nada'];
+    }
+    if ($codigo === UPLOAD_ERR_INI_SIZE || $codigo === UPLOAD_ERR_FORM_SIZE) {
+        return ['estado' => 'error', 'error' => 'El logo pesa más de 3 MB. Achícalo o expórtalo de nuevo y vuelve a subirlo.'];
+    }
+    $tmpName = (string) ($archivo['tmp_name'] ?? '');
+    if ($codigo !== UPLOAD_ERR_OK || $tmpName === '' || !is_uploaded_file($tmpName)) {
+        return ['estado' => 'error', 'error' => 'El logo no alcanzó a subir. Vuelve a elegirlo e intenta de nuevo.'];
+    }
+    $r = cb_feria_logo_preparar($tmpName, (int) ($archivo['size'] ?? 0));
+    return $r['ok'] ? ['estado' => 'ok', 'png' => $r['png']] : ['estado' => 'error', 'error' => $r['error']];
+}
+
+/** Guarda el logo (ya reencodado) de un evento y borra el anterior. Devuelve la ruta relativa nueva. */
+function cb_feria_logo_guardar(int $id, string $png): string
+{
+    if ($id < 1 || $png === '') {
+        throw new InvalidArgumentException('Logo sin evento o sin contenido.');
+    }
+    $dir = cb_feria_logos_dir();
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        throw new RuntimeException('No existe la carpeta de logos y no se pudo crear.');
+    }
+    $nombre = $id . '-' . substr(hash('sha256', $png), 0, 8) . '.png';
+    $final = $dir . '/' . $nombre;
+    if (!is_file($final) || hash_file('sha256', $final) !== hash('sha256', $png)) {
+        // Se escribe aparte y se renombra: el kiosco nunca ve un PNG a medio escribir.
+        $temporal = $dir . '/.subiendo-' . bin2hex(random_bytes(6));
+        if (@file_put_contents($temporal, $png, LOCK_EX) !== strlen($png) || !@rename($temporal, $final)) {
+            @unlink($temporal);
+            throw new RuntimeException('No se pudo escribir el logo en la carpeta.');
+        }
+        @chmod($final, 0644);
+    }
+    foreach (cb_feria_logo_archivos($id) as $ruta) {
+        if (basename($ruta) !== $nombre) {
+            @unlink($ruta);
+        }
+    }
+    return 'ferias-logos/' . $nombre;
+}
+
+/** Quita el logo del evento: borra su archivo. */
+function cb_feria_logo_quitar(int $id): void
+{
+    foreach (cb_feria_logo_archivos($id) as $ruta) {
+        @unlink($ruta);
+    }
+}
+
+/** Copia el logo de un evento a otro (al duplicar). Sin logo de origen, no hace nada. */
+function cb_feria_logo_copiar(int $desde, int $hacia): string
+{
+    $actual = cb_feria_logo(['id' => $desde]);
+    if ($actual === '') {
+        return '';
+    }
+    $png = (string) file_get_contents(cb_feria_logos_dir() . '/' . basename($actual));
+    return $png === '' ? '' : cb_feria_logo_guardar($hacia, $png);
 }
 
 /** Imagen de muestra de un mundo para el selector: el banner si existe, si no el fondo de la sala. */
@@ -606,7 +785,15 @@ function cb_feria_duplicar(int $id, string $por): array
         'retencion_dias' => $origen['retencion_dias'], 'max_fotos' => $origen['max_fotos'],
         'activa' => false,
     ];
-    return cb_feria_guardar($d, null, $por, $origen['id']);
+    $copia = cb_feria_guardar($d, null, $por, $origen['id']);
+    // La próxima feria del mismo organizador lleva su mismo logo (con nombre propio: quitarlo de una no toca la otra).
+    // Si la copia del archivo falla, la feria queda igual creada y el logo se sube de nuevo en su ficha.
+    try {
+        cb_feria_logo_copiar($origen['id'], $copia['id']);
+    } catch (Throwable $e) {
+        error_log('CumpleClick feria duplicar logo: ' . $e->getMessage());
+    }
+    return $copia;
 }
 
 /**

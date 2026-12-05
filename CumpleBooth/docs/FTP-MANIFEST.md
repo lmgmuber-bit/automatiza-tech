@@ -27,7 +27,7 @@ Rama `claude/feria-navidad-tablet` desde `7b6d2d9` (lo que corre en PROD). Solo 
 Lo implementó Lienzo (at-lienzo-claude, claude-opus-5-5). Ticket `Docs/ORCHESTRATION/AT-CUMPLECLICK-031.yaml`.
 
 Qué cambia:
-- **Al terminar un niño** («Otra foto» en la pantalla final, la espera de 60 s o el fin de la despedida) la tablet vuelve sola
+- **Al terminar un niño** («Empezar de nuevo» en la pantalla final, la espera de 60 s o el fin de la despedida) la tablet vuelve sola
   a «¿Cómo te llamas?» de la misma temática, sin recargar: todo en blanco y la autorización del adulto se pide de nuevo.
   Música, pantalla completa y videos ya bajados siguen. «Inicio del evento» (cabecera y pantalla final) es la vuelta a la
   portada de siempre. Evento con un solo modo y un solo mundo: la portada entra directo al kiosco. A los 90 s sin tocar a
@@ -66,7 +66,7 @@ Probado (Chrome de escritorio, cámara falsa, servidor local con SQLite, sin toc
   800×1333 y 1280×800: 0 controles fuera y 0 bajo 44 px de pie (antes: 7 fuera y 6 chicos en 360; 6 chicos en 390 y
   412). Tablet: letra mínima 16 px (antes 14), títulos 49–51 px, cabecera 19–20 px, botones ≥ 56 px, QR natural 1.024
   pintado a 778–810 px (antes 420 → 618–643, estirado ×1,5). Acostada: 1 fuera (la cámara), con el aviso de girar.
-- Comprobaciones del recorrido en los seis tamaños y en un evento de dos mundos + adultos: «Otra foto» → despedida →
+- Comprobaciones del recorrido en los seis tamaños y en un evento de dos mundos + adultos: «Empezar de nuevo» → despedida →
   nombre de la misma temática en blanco y con la autorización sin marcar; «Inicio del evento» → portada; entrada directa
   con un solo mundo (y con dos, pasa por experiencia y mundo); abandono → nombre.
 - `npm test`: 465 pasan, 1 falla conocida y ajena (casa-munecas sin `musica-fondo.mp3`). `feria-browser` con casos nuevos

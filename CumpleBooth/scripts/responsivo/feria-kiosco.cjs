@@ -193,13 +193,13 @@ const MEDIR = () => {
   await foto('qr')
   await tocar(/Ver mi diploma/, 5000)
   await foto('diploma')
-  await tocar(/Otra foto/, 2500)
+  await tocar(/Empezar de nuevo/, 2500)
   await foto('despedida')
   const tras = await esperarPaso('name', 40000)
   await esperar(800)
   await foto('tras-despedida')
   const blanco = await nombreEnBlanco()
-  comprobar('Otra foto → despedida → nombre de la misma temática', tras && page.url().includes('tema='), page.url().replace(/^.*\?/, '?'))
+  comprobar('Empezar de nuevo → despedida → nombre de la misma temática', tras && page.url().includes('tema='), page.url().replace(/^.*\?/, '?'))
   comprobar('el niño siguiente parte en blanco', blanco.nombre === '' && blanco.autorizacion !== 'marcada', JSON.stringify(blanco))
 
   // Ruta 2: Asómate en la misma página (sin recargar) y salida a la portada a medio camino.

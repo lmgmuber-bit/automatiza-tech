@@ -190,10 +190,10 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     assert.equal(await page.$eval('.feria-consent input', (node) => node.checked), false, 'la autorización se pide en el kiosco')
     unSoloMundo = false
   })
-  // 031, revisión B de Codex: «Otra foto» o la espera de 60 s mientras se prepara el diploma (o la subida) entraban a la
+  // 031, revisión B de Codex: «Empezar de nuevo» o la espera de 60 s mientras se prepara el diploma (o la subida) entraban a la
   // despedida y, al llegar el diploma tarde, la pantalla volvía al diploma del niño anterior sin reiniciar. Regla: después
   // de una despedida lo único que puede venir es el nombre del niño siguiente.
-  await t.test('031: un diploma o una subida que llegan tarde no deshacen la salida (botón «Otra foto», espera de 60 s y subida)', async () => {
+  await t.test('031: un diploma o una subida que llegan tarde no deshacen la salida (botón «Empezar de nuevo», espera de 60 s y subida)', async () => {
     conDespedida = true
     await page.evaluateOnNewDocument(() => {
       // La prueba anterior deja la cámara denegada en esta página: aquí vuelve la cámara falsa.
@@ -230,7 +230,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     await page.evaluate(() => {
       window.__pasosFeria.length = 0; window.__retener = true
       const boton = (texto) => [...document.querySelectorAll('main button')].find((b) => b.textContent.includes(texto))
-      boton('Ver mi diploma').click(); boton('Otra foto').click()
+      boton('Ver mi diploma').click(); boton('Empezar de nuevo').click()
     })
     await new Promise((r) => setTimeout(r, 700))
     await page.evaluate(() => window.__soltar())
@@ -249,7 +249,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     await page.waitForFunction(() => window.__pasosFeria.includes('name'), { timeout: 20000 })
     pasos = await page.evaluate(() => window.__pasosFeria.slice())
     assert.deepEqual(trasDespedida(pasos), [], 'espera de 60 s: después de la despedida solo puede venir el nombre: ' + pasos.join(' → '))
-    // Vía 3: «Otra foto» de la cabecera mientras la foto se sube y la respuesta llega tarde.
+    // Vía 3: «Empezar de nuevo» de la cabecera mientras la foto se sube y la respuesta llega tarde.
     await step('name')
     await page.click('.feria-consent input')
     await button('Saltar')
@@ -261,7 +261,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     await page.evaluate(() => {
       window.__pasosFeria.length = 0
       const boton = (texto) => [...document.querySelectorAll('main button')].find((b) => b.textContent.includes(texto))
-      boton('Guardar y ver mi QR').click(); boton('Otra foto').click()
+      boton('Guardar y ver mi QR').click(); boton('Empezar de nuevo').click()
     })
     await new Promise((r) => setTimeout(r, 1500))
     const pendientes = subidaRetenida; subidaRetenida = null

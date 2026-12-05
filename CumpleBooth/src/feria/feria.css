@@ -80,7 +80,7 @@
 .feria-qr{width:min(72cqw,620px);max-width:100%;height:auto;margin:3% 0;border:3px solid #f0e3f5;border-radius:22px;background:#fff}
 .feria-countdown{color:#6d5580;font-size:max(16px,.7em)!important;margin:12px 0!important}
 .feria-diploma .feria-result{max-height:56%}
-/* Pantalla final: «Otra foto» (el niño siguiente, misma temática) e «Inicio del evento» (la portada). */
+/* Pantalla final: «Empezar de nuevo» (el niño siguiente, misma temática) e «Inicio del evento» (la portada). */
 .feria-kiosco .feria-fin{width:100%;gap:clamp(12px,2.4cqw,22px)}
 .feria-kiosco .feria-fin button{display:inline-flex;align-items:center;justify-content:center;gap:10px}
 .feria-kiosco .feria-secundario{background:#fff;border:3px solid #d9c6ea;min-height:clamp(64px,10cqw,84px)}

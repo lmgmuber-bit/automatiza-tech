@@ -187,7 +187,7 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
   // Al terminar, la despedida de la temática y después el niño siguiente en el nombre de la misma temática, sin
   // recargar ni pasar por el selector (031); «Inicio del evento» es la vuelta al selector.
   const kiosco=page.url()
-  await button('Otra foto');await page.waitForSelector('[data-feria-video=despedida]');await shot('11b-ninos-despedida')
+  await button('Empezar de nuevo');await page.waitForSelector('[data-feria-video=despedida]');await shot('11b-ninos-despedida')
   assert.ok(await page.evaluate(()=>window.__pasos.includes('despedida')),'Hielo despide antes del niño siguiente')
   await page.waitForSelector('[data-step=name] .feria-consent input',{timeout:45000})
   assert.equal(page.url(),kiosco,'la despedida vuelve al nombre de la misma temática: '+page.url())

@@ -107,13 +107,51 @@ Ejemplo ficticio de un consumo (el monto no es real):
 python registrar.py consumo --monto 1,26 --moneda USD --proveedor Higgsfield --cuenta higgsfield-demo --proyecto CumpleClick --descripcion "Video de prueba" --fecha 2026-10-20 --referencia gen-12345 --por Balance
 ```
 
-## Las tres pestañas del panel
+## Las pestañas del panel
 
-wp-admin › **Finanzas AT** (`admin.php?page=at-finanzas`, con `&tab=pagos` o `&tab=cuentas`):
+wp-admin › **Finanzas AT** (`admin.php?page=at-finanzas`, con `&tab=pagos`, `&tab=cuentas` o `&tab=proveedores`):
 
 1. **Suscripciones:** el catálogo de siempre, sin cambios.
 2. **Pagos por mes:** selector de mes, total en pesos, desglose por categoría, comparación con los 6 meses anteriores, lista de movimientos (moneda original y equivalente en pesos, con los pendientes marcados) y un formulario para registrar un pago o recarga a mano.
 3. **Cuentas:** cada cuenta con su saldo estimado, una barra de uso de la última recarga, sus últimos movimientos y el botón «Cuadrar».
+4. **Proveedores:** resumen por proveedor y detalle con suscripciones (ver la sección siguiente).
+
+## Proveedores (pestaña y suscripciones)
+
+Cuarta pestaña de wp-admin › **Finanzas AT** (`&tab=proveedores`). Muestra cuánto se gasta en cada proveedor de infraestructura (hosting, VPS, dominios, correo, agente de IA) y, al abrir uno, su detalle. No cambia «Suscripciones», «Pagos por mes» ni «Cuentas»: los pagos de un proveedor son los mismos movimientos `pago` de siempre, así que suman al gasto del mes **una sola vez**.
+
+**Qué muestra**
+
+- **Lista:** una fila por proveedor con lo gastado este mes y en los últimos 12 meses (el mes actual y los 11 anteriores), cantidad de pagos, suscripciones vigentes y cuántas vencen en 15 días (⚠ y en rojo si alguna vence en 7 días o menos y no se renueva sola). Un pago en dólares sin valor en pesos aparece como «pendiente» con su monto original, no como $0. Los proveedores que solo tienen suscripciones también salen.
+- **Detalle** (`&proveedor=<clave>`): tarjetas (12 meses, este mes, vigentes, vencen pronto), aviso rojo si hay alerta, tabla de suscripciones (servicio, recurso, dueño, precio y periodo de renovación, estado como chip, renovación automática, próxima fecha y decisión), gasto de 12 meses por dueño (`proyecto`; vacío = «Sin asignar») y la lista de pagos.
+- **Reglas:** un proveedor inexistente o con caracteres raros en `?proveedor=` da «Sin datos», sin error y con todo escapado. El total de un mes por proveedor es el mismo que suman sus variantes en «Pagos por mes».
+
+**Nombres de proveedor.** Se agrupan sin distinguir mayúsculas ni espacios sobrantes («HostiNger » y «hostinger» son una fila) y se muestra el nombre escrito con más frecuencia. No se reescriben los movimientos existentes.
+
+**Cómo se cargan los pagos.** Con `POST /finanzas/movimiento`, como cualquier pago: `tipo` = `pago`, `proveedor`, `categoria` (vps, hosting, dominios, correo, agente-ia), `proyecto` (el dueño: AT, una marca o un cliente), `descripcion` (servicio y recurso) y `referencia` = `<proveedor>-<id de pago del proveedor>`. La referencia única impide duplicados al repetir la carga; el dólar se convierte como cualquier pago.
+
+**Cómo se cargan las suscripciones.** Con `POST /finanzas/suscripcion` (cabecera `X-AT-Secret`, igual que el resto). Crea o actualiza por `proveedor` + `ref_externa` (el id de la suscripción en el proveedor): repetirla es seguro.
+
+| Campo | Valores |
+|---|---|
+| `proveedor`, `ref_externa` | Obligatorios (hasta 120 caracteres). |
+| `servicio`, `recurso`, `dueno`, `decision`, `actualizado_por` | Texto libre. |
+| `precio_renovacion` | Número mayor o igual a cero (sin punto de miles). |
+| `moneda` | `CLP` o `USD` (por defecto `CLP`). |
+| `periodo` | `mensual`, `anual` o `desconocido` (por defecto). |
+| `estado` | `activa` (por defecto), `vence_pronto`, `en_prueba`, `caducada` o `cancelada`. |
+| `renovacion_auto` | `1`/`0`, `true`/`false`. |
+| `proxima_fecha` | `AAAA-MM-DD` o vacío. |
+
+En una actualización, los campos que no se envían se conservan. Respuestas: `201` creada, `200` actualizada, `400` datos no válidos (con la lista `errores`), `401` sin clave o clave mala.
+
+**Consultar.** `GET /finanzas/proveedores` devuelve por proveedor: `clave`, `nombre`, `mes_clp`, `doce_clp`, `pagos`, `pendientes`, `por_moneda` (monto original), `vigentes`, `vencen_pronto` y `alertas`, más la fecha de referencia `hoy`.
+
+**Vence pronto / alerta.** Una suscripción vigente (ni caducada ni cancelada) con `proxima_fecha` entre hoy y hoy+15 días vence pronto; si faltan 7 días o menos y `renovacion_auto` es 0, es alerta roja. Sin fecha o con fecha inválida no cuenta.
+
+**Base de datos.** Tabla nueva `{prefijo}at_fin_suscripciones` (esquema 2: `at_fin_schema` pasa de `1` a `2`), con `UNIQUE (proveedor, ref_externa)` e índice por `proxima_fecha`. La migración corre sola, no toca las tablas del esquema 1 y, si falla, no rompe el sitio: se reintenta en la siguiente petición. Revisión de esquema pendiente de Calibre.
+
+Datos de este documento y de las pruebas: inventados; nada de montos reales ni nombres de clientes (repositorio público).
 
 ## Despliegue a PROD
 
@@ -147,7 +185,7 @@ Pasos:
 7. **Después de la primera carga**, verificar por SSH que existen las dos tablas: `SHOW TABLES LIKE '%at_fin_%'` debe devolver **dos** (`at_fin_cuentas` y `at_fin_movimientos`). Si devuelve menos, la opción `at_fin_schema` no queda marcada y se reintenta sola en la petición siguiente.
 8. Después, con Balance: crear las cuentas iniciales y cargar los pagos anteriores que Luis confirme.
 
-Las tablas se crean solas la primera vez que se abre el panel o llega una petición REST (`dbDelta`). La opción `at_fin_schema` = `1` se guarda **solo si las dos tablas existen** después de `dbDelta`. No hay migración manual.
+Las tablas se crean solas la primera vez que se abre el panel o llega una petición REST (`dbDelta`). La opción `at_fin_schema` = `1` se guarda **solo si las dos tablas existen** después de `dbDelta`; con «Proveedores» pasa a `2` cuando también existe `at_fin_suscripciones`. No hay migración manual.
 
 No subir: los archivos de `tests/finanzas/`, ni archivos temporales o de respaldo.
 

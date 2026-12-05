@@ -78,7 +78,21 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
   useEffect(() => { onStep(step) }, [step, onStep])
   // Al terminar, la despedida de la temática como en una fiesta (Luis, 28-09) y después el niño siguiente; sin video o
   // sin foto tomada, el niño siguiente de una vez.
-  const terminar = useCallback(() => { if (despedidaSrc && held) setStep('despedida'); else reiniciar() }, [despedidaSrc, held, reiniciar])
+  //
+  // La salida es de una sola vía (revisión B de Codex, 5-dic): no empieza mientras se prepara la foto, se sube o se arma
+  // el diploma (`locked`), y una vez empezada `saliendo` deja sin efecto cualquier continuación que llegue tarde. Antes,
+  // un diploma que terminaba durante la despedida devolvía la pantalla al diploma del niño anterior sin reiniciar.
+  const saliendo = useRef(false)
+  const terminar = useCallback(() => {
+    if (locked.current || saliendo.current) return
+    saliendo.current = true
+    if (despedidaSrc && held) setStep('despedida'); else reiniciar()
+  }, [despedidaSrc, held, reiniciar])
+  const irAlInicio = useCallback(() => {
+    if (locked.current || saliendo.current) return
+    saliendo.current = true
+    leave()
+  }, [leave])
   const winner = useCallback((value) => { setPerson(value); setStep('character') }, [])
   const camera = useCallback(() => setStep('camera'), [])
   const afterCharacter = useCallback(() => setStep(child && gameFor && person && gameFor(person.name) ? 'juego' : 'camera'), [child, gameFor, person])
@@ -95,7 +109,8 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     if (!completed) return
     setRemaining(60)
     const end = Date.now() + 60000
-    const idle = armIdle(terminar, 60000)
+    // Si vence a media preparación del diploma, espera otra vuelta en vez de salir a medias.
+    const idle = armIdle(() => { if (locked.current) idle.touch(); else terminar() }, 60000)
     const clock = setInterval(() => setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000))), 1000)
     return () => { idle.stop(); clearInterval(clock) }
   }, [completed, terminar])
@@ -104,7 +119,11 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
   const enNombreLimpio = step === 'name' && !name && !(child && consent)
   useEffect(() => {
     if (!abandonoVigila(step) || enNombreLimpio) return
-    const idle = armIdle(() => { if (locked.current) idle.touch(); else reiniciar() }, abandonoMs(globalThis.__ccFeriaAbandonoMs))
+    const idle = armIdle(() => {
+      if (locked.current) { idle.touch(); return }
+      if (saliendo.current) return
+      saliendo.current = true; reiniciar()
+    }, abandonoMs(globalThis.__ccFeriaAbandonoMs, location.hostname))
     const eventos = ['pointerdown', 'keydown', 'input']
     for (const e of eventos) window.addEventListener(e, idle.touch, true)
     return () => { idle.stop(); for (const e of eventos) window.removeEventListener(e, idle.touch, true) }
@@ -117,14 +136,16 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     try {
       // Reintentar composición o volver a tomar la foto conserva la misma reserva.
       if (!reservationRef.current) reservationRef.current = await reservation(base, feria, theme, name)
+      if (saliendo.current) return
       const number = reservationRef.current
       setHeld(number)
       const compositionStart = performance.now()
       const composed = precompuesta ? source : await renderPhoto(source, firstName(name), person, filter, segmenter)
       const finalPhoto = await filterImage(await withRemembrance(composed, feria, number, pendonesDe(themeData?.confetti)), filter)
+      if (saliendo.current) return
       if (segmenter) segmenter.metrics.compositionMs = performance.now() - compositionStart
       setPhoto(finalPhoto)
-    } catch { setError('No pudimos preparar tu recuerdo. La foto sigue aquí: puedes reintentar o guardar la original.') }
+    } catch { if (!saliendo.current) setError('No pudimos preparar tu recuerdo. La foto sigue aquí: puedes reintentar o guardar la original.') }
     finally { locked.current = false; setBusy(false) }
   }
 
@@ -137,9 +158,11 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
         downloadImage(photo, held.etiqueta)
         uploaded.current = await upload(base, feria.slug, name, photo, held)
       }
-      setQr(await QRCode.toDataURL(uploaded.current, { width: QR_PX, margin: 4, errorCorrectionLevel: 'M', color: { dark: '#241137', light: '#ffffff' } }))
+      const codigo = await QRCode.toDataURL(uploaded.current, { width: QR_PX, margin: 4, errorCorrectionLevel: 'M', color: { dark: '#241137', light: '#ffffff' } })
+      if (saliendo.current) return
+      setQr(codigo)
       setStep('qr')
-    } catch { setError('No pudimos obtener el QR. Tu foto sigue disponible. Revisa la conexión y vuelve a intentar.') }
+    } catch { if (!saliendo.current) setError('No pudimos obtener el QR. Tu foto sigue disponible. Revisa la conexión y vuelve a intentar.') }
     finally { locked.current = false; setBusy(false) }
   }
 
@@ -147,9 +170,11 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     if (locked.current) return
     locked.current = true; setBusy(true); setError('')
     try {
-      if (!diploma) setDiploma(await withRemembrance(await renderDiploma(firstName(name), person, route === 'asomate' ? heroe : null), feria, held, pendonesDe(themeData?.confetti)))
+      const listo = diploma || await withRemembrance(await renderDiploma(firstName(name), person, route === 'asomate' ? heroe : null), feria, held, pendonesDe(themeData?.confetti))
+      if (saliendo.current) return
+      setDiploma(listo)
       setStep('diploma')
-    } catch { setError('No pudimos preparar el diploma. Puedes intentarlo nuevamente.') }
+    } catch { if (!saliendo.current) setError('No pudimos preparar el diploma. Puedes intentarlo nuevamente.') }
     finally { locked.current = false; setBusy(false) }
   }
 
@@ -176,7 +201,7 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     <AvisoGirar />
     <header className="feria-kiosk-header"><span className="feria-kiosk-marca">CumpleClick <b>·</b> {feria.nombre}</span><span className="feria-kiosk-acciones">{music && <button className="feria-fullscreen" type="button" onClick={toggleMusic} aria-label={muted ? 'Activar música' : 'Silenciar música'} title={muted ? 'Activar música' : 'Silenciar música'}><span aria-hidden="true">{muted ? '🔇' : '🎵'}</span></button>}<FullscreenButton />
       {!completed && step !== 'name' && <button className="feria-nav" type="button" disabled={busy} onClick={terminar} aria-label="Otra foto: empezar con el niño siguiente"><Icon name="cameraPlus" size="1.25em" /><span className="feria-nav-texto">Otra foto</span></button>}
-      {!completed && <button className="feria-nav" type="button" disabled={busy} onClick={leave} aria-label="Inicio del evento"><Icon name="house" size="1.25em" /><span className="feria-nav-texto">Inicio del evento</span></button>}</span></header>
+      {!completed && <button className="feria-nav" type="button" disabled={busy} onClick={irAlInicio} aria-label="Inicio del evento"><Icon name="house" size="1.25em" /><span className="feria-nav-texto">Inicio del evento</span></button>}</span></header>
     {step === 'name' && <section className="feria-panel feria-name"><img className="feria-name-logo" src={base + 'brand/cumpleclick-mark.svg'} alt="CumpleClick" /><span className="feria-eyebrow">{child ? 'TU AVENTURA COMIENZA' : 'UN RETRATO A TU MANERA'}</span><h1 ref={heading} tabIndex={-1}>¿Cómo te llamas?</h1><p>Solo tu primer nombre, si quieres.</p><label className="feria-name-label">Tu nombre <span>(opcional)</span><input value={name} maxLength={20} autoComplete="off" autoCapitalize="words" onChange={(e) => setName(e.target.value)} placeholder="Tu primer nombre" /></label>
       {child && !consent && <label className="feria-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Soy el adulto responsable y autorizo tomar la foto</label>}
       <button className="feria-primary" disabled={!consent} onClick={() => { setName(firstName(name)); afterNameStep() }}>Continuar <span aria-hidden="true">→</span></button><button className="feria-quiet" disabled={!consent} onClick={() => { setName(''); afterNameStep() }}>Saltar</button>
@@ -212,7 +237,7 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     </section>}
     {completed && <section className={`feria-panel feria-complete ${step === 'diploma' ? 'feria-diploma' : ''}`}><span className="feria-eyebrow">{step === 'diploma' ? 'UN DIPLOMA PARA TI' : 'LLÉVATE ESTE MOMENTO'}</span><h1 ref={heading} tabIndex={-1}>Tu foto: {held.etiqueta}</h1>
       {step === 'qr' ? <><img className="feria-qr" src={qr} alt="Escanea este código QR para descargar tu foto" /><p>Escanea el QR con tu celular.<br />Guarda tu número para encontrar tu foto.</p>{child && <button disabled={busy} onClick={showDiploma}>{busy ? 'Preparando diploma…' : 'Ver mi diploma'}</button>}</> : <><img className="feria-result" src={diploma} alt={`Diploma en ${feria.nombre} · ${feria.fecha_texto}`} /><div className="feria-actions"><button onClick={() => downloadImage(diploma, `diploma-${held.etiqueta}`)}>Guardar diploma en la tablet</button><button className="feria-quiet" onClick={() => setStep('qr')}>Volver al QR de mi foto</button></div></>}
-      {error && <p role="alert">{error}</p>}<div className="feria-actions feria-fin"><button className="feria-primary" onClick={terminar}><Icon name="cameraPlus" size="1.2em" />Otra foto</button><button className="feria-secundario" onClick={leave}><Icon name="house" size="1.2em" />Inicio del evento</button></div><p className="feria-countdown">La foto siguiente empieza sola en {remaining} s</p>
+      {error && <p role="alert">{error}</p>}<div className="feria-actions feria-fin"><button className="feria-primary" disabled={busy} onClick={terminar}><Icon name="cameraPlus" size="1.2em" />Otra foto</button><button className="feria-secundario" disabled={busy} onClick={irAlInicio}><Icon name="house" size="1.2em" />Inicio del evento</button></div><p className="feria-countdown">La foto siguiente empieza sola en {remaining} s</p>
     </section>}
   </main>
 }

@@ -34,7 +34,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
   })
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port
-  let uploads = 0, reserves = 0, failReserve = false, failUpload = false, unSoloMundo = false
+  let uploads = 0, reserves = 0, failReserve = false, failUpload = false, unSoloMundo = false, conDespedida = false, subidaRetenida = null
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.setRequestInterception(true)
@@ -54,14 +54,16 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     if (url.pathname === '/api.php') {
       if (url.searchParams.get('p') === 'normal') return json({ ok: true, party, theme: { ...theme, personajes: [{ name: 'Estrella', emoji: '✦', img: theme.images.banner }] } })
       const child = url.searchParams.get('modo') === 'infantil'
-      return json({ ok: true, party, theme: { ...theme, filtro: child ? undefined : 'bn', personajes: child ? [{ name: 'Estrella', emoji: '✦', img: theme.images.banner, game: {} }] : [] }, feria: { ...feria, modo: child ? 'infantil' : 'adulto' } })
+      return json({ ok: true, party, theme: { ...theme, videos: conDespedida ? { despedida: 'themes/estudio/despedida.mp4' } : theme.videos, filtro: child ? undefined : 'bn', personajes: child ? [{ name: 'Estrella', emoji: '✦', img: theme.images.banner, game: {} }] : [] }, feria: { ...feria, modo: child ? 'infantil' : 'adulto' } })
     }
     if (url.pathname === '/upload.php') {
       uploads++
       const body = JSON.parse(request.postData())
       assert.equal(body.feria_reserva, 'a'.repeat(32))
       assert.ok(body.image.startsWith('data:image/jpeg;'))
-      return failUpload ? json({ ok: false }, 503) : json({ ok: true, url: origin + '/ver.php?t=ejemplo-local' })
+      const responder = () => failUpload ? json({ ok: false }, 503) : json({ ok: true, url: origin + '/ver.php?t=ejemplo-local' })
+      if (subidaRetenida) { subidaRetenida.push(responder); return }
+      return responder()
     }
     if (/\.(mp4|mp3)(\?|$)/.test(url.href)) return request.respond({ status: 404, body: '' })
     return request.continue()
@@ -187,6 +189,88 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     assert.equal(url.searchParams.get('tema'), 'estudio')
     assert.equal(await page.$eval('.feria-consent input', (node) => node.checked), false, 'la autorización se pide en el kiosco')
     unSoloMundo = false
+  })
+  // 031, revisión B de Codex: «Otra foto» o la espera de 60 s mientras se prepara el diploma (o la subida) entraban a la
+  // despedida y, al llegar el diploma tarde, la pantalla volvía al diploma del niño anterior sin reiniciar. Regla: después
+  // de una despedida lo único que puede venir es el nombre del niño siguiente.
+  await t.test('031: un diploma o una subida que llegan tarde no deshacen la salida (botón «Otra foto», espera de 60 s y subida)', async () => {
+    conDespedida = true
+    await page.evaluateOnNewDocument(() => {
+      // La prueba anterior deja la cámara denegada en esta página: aquí vuelve la cámara falsa.
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 480
+        const ctx = canvas.getContext('2d'); ctx.fillStyle = '#d53181'; ctx.fillRect(0, 0, 640, 480)
+        setInterval(() => ctx.fillRect(0, 0, 640, 480), 33)
+        return canvas.captureStream(30)
+      }
+      window.__pasosFeria = []
+      new MutationObserver(() => { const p = document.querySelector('main[data-step]')?.dataset.step; const l = window.__pasosFeria; if (p && l[l.length - 1] !== p) l.push(p) })
+        .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-step'] })
+      // Retiene las imágenes que se cargan por código (loadImage): así el diploma «llega tarde» a voluntad.
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')
+      window.__retenidas = []
+      Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get() { return src.get.call(this) },
+        set(valor) { if (window.__retener) window.__retenidas.push(() => src.set.call(this, valor)); else src.set.call(this, valor) } })
+      window.__soltar = () => { window.__retener = false; for (const f of window.__retenidas.splice(0)) f() }
+    })
+    const hastaQr = async () => {
+      await step('name')
+      await page.click('.feria-consent input')
+      await button('Saltar')
+      await step('roulette'); await button('¡Me gusta!')
+      await step('character'); await button('Continuar')
+      await step('camera'); await button('Tomar mi foto')
+      await page.waitForSelector('.feria-result'); await button('Guardar y ver mi QR')
+      await step('qr')
+    }
+    const trasDespedida = (pasos) => pasos.filter((p, i) => i > 0 && pasos[i - 1] === 'despedida' && p !== 'name')
+    await open('/?p=feria-prueba&modo=infantil&tema=estudio')
+    await hastaQr()
+    // Vía 1: el botón, en el mismo instante en que empieza a prepararse el diploma.
+    await page.evaluate(() => {
+      window.__pasosFeria.length = 0; window.__retener = true
+      const boton = (texto) => [...document.querySelectorAll('main button')].find((b) => b.textContent.includes(texto))
+      boton('Ver mi diploma').click(); boton('Otra foto').click()
+    })
+    await new Promise((r) => setTimeout(r, 700))
+    await page.evaluate(() => window.__soltar())
+    await page.waitForFunction(() => window.__pasosFeria.includes('name'), { timeout: 20000 })
+    let pasos = await page.evaluate(() => window.__pasosFeria.slice())
+    assert.deepEqual(trasDespedida(pasos), [], 'botón: después de la despedida solo puede venir el nombre: ' + pasos.join(' → '))
+    assert.equal(await page.$eval('input[maxlength]', (node) => node.value), '')
+    // Vía 2: la espera de 60 s (acortada a 900 ms en esta página) vence mientras el diploma se prepara.
+    await hastaQr()
+    await page.evaluate(() => {
+      window.__pasosFeria.length = 0; window.__retener = true
+      ;[...document.querySelectorAll('main button')].find((b) => b.textContent.includes('Ver mi diploma')).click()
+    })
+    await new Promise((r) => setTimeout(r, 2000))
+    await page.evaluate(() => window.__soltar())
+    await page.waitForFunction(() => window.__pasosFeria.includes('name'), { timeout: 20000 })
+    pasos = await page.evaluate(() => window.__pasosFeria.slice())
+    assert.deepEqual(trasDespedida(pasos), [], 'espera de 60 s: después de la despedida solo puede venir el nombre: ' + pasos.join(' → '))
+    // Vía 3: «Otra foto» de la cabecera mientras la foto se sube y la respuesta llega tarde.
+    await step('name')
+    await page.click('.feria-consent input')
+    await button('Saltar')
+    await step('roulette'); await button('¡Me gusta!')
+    await step('character'); await button('Continuar')
+    await step('camera'); await button('Tomar mi foto')
+    await page.waitForSelector('.feria-result')
+    subidaRetenida = []
+    await page.evaluate(() => {
+      window.__pasosFeria.length = 0
+      const boton = (texto) => [...document.querySelectorAll('main button')].find((b) => b.textContent.includes(texto))
+      boton('Guardar y ver mi QR').click(); boton('Otra foto').click()
+    })
+    await new Promise((r) => setTimeout(r, 1500))
+    const pendientes = subidaRetenida; subidaRetenida = null
+    for (const responder of pendientes) await responder()
+    await page.waitForFunction(() => window.__pasosFeria.includes('name') || window.__pasosFeria.includes('qr'), { timeout: 20000 })
+    await new Promise((r) => setTimeout(r, 1500))
+    pasos = await page.evaluate(() => window.__pasosFeria.slice())
+    assert.deepEqual(trasDespedida(pasos), [], 'subida: después de la despedida solo puede venir el nombre: ' + pasos.join(' → '))
+    conDespedida = false
   })
   assert.ok(uploads >= 3)
   assert.deepEqual(errors, [])

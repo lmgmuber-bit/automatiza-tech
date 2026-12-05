@@ -43,7 +43,7 @@ comandos de arriba antes de subir). Destino `cumpleclick.com/app/`:
 
 | Orden | Local (`CumpleBooth/dist/`) | Destino | Clase |
 |---|---|---|---|
-| 1 | `assets/feria-0MdGIVlB.js`, `assets/feria-e4Muk1_6.js`, `assets/feria-Dwjqh0qr.css`, `assets/girar-COieHsy3.js`, `assets/fonts-Du_oRGSD.js`, `assets/main-C_NZ9XiL.js`, `assets/registro-Bgh_BSKt.js`, `assets/cumpleclick-mark-C2JZLqUO.svg` (si no está) | `app/assets/` | OBLIGATORIO |
+| 1 | `assets/feria-B_P3Llrq.js`, `assets/feria-BaDdN9uP.js`, `assets/feria-Dwjqh0qr.css`, `assets/girar-CSVoTk9A.js`, `assets/fonts-BfX_vQ4P.js`, `assets/main-Cl0igC9X.js`, `assets/registro-CIJLwOyu.js`, `assets/cumpleclick-mark-C2JZLqUO.svg` (si no está) — build del arreglo de la revisión B, sobre `a3a4ebd` | `app/assets/` | OBLIGATORIO |
 | 2 | `index.html` | `app/index.html` | OBLIGATORIO, después de los trozos |
 | 2 | `feria.html` | `app/feria.html` | OBLIGATORIO, después de los trozos |
 | 2 | `registro.html` | `app/registro.html` | OBLIGATORIO (comparte el componente de íconos; su trozo cambió) |

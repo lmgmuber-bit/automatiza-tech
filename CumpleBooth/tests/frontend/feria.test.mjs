@@ -92,9 +92,13 @@ test('031: el abandono vigila el recorrido, no la intro, la despedida ni la espe
   for (const paso of ['name', 'menu', 'roulette', 'character', 'juego', 'camera', 'preview', 'asomate-elegir', 'asomate-capturar', 'asomate-preview']) assert.equal(abandonoVigila(paso), true, paso)
   for (const paso of ['welcome', 'despedida', 'qr', 'diploma']) assert.equal(abandonoVigila(paso), false, paso)
   assert.equal(ABANDONO_MS, 90000)
-  assert.equal(abandonoMs(undefined), 90000)
-  assert.equal(abandonoMs(3000), 3000)
-  for (const malo of [0, 100, -5, 'x', 600000, Infinity]) assert.equal(abandonoMs(malo), 90000, String(malo))
+  assert.equal(abandonoMs(undefined, 'localhost'), 90000)
+  assert.equal(abandonoMs(3000, 'localhost'), 3000)
+  assert.equal(abandonoMs(3000, '127.0.0.1'), 3000)
+  for (const malo of [0, 100, -5, 'x', 600000, Infinity]) assert.equal(abandonoMs(malo, 'localhost'), 90000, String(malo))
+  // Fuera de un servidor local el tiempo de prueba no se acepta nunca.
+  for (const host of ['cumpleclick.com', 'automatizatech.cl', 'localhost.evil.com', '']) assert.equal(abandonoMs(3000, host), 90000, host)
+  assert.equal(abandonoMs(3000), 90000)
 })
 test('031: «gira la tablet» solo en pantallas táctiles acostadas', () => {
   assert.equal(pideGirar(1280, 800, true), true)

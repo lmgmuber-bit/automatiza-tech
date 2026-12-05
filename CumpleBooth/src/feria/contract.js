@@ -60,10 +60,13 @@ export function entradaDirecta(mundos) {
 
 // Abandono a medio camino (031): 90 s sin tocar la pantalla y la tablet vuelve sola a «¿Cómo te llamas?» de la misma
 // temática. No corre mientras se ven la intro o la despedida (terminan solas) ni en el QR y el diploma, que ya tienen
-// su propia espera de 60 s. Las pruebas pueden acortarlo con `__ccFeriaAbandonoMs` (nunca por la URL).
+// su propia espera de 60 s. Las pruebas pueden acortarlo con `__ccFeriaAbandonoMs`, nunca por la URL y solo en un
+// servidor local: en cumpleclick.com siempre son 90 s.
 export const ABANDONO_MS = 90000
 export const abandonoVigila = (step) => !['welcome', 'despedida', 'qr', 'diploma'].includes(step)
-export function abandonoMs(override) {
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+export function abandonoMs(override, host = '') {
+  if (!LOCAL.has(String(host).toLowerCase())) return ABANDONO_MS
   const ms = Number(override)
   return Number.isFinite(ms) && ms >= 500 && ms <= ABANDONO_MS ? ms : ABANDONO_MS
 }

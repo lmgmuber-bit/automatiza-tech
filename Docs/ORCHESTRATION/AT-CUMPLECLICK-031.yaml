@@ -57,7 +57,17 @@ checks:
   pruebas_automaticas: "DONE 2026-12-05 por el autor — npm test, feria-browser y feria-integracion (backend local, PHP 8.2) en verde salvo la falla conocida y ajena «casa-munecas: falta musica-fondo.mp3»."
   centinela: NOT_RUN
   vigia: NOT_RUN
-  revision_b_codex: PEER_REVIEW_PENDING
+  revision_b_codex: >-
+    Primera vuelta 2026-12-05 sobre ac7cddb (Codex gpt-6.1-sol high, perfiles at-lienzo-codex y at-vigia-codex, lanzado
+    por at-contralor-claude): NO APTO. Hallazgo P2: «Otra foto» o la espera de 60 s entraban a la despedida mientras se
+    preparaba el diploma; al llegar el diploma (o el QR de la subida) tarde, la pantalla volvía a él sin reiniciar y con
+    los datos del niño anterior. Arreglo de Lienzo (claude-opus-5-5) en el commit «fix(cumpleclick): la salida de la feria
+    no se deshace…» sobre a3a4ebd: la salida no empieza con `locked` (botón, 60 s y abandono esperan otra vuelta), una
+    marca `saliendo` anula toda continuación tardía de prepare/save/showDiploma, y los botones de la pantalla final se
+    desactivan mientras hay trabajo. Pruebas nuevas en feria-browser (botón, 60 s y subida) en rojo contra el
+    FeriaBooth de a3a4ebd (despedida → diploma / despedida → qr) y en verde con el arreglo. El override de abandono ahora
+    solo se acepta en localhost. Segunda vuelta (B2) sobre el arreglo: PEER_REVIEW_PENDING. Mejora posterior anotada
+    por Codex, sin tocar: reserva sin clave idempotente (lib.ferias.php, MAX(numero)+1).
   prueba_en_tablets_reales: "NOT_RUN — Luis en la Tab A7 y la Tab A9+, de pie y en pantalla completa"
   camara_real: NOT_RUN
   impresion: "NOT_RUN — la Etapa 1 no toca la impresión"

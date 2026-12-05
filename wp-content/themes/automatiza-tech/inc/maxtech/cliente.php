@@ -40,6 +40,41 @@ function at_mx_email_unico(int $crm_id): string {
 	return $n === 1 ? $email : '';
 }
 
+/** Texto comparable: sin tildes, minúsculas, solo letras y números separados por un espacio. */
+function at_mx_norm_nombre($t): string {
+	$t = strtolower(remove_accents(wp_strip_all_tags((string) $t)));
+	return trim(preg_replace('/[^a-z0-9]+/', ' ', $t));
+}
+
+/** ¿Dos nombres (de persona o de empresa) son el mismo? Igualdad normalizada, o uno contenido en el otro si el corto tiene 6+ letras o 2+ palabras. */
+function at_mx_nombre_calza($a, $b): bool {
+	$a = at_mx_norm_nombre($a);
+	$b = at_mx_norm_nombre($b);
+	if ($a === '' || $b === '') {
+		return false;
+	}
+	if ($a === $b) {
+		return true;
+	}
+	[$corto, $largo] = strlen($a) <= strlen($b) ? [$a, $b] : [$b, $a];
+	if (strlen($corto) < 6 && substr_count($corto, ' ') < 1) {
+		return false;
+	}
+	return preg_match('/(^| )' . preg_quote($corto, '/') . '( |$)/', $largo) === 1;
+}
+
+/** Nombre y empresa del cliente del CRM (sin recortar), para cotejar datos que solo se encuentran por correo (H5). */
+function at_mx_identidad(int $crm_id): array {
+	global $wpdb;
+	$f = $wpdb->get_row($wpdb->prepare("SELECT nombre, empresa FROM {$wpdb->prefix}crm_clientes WHERE id = %d", $crm_id), ARRAY_A);
+	return $f ?: ['nombre' => '', 'empresa' => ''];
+}
+
+/** Un registro hallado solo por correo cuenta si su nombre o su empresa calzan con el cliente. */
+function at_mx_calza_cliente(array $ident, $nombre, $empresa = ''): bool {
+	return at_mx_nombre_calza($nombre, $ident['nombre']) || at_mx_nombre_calza($nombre, $ident['empresa']) || ($empresa !== '' && (at_mx_nombre_calza($empresa, $ident['empresa']) || at_mx_nombre_calza($empresa, $ident['nombre'])));
+}
+
 /** Ids de las fichas operativas enlazadas a un cliente del CRM. */
 function at_mx_fichas_ids(int $crm_id): array {
 	if (function_exists('at_cc_techs_de_crm')) {
@@ -144,12 +179,17 @@ function at_mx_cliente_propuestas(int $crm_id, array $contratos, array $planes):
 	}
 	// Solo lo que el cliente ya tiene en sus manos: ni borradores ni propuestas en preparación.
 	$filas = (array) $wpdb->get_results($wpdb->prepare(
-		"SELECT id, created_at, status, gamma_prompt_text FROM {$wpdb->prefix}automatiza_propuestas
-		 WHERE (" . implode(' OR ', $donde) . ") AND status IN ('sent','evaluando','aceptada','rechazada','contracted') ORDER BY id DESC LIMIT 10",
+		"SELECT id, created_at, status, gamma_prompt_text, client_name, company_name FROM {$wpdb->prefix}automatiza_propuestas
+		 WHERE (" . implode(' OR ', $donde) . ") AND status IN ('sent','evaluando','aceptada','rechazada','contracted') ORDER BY id DESC LIMIT 40",
 		...$args
 	), ARRAY_A);
 	$salida = [];
+	$ident = at_mx_identidad($crm_id);
 	foreach ($filas as $f) {
+		// Las vinculadas por contrato o plan se muestran siempre; las halladas solo por correo, solo si nombre o empresa calzan.
+		if (!in_array((int) $f['id'], $ids, true) && !at_mx_calza_cliente($ident, $f['client_name'], (string) $f['company_name'])) {
+			continue;
+		}
 		$d = function_exists('at_cc_json_de_payload') ? at_cc_json_de_payload((string) $f['gamma_prompt_text']) : json_decode((string) $f['gamma_prompt_text'], true);
 		$d = is_array($d) ? $d : [];
 		$precios = [];
@@ -165,7 +205,7 @@ function at_mx_cliente_propuestas(int $crm_id, array $contratos, array $planes):
 			'pricing_rows'  => array_slice($precios, 0, 15),
 		];
 	}
-	return $salida;
+	return array_slice($salida, 0, 10);
 }
 
 function at_mx_cliente_contratos(array $contratos): array {
@@ -260,19 +300,24 @@ function at_mx_cliente_reuniones(int $crm_id, array $contratos, array $propuesta
 		return [];
 	}
 	$filas = (array) $wpdb->get_results($wpdb->prepare(
-		"SELECT meeting_date, meeting_time, meeting_subject, status, meet_link FROM {$wpdb->prefix}automatiza_followup_meetings
-		 WHERE " . implode(' OR ', $donde) . ' ORDER BY meeting_date DESC, meeting_time DESC LIMIT 15',
+		"SELECT meeting_date, meeting_time, meeting_subject, status, meet_link, contrato_id, propuesta_id, client_name, company_name FROM {$wpdb->prefix}automatiza_followup_meetings
+		 WHERE " . implode(' OR ', $donde) . ' ORDER BY meeting_date DESC, meeting_time DESC LIMIT 60',
 		...$args
 	), ARRAY_A);
 	$salida = [];
+	$ident = at_mx_identidad($crm_id);
 	foreach ($filas as $f) {
+		$vinculada = in_array((int) $f['contrato_id'], $cids, true) || in_array((int) $f['propuesta_id'], $propuestas_ids, true);
+		if (!$vinculada && !at_mx_calza_cliente($ident, $f['client_name'], (string) $f['company_name'])) {
+			continue; // solo por correo y sin nombre ni empresa que calcen
+		}
 		$meet = (string) $f['meet_link'];
 		$salida[] = [
 			'fecha' => (string) $f['meeting_date'], 'hora' => substr((string) $f['meeting_time'], 0, 5), 'asunto' => at_mx_limpiar_texto($f['meeting_subject'], 160),
 			'estado' => (string) $f['status'], 'meet_link' => preg_match('#^https://meet\.google\.com/[a-z0-9-]+\z#i', $meet) ? $meet : '',
 		];
 	}
-	return $salida;
+	return array_slice($salida, 0, 15);
 }
 
 function at_mx_cliente_comprobantes(int $crm_id): array {
@@ -282,12 +327,16 @@ function at_mx_cliente_comprobantes(int $crm_id): array {
 	}
 	global $wpdb;
 	$filas = (array) $wpdb->get_results($wpdb->prepare(
-		"SELECT receipt_number, created_at, items_json, total FROM {$wpdb->prefix}automatiza_tech_receipts WHERE LOWER(TRIM(client_email)) = %s ORDER BY id DESC LIMIT 12",
+		"SELECT receipt_number, created_at, items_json, total, client_name FROM {$wpdb->prefix}automatiza_tech_receipts WHERE LOWER(TRIM(client_email)) = %s ORDER BY id DESC LIMIT 40",
 		$email
 	), ARRAY_A);
 	$permitidas = ['description', 'descripcion', 'name', 'nombre', 'quantity', 'cantidad', 'price', 'precio', 'unit_price', 'amount', 'total'];
 	$salida = [];
+	$ident = at_mx_identidad($crm_id);
 	foreach ($filas as $f) {
+		if (!at_mx_calza_cliente($ident, $f['client_name'])) {
+			continue; // mismo correo, otra persona o empresa
+		}
 		$items = [];
 		foreach ((array) json_decode((string) $f['items_json'], true) as $it) {
 			if (!is_array($it)) { continue; }
@@ -299,7 +348,7 @@ function at_mx_cliente_comprobantes(int $crm_id): array {
 		}
 		$salida[] = ['numero' => (string) $f['receipt_number'], 'fecha' => substr((string) $f['created_at'], 0, 10), 'items' => array_slice($items, 0, 15), 'total' => $f['total']];
 	}
-	return $salida;
+	return array_slice($salida, 0, 12);
 }
 
 /**

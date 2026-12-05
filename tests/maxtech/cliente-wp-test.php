@@ -42,6 +42,9 @@ $pa = mx_ins('automatiza_propuestas', ['client_email' => "otro-{$M}@example.test
 	'gamma_prompt_text' => $payload('Propuesta Alfa: ' . str_repeat('x', 1700), [['service' => 'Sitio web', 'price_label' => '$300.000', 'price_usd' => 321]])]);
 $pb = mx_ins('automatiza_propuestas', ['unique_link_id' => "lb{$M}", 'client_email' => $compartido, 'status' => 'aceptada', 'client_name' => "Beta {$M}", 'created_at' => $ahora, 'gamma_prompt_text' => $payload("SOLO-BETA {$M}", [['service' => 'Servicio de Beta', 'price_label' => '$1']])]);
 $pc = mx_ins('automatiza_propuestas', ['unique_link_id' => "lc{$M}", 'client_email' => "GAMMA-{$M}@Example.test ", 'status' => 'sent', 'client_name' => "Gamma {$M}", 'created_at' => $ahora, 'gamma_prompt_text' => $payload('Propuesta Gamma', [['service' => 'Café', 'price_label' => '$50.000']])]);
+$pf = mx_ins('automatiza_propuestas', ['unique_link_id' => "lf{$M}", 'client_email' => "gamma-{$M}@example.test", 'status' => 'sent', 'client_name' => 'Otra Persona Distinta', 'company_name' => 'Otra Empresa SpA', 'created_at' => $ahora, 'gamma_prompt_text' => $payload("PROPUESTA-AJENA-MISMO-CORREO {$M}", [['service' => 'Servicio ajeno', 'price_label' => '$9']])]);
+// Misma propuesta de empresa que sí calza por empresa aunque el nombre difiera
+$pg = mx_ins('automatiza_propuestas', ['unique_link_id' => "lg{$M}", 'client_email' => "gamma-{$M}@example.test", 'status' => 'sent', 'client_name' => 'Asistente Administrativa', 'company_name' => "empresa  GAMMA {$M}", 'created_at' => $ahora, 'gamma_prompt_text' => $payload('Propuesta por empresa que calza', [['service' => 'Servicio por empresa', 'price_label' => '$7']])]);
 $pd = mx_ins('automatiza_propuestas', ['unique_link_id' => "ld{$M}", 'client_email' => "nadie-{$M}@example.test", 'status' => 'sent', 'created_at' => $ahora, 'gamma_prompt_text' => $payload('Propuesta de nadie', [])]);
 
 $pe = mx_ins('automatiza_propuestas', ['unique_link_id' => "le{$M}", 'client_email' => "gamma-{$M}@example.test", 'status' => 'borrador', 'created_at' => $ahora, 'gamma_prompt_text' => $payload('BORRADOR-SIN-ENVIAR de Gamma', [])]);
@@ -71,12 +74,15 @@ mx_ins('at_entregable_versiones', ['entregable_id' => $eb, 'numero' => 1, 'url' 
 $reu = fn(array $x) => mx_ins('automatiza_followup_meetings', $x + ['client_name' => 'X', 'meeting_date' => date('Y-m-d', strtotime('+3 days')), 'meeting_time' => '10:00:00', 'meeting_subject' => 'Reunión', 'status' => 'scheduled', 'notes' => 'CANARIO-NOTAS-REU', 'google_event_id' => 'CANARIO-GEV', 'invitees_emails' => 'CANARIO-INV@example.test', 'created_at' => $ahora]);
 $reu(['client_email' => "ajeno1-{$M}@example.test", 'contrato_id' => $ca, 'meeting_subject' => "Reunión por contrato A {$M}", 'meet_link' => 'https://meet.google.com/abc-defg-hij']);
 $reu(['client_email' => "ajeno2-{$M}@example.test", 'propuesta_id' => $pa, 'meeting_subject' => "Reunión por propuesta A {$M}"]);
-$reu(['client_email' => "gamma-{$M}@example.test", 'meeting_subject' => "Reunión de Gamma {$M}"]);
+$reu(['client_email' => "gamma-{$M}@example.test", 'client_name' => "Gamma {$M}", 'meeting_subject' => "Reunión de Gamma {$M}"]);
+// Mismo correo único de Gamma pero de OTRA persona/empresa (p. ej. un gmail compartido): no debe mostrarse
+$reu(['client_email' => "gamma-{$M}@example.test", 'client_name' => 'Otra Persona Distinta', 'company_name' => 'Otra Empresa SpA', 'meeting_subject' => "Reunión AJENA por correo {$M}"]);
 $reu(['client_email' => $compartido, 'meeting_subject' => "Reunión por email compartido {$M}"]);
 $reu(['client_email' => "ajeno3-{$M}@example.test", 'contrato_id' => $cb, 'meeting_subject' => "Reunión SOLO-BETA {$M}"]);
 
 // Comprobantes: por email único (Gamma) y por email compartido
-mx_ins('automatiza_tech_receipts', ['receipt_number' => "CP-{$M}-1", 'client_name' => 'Gamma', 'client_email' => "gamma-{$M}@example.test", 'client_tax_id' => 'CANARIO-TAXID', 'items_json' => wp_json_encode([['description' => 'Mantención', 'quantity' => 1, 'price' => 50000, 'interno' => 'CANARIO-ITEM']]), 'subtotal' => 50000, 'iva' => 9500, 'total' => 59500, 'pdf_path' => 'CANARIO-PDFPATH', 'download_token' => 'CANARIO-DLTOKEN', 'status' => 'valid', 'created_at' => $ahora]);
+mx_ins('automatiza_tech_receipts', ['receipt_number' => "CP-{$M}-AJENO", 'client_name' => 'Otra Persona Distinta', 'client_email' => "gamma-{$M}@example.test", 'items_json' => '[]', 'subtotal' => 1, 'iva' => 0, 'total' => 1, 'status' => 'valid', 'created_at' => $ahora]);
+mx_ins('automatiza_tech_receipts', ['receipt_number' => "CP-{$M}-1", 'client_name' => "gamma {$M}", 'client_email' => "gamma-{$M}@example.test", 'client_tax_id' => 'CANARIO-TAXID', 'items_json' => wp_json_encode([['description' => 'Mantención', 'quantity' => 1, 'price' => 50000, 'interno' => 'CANARIO-ITEM']]), 'subtotal' => 50000, 'iva' => 9500, 'total' => 59500, 'pdf_path' => 'CANARIO-PDFPATH', 'download_token' => 'CANARIO-DLTOKEN', 'status' => 'valid', 'created_at' => $ahora]);
 mx_ins('automatiza_tech_receipts', ['receipt_number' => "CP-{$M}-2", 'client_name' => 'Compartido', 'client_email' => $compartido, 'items_json' => '[]', 'subtotal' => 1, 'iva' => 0, 'total' => 1, 'status' => 'valid', 'created_at' => $ahora]);
 
 // ---------- Pruebas ----------
@@ -120,8 +126,10 @@ ok(mb_strlen((string) $A['propuestas'][0]['solution_text']) <= 1500, 'solution_t
 ok(($A['propuestas'][0]['pricing_rows'][0]['servicio'] ?? '') === 'Sitio web' && ($A['propuestas'][0]['pricing_rows'][0]['precio'] ?? '') === '$300.000', 'pricing_rows con servicio y precio, sin otras claves');
 ok(strpos($jA, 'Servicio de Beta') === false, 'A no ve la propuesta de B aunque compartan email (email ambiguo)');
 ok(count($B['propuestas']) === 1 && strpos($jB, 'SOLO-BETA') !== false, 'B ve su propuesta por contrato/plan');
-ok(count($C['propuestas']) === 1 && $C['propuestas'][0]['pricing_rows'][0]['servicio'] === 'Café', 'C ve su propuesta por email único (normalizado)');
-ok(count($C['propuestas']) === 1 && strpos(wp_json_encode($C), 'BORRADOR-SIN-ENVIAR') === false, 'una propuesta en borrador no se muestra al cliente');
+ok(in_array('Café', array_column(array_merge(...array_column($C['propuestas'], 'pricing_rows')), 'servicio'), true), 'C ve su propuesta por email único cuando el nombre calza (normalizado)');
+ok(strpos(wp_json_encode($C), 'PROPUESTA-AJENA-MISMO-CORREO') === false && strpos(wp_json_encode($C), 'Servicio ajeno') === false, 'una propuesta con el mismo correo pero otro nombre y empresa no se muestra (H5)');
+ok(strpos(wp_json_encode($C), 'Servicio por empresa') !== false, 'si calza la empresa, aunque el nombre difiera, sí se muestra');
+ok(count($C['propuestas']) === 2 && strpos(wp_json_encode($C), 'BORRADOR-SIN-ENVIAR') === false, 'una propuesta en borrador no se muestra al cliente');
 ok($D['propuestas'] === [], 'D no ve la propuesta de C ni la de nadie');
 
 echo "-- entregables\n";
@@ -134,8 +142,10 @@ echo "-- reuniones y comprobantes\n";
 $asuntos = array_column($A['reuniones'], 'asunto');
 ok(in_array("Reunión por contrato A {$M}", $asuntos, true) && in_array("Reunión por propuesta A {$M}", $asuntos, true), 'A ve reuniones por su contrato y por su propuesta');
 ok(!in_array("Reunión por email compartido {$M}", $asuntos, true) && strpos($jA, 'Reunión SOLO-BETA') === false, 'el email compartido no trae reuniones (ni a A ni a B)');
-ok(in_array("Reunión de Gamma {$M}", array_column($C['reuniones'], 'asunto'), true), 'C ve su reunión por email único');
+ok(in_array("Reunión de Gamma {$M}", array_column($C['reuniones'], 'asunto'), true), 'C ve su reunión por email único con nombre que calza');
+ok(!in_array("Reunión AJENA por correo {$M}", array_column($C['reuniones'], 'asunto'), true), 'la reunión del mismo correo pero de otra persona no se muestra (H5)');
 ok($D['reuniones'] === [] && $D['comprobantes'] === [], 'D no ve reuniones ni comprobantes de C');
+ok(strpos(wp_json_encode($C), 'CP-' . $M . '-AJENO') === false, 'el comprobante del mismo correo pero de otro nombre no se muestra (H5)');
 ok(count($C['comprobantes']) === 1 && $C['comprobantes'][0]['numero'] === "CP-{$M}-1" && (int) $C['comprobantes'][0]['total'] === 59500, 'C ve su comprobante por email único');
 ok($A['comprobantes'] === [] && $B['comprobantes'] === [], 'con email compartido, ningún comprobante');
 ok(in_array('https://meet.google.com/abc-defg-hij', array_column($A['reuniones'], 'meet_link'), true), 'la reunión trae su enlace de Meet');

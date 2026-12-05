@@ -74,7 +74,9 @@ checks:
   prueba_en_tablets_reales: "NOT_RUN — Luis en la Tab A7 y la Tab A9+, de pie y en pantalla completa"
   camara_real: NOT_RUN
   impresion: "NOT_RUN — la Etapa 1 no toca la impresión"
-  despliegue_prod: "NOT_RUN — requiere OK de Luis, cotejo previo, respaldo y verificación"
+  despliegue_prod: "DONE 2026-12-05 11:23 — Confeti (claude-fable-5-2 / claude-opus-5-5), con el OK de Luis en el chat. Rama en 8e4fdfb; cotejo previo limpio; respaldo ~/respaldos/feria-tablet-antes-20261205-1123.tar.gz; sha256 18 de 18; urls críticas sin cambios; 7 de 8 videos a 1080 por el CDN (despedida en caché vieja: falta vaciar el CDN en hPanel). Detalle en el FTP-MANIFEST."
+  boton_empezar_de_nuevo: "DONE 2026-12-05 (954c6e3, 8e4fdfb) — pedido de Luis; la cabecera muestra solo el logo cuando están las dos salidas. Sin revisión de Codex (cambio de texto y CSS); cubierto por feria-browser y feria-kiosco.cjs."
+  prueba_higgsfield: "DONE 2026-12-05 — Kling O3 video-edit sobre la despedida (request 01a24654-fab3-7e66-a8dd-a639a25e06c6): 1080x1920, mismo audio, US$ 0,37 (Finanzas id 96). No se ve mejor que la mejora gratis: no se pagan los otros 7."
   videos_1080: "DONE 2026-12-05 en la rama (4e81057) — orquestador, ffmpeg local (lanczos + nitidez, crf 23), mismo audio y duración, sin gasto. Mejora con IA: la API de Higgsfield no tiene subir resolución; su edición de video con Kling costaría US$ 0,084/s de lista y no se probó (espera el OK de Luis)."
   enlace_sin_mundo: "DONE 2026-12-05 (a3a4ebd) — orquestador: un evento abierto como ?p=<slug> sin tema va al selector. Origen: la feria de prueba de Luis en PROD abría la primera temática de su lista."
   etapa_2: "NOT_RUN — videos (cotizar con muestra antes/después), íconos Phosphor en vez de emojis, peso de la ruleta; cada una con su OK"

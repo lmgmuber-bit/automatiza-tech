@@ -21,7 +21,25 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
-## NO DESPLEGADO — Feria en tablet (AT-CUMPLECLICK-031, Etapa 1, 2026-12-05)
+## DESPLEGADO 2026-12-05 11:23 — Feria en tablet (AT-CUMPLECLICK-031, Etapa 1, 2026-12-05)
+
+**EN PROD desde el 5-dic-2026 a las 11:23** (`cumpleclick.com/app/`), con el OK de Luis en el chat, desde la rama
+`claude/feria-navidad-tablet` en `8e4fdfb`. Subió Confeti por SSH con llave, con
+`C:/Users/luis_/respaldos/deploy-scripts/2026-12-05-cumpleclick-feria-tablet/desplegar_feria_tablet.py`.
+
+- **Cotejo previo:** `index.html`, `feria.html` y `registro.html` de PROD eran el build del 3-dic y los 8 videos eran
+  los de `7b6d2d9`. 11 archivos de `dist/` difieren de PROD y NO se subieron (los que PROD tiene adelante o son datos:
+  `.htaccess`, `data/*.json`, `lib.cliente.php` y el juego Impulso, que vive en su propio repositorio).
+- **Subido, en orden:** 7 trozos nuevos de `assets/` (`feria-B2z5f6Jd.css`, `feria-BFi_p9_m.js`, `feria-DtQVwAR6.js`,
+  `fonts-CRCF0DRo.js`, `girar-CruYj8Zy.js`, `main-kQ1QKMoA.js`, `registro-CXJpCeA0.js`), los 8 `themes/navidad/*.mp4` y
+  al final los tres HTML. sha256 18 de 18 en el servidor; sin temporales.
+- **Respaldo:** `~/respaldos/feria-tablet-antes-20261205-1123.tar.gz` (los tres HTML y los 8 videos). Volver atrás:
+  `tar xzf` de ese archivo dentro de `app/`; los trozos nuevos pueden quedarse.
+- **Desde afuera:** las 10 direcciones de `scripts/urls-criticas.py` siguen igual; los tres HTML piden los trozos nuevos
+  y los 7 responden 200. Videos por el CDN: 7 de 8 llegan a 1080 px; `despedida-navidad.mp4` seguía en caché con la
+  versión de 720 px (HIT) a las 11:30: **hay que vaciar el caché del CDN en hPanel** y volver a comprobarlo.
+- **No probado en PROD:** el recorrido completo con una feria real, la Tab A7 y la Tab A9+, la cámara real a 1920 px y
+  la impresión.
 
 Rama `claude/feria-navidad-tablet` desde `7b6d2d9` (lo que corre en PROD). Solo frontend: sin PHP, sin base, sin migración.
 Lo implementó Lienzo (at-lienzo-claude, claude-opus-5-5). Ticket `Docs/ORCHESTRATION/AT-CUMPLECLICK-031.yaml`.

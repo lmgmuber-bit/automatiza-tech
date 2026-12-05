@@ -21,6 +21,58 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
+## NO DESPLEGADO — Feria en tablet (AT-CUMPLECLICK-031, Etapa 1, 2026-12-05)
+
+Rama `claude/feria-navidad-tablet` desde `7b6d2d9` (lo que corre en PROD). Solo frontend: sin PHP, sin base, sin migración.
+Lo implementó Lienzo (at-lienzo-claude, claude-opus-5-5). Ticket `Docs/ORCHESTRATION/AT-CUMPLECLICK-031.yaml`.
+
+Qué cambia:
+- **Al terminar un niño** («Otra foto» en la pantalla final, la espera de 60 s o el fin de la despedida) la tablet vuelve sola
+  a «¿Cómo te llamas?» de la misma temática, sin recargar: todo en blanco y la autorización del adulto se pide de nuevo.
+  Música, pantalla completa y videos ya bajados siguen. «Inicio del evento» (cabecera y pantalla final) es la vuelta a la
+  portada de siempre. Evento con un solo modo y un solo mundo: la portada entra directo al kiosco. A los 90 s sin tocar a
+  medio camino, vuelve al nombre (no corre en la intro, la despedida ni el QR).
+- **Tamaños** de `src/feria/feria.css` en `cqw` (antes `vw`). Aviso «Gira la tablet» si está acostada (no bloquea).
+- Ruleta «elegir personaje» opaca, «Continuar» del saludo bajo la cabecera, mandos de Asómate legibles y botones de
+  cuántos se asoman ≥ 48 px, sin recuadro de foco en títulos. Todo acotado a `.feria-kiosco`: las fiestas no cambian.
+- **Nitidez:** QR a 1.024 px (antes 420); la cámara de la feria pide 1920×1440 y Asómate en la feria 1920×1080 (ideal).
+  En las fiestas, `Capture` sigue pidiendo 1280×720.
+
+Archivos (build local del 2026-12-05; **los nombres con hash cambian en cada build**: sacar la lista de nuevo con los
+comandos de arriba antes de subir). Destino `cumpleclick.com/app/`:
+
+| Orden | Local (`CumpleBooth/dist/`) | Destino | Clase |
+|---|---|---|---|
+| 1 | `assets/feria-0MdGIVlB.js`, `assets/feria-e4Muk1_6.js`, `assets/feria-Dwjqh0qr.css`, `assets/girar-COieHsy3.js`, `assets/fonts-Du_oRGSD.js`, `assets/main-C_NZ9XiL.js`, `assets/registro-Bgh_BSKt.js`, `assets/cumpleclick-mark-C2JZLqUO.svg` (si no está) | `app/assets/` | OBLIGATORIO |
+| 2 | `index.html` | `app/index.html` | OBLIGATORIO, después de los trozos |
+| 2 | `feria.html` | `app/feria.html` | OBLIGATORIO, después de los trozos |
+| 2 | `registro.html` | `app/registro.html` | OBLIGATORIO (comparte el componente de íconos; su trozo cambió) |
+
+`album.html`, `carteles.html` y `cartel-qr.html` salen idénticos al build de `7b6d2d9`: no se suben. No subir
+`scripts/responsivo/feria-kiosco.cjs`, pruebas ni docs.
+
+Respaldo antes de subir: `app/index.html`, `app/feria.html` y `app/registro.html` a `~/respaldos/` con fecha; los trozos
+viejos de `app/assets/` se quedan (rollback = volver a poner los tres HTML). Cotejar antes PROD contra `7b6d2d9` y correr
+`scratchpad/urls-criticas.py antes/despues`.
+
+Probado (Chrome de escritorio, cámara falsa, servidor local con SQLite, sin tocar PROD):
+- `scripts/responsivo/feria-kiosco.cjs` (24 pantallas, 28 con dos mundos) en 360×740, 390×844, 412×915, 800×1280,
+  800×1333 y 1280×800: 0 controles fuera y 0 bajo 44 px de pie (antes: 7 fuera y 6 chicos en 360; 6 chicos en 390 y
+  412). Tablet: letra mínima 16 px (antes 14), títulos 49–51 px, cabecera 19–20 px, botones ≥ 56 px, QR natural 1.024
+  pintado a 778–810 px (antes 420 → 618–643, estirado ×1,5). Acostada: 1 fuera (la cámara), con el aviso de girar.
+- Comprobaciones del recorrido en los seis tamaños y en un evento de dos mundos + adultos: «Otra foto» → despedida →
+  nombre de la misma temática en blanco y con la autorización sin marcar; «Inicio del evento» → portada; entrada directa
+  con un solo mundo (y con dos, pasa por experiencia y mundo); abandono → nombre.
+- `npm test`: 465 pasan, 1 falla conocida y ajena (casa-munecas sin `musica-fondo.mp3`). `feria-browser` con casos nuevos
+  y `feria-integracion` (backend real, PHP 8.2) en verde.
+- Fiesta normal con Navidad, build de `7b6d2d9` contra la rama, en 800×1280 y 390×844 (intro, lista de invitados, «es tu
+  turno»): mismos elementos, medidas y colores salvo ±1 px de la animación del botón.
+- Composición de la foto con cámara falsa de 1920×1440: 174–204 ms contra 195–327 ms con 1280×960 (no se volvió lenta).
+
+No probado: Tab A7 y Tab A9+ reales (de pie y en pantalla completa), cámara real (qué resolución entrega de verdad y
+cuánto tarda la composición en la tablet), Asómate de una fiesta con el detector y la impresión. La ruleta y el Asómate de
+una fiesta normal no se alcanzaron en la comparación automática (sus reglas nuevas están acotadas a `.feria-kiosco`).
+
 ## Registro Civil del Jardín: dos días, Selphy 2 por hoja y carnets con jardín, DESPLEGADO 2026-11-12 08:14
 
 Lo corrió Luis con `desplegar-carnets-voz.py` (respaldo `~/respaldos/app-antes-carnets-20261112-0814.tar.gz`; antes, 2026-11-11 21:17). Contadores por trámite y por día (A-001 cada día), «Nº dd-mm-001» en el carnet con la fecha de emisión, lista visible el día de la feria y el siguiente, título con el nombre del jardín, paisaje de Chile en los certificados, pie con Instagram y web, JPEG a 300 ppp, cabina con 2 carnets por hoja 100×148 mm, galería con papel 10×15 horizontal en eventos, Eliminar foto, Repetir bienvenida (tótem y cabina). Fila reiniciada con `reiniciar si` (0 turnos). Verificado desde afuera: `registro.html` sirve el mismo trozo que el build local; CDN MISS con no-store. No probado: Selphy real, tablets.

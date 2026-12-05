@@ -1,0 +1,88 @@
+ticket_id: AT-CUMPLECLICK-031
+title: "Feria navideña lista para la tablet: vuelta sola al nombre de la temática, tamaños en cqw y nitidez sin costo"
+origin: direct_luis
+portfolio: "AT"
+priority: P1
+status: IN_PROGRESS
+
+governance:
+  professional_standard: "Docs/ENGINEERING_STANDARDS/PROFESSIONAL_ENGINEERING_STANDARD.md"
+  quality_gate: C2
+
+objective: >
+  Que el kiosco de feria (evento navideño del jardín esta semana o la próxima, y después centros comerciales) se use
+  cómodo en las tablets de 10 y 11 pulgadas (Tab A7 800×1333 y Tab A9+ 800×1280, de pie): al terminar un niño, la tablet
+  vuelve sola a «¿Cómo te llamas?» de la misma temática pidiendo otra vez la autorización del adulto; la portada del
+  evento queda aparte; letras y botones a la medida de la tablet; QR y cámara más nítidos sin gastar.
+owner: claude
+reviewer: luis
+active_orchestrator: claude
+
+routing:
+  clase: C2
+  riesgo: medio
+  incertidumbre: media
+  reversibilidad: reversible
+  ruta: "C2 · riesgo medio (kiosco en PROD, evento cercano) · incert. media · reversible con respaldo → Confeti (orquestador) planifica y mide; implementa at-lienzo-claude con claude-opus-5-5 por pedido expreso de Luis"
+
+ownership:
+  current_owner: claude
+  previous_owners: []
+  takeover_allowed: false
+  takeover_count: 0
+  takeover_reason: null
+  urgency: alta
+  resolution_status: pending
+  reassignment_authorized_by: null
+  handoff_ref: "Plan aprobado (fuera del repo): ~/.claude/plans/composed-singing-pine.md"
+  handoff_quality: COMPLETE
+
+approvals:
+  - date: "2026-12-05"
+    by: luis
+    what: "Plan de dos etapas. Al terminar, la tablet vuelve sola a «¿Cómo te llamas?» de la temática; botón aparte al inicio del evento. Tablet acostada: aviso «gira la tablet». Videos: cotizar primero, sin gasto sin OK. Primero lo indispensable (Etapa 1)."
+
+cargos:
+  lienzo: "Etapa 1 completa (bloques A navegación, B tamaños, C cortes y detalles, D nitidez sin costo) — at-lienzo-claude, claude-opus-5-5"
+  centinela: "Medición antes/después con scripts/responsivo/feria-kiosco.cjs y las suites del kiosco"
+  vigia: "Que la autorización del adulto no se herede entre niños (abandono, reinicio, entrada directa)"
+  contralor: "Trazabilidad y revisión B: Codex revisa lo que implementó Claude (at-contralor-claude / at-contralor-codex)"
+  no_activados: "Forja (sin servidor ni PHP), Balance (Etapa 1 sin gasto; los videos de la Etapa 2 sí lo llevarán), Plano (sin video en la Etapa 1), Atlas y Nexo (plan del orquestador)"
+
+checks:
+  plan_aprobado_por_luis: "DONE 2026-12-05"
+  etapa_1_implementada: "DONE 2026-12-05 en la rama, sin desplegar — at-lienzo-claude (claude-opus-5-5). Ver CumpleBooth/docs/FTP-MANIFEST.md, sección «NO DESPLEGADO — Feria en tablet»."
+  medicion_autor: "DONE 2026-12-05 — el mismo Lienzo corrió feria-kiosco.cjs en 360, 390, 412, 800×1280, 800×1333 y 1280×800 con cámara falsa, más un evento de dos mundos y modo adulto. Es medición del autor, no independiente."
+  medicion_orquestador: "PENDIENTE — Confeti (mismo host Claude; no cuenta como revisión cruzada)"
+  pruebas_automaticas: "DONE 2026-12-05 por el autor — npm test, feria-browser y feria-integracion (backend local, PHP 8.2) en verde salvo la falla conocida y ajena «casa-munecas: falta musica-fondo.mp3»."
+  centinela: NOT_RUN
+  vigia: NOT_RUN
+  revision_b_codex: PEER_REVIEW_PENDING
+  prueba_en_tablets_reales: "NOT_RUN — Luis en la Tab A7 y la Tab A9+, de pie y en pantalla completa"
+  camara_real: NOT_RUN
+  impresion: "NOT_RUN — la Etapa 1 no toca la impresión"
+  despliegue_prod: "NOT_RUN — requiere OK de Luis, cotejo previo, respaldo y verificación"
+  etapa_2: "NOT_RUN — videos (cotizar con muestra antes/después), íconos Phosphor en vez de emojis, peso de la ruleta; cada una con su OK"
+
+scope:
+  allowed_files:
+    - "CumpleBooth/src/feria/**"
+    - "CumpleBooth/src/App.jsx (solo la resolución que pide Capture, con el valor de siempre por omisión)"
+    - "CumpleBooth/src/registro/Icon.jsx (tres trazos Phosphor 2.1.1 más)"
+    - "CumpleBooth/scripts/responsivo/feria-kiosco.cjs"
+    - "CumpleBooth/tests/frontend/feria*.mjs"
+    - "CumpleBooth/docs/FTP-MANIFEST.md"
+    - "Docs/ORCHESTRATION/AT-CUMPLECLICK-031.yaml"
+  forbidden_files:
+    - "src/styles.css y las piezas de las fiestas: lo compartido se ajusta con reglas acotadas a .feria-kiosco"
+    - "Videos, emojis generales y peso de la ruleta (Etapa 2)"
+    - "PHP, base y migraciones"
+    - "Nombres reales de niños, jardines o clientes en archivos versionados"
+    - ".claude/launch.json y graphify-out/"
+  locked_files: []
+  branch: "claude/feria-navidad-tablet"
+  base_commit: "7b6d2d9"
+  depends_on: []
+  notes: >
+    Base = lo que corre en PROD (integración de diciembre, 7b6d2d9). Sin push, sin PROD y sin merge. La temática Navidad
+    es de la sesión «Confeti · temática Navidad»; esta rama no toca sus archivos de temática.

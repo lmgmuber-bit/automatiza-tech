@@ -21,6 +21,21 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
+## DESPLEGADO 2026-12-05 15:37 — Foto de todos en la feria
+
+**EN PROD desde el 5-dic-2026 a las 15:37**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `d372d35`.
+Luis probó la feria de Navidad y solo había dos fotos: la grupal existía solo en el kiosco de fiestas. Ahora es la tercera
+opción del menú cuando la temática trae `grupal` (reusa `GrupalPreview` y el aviso «Pon la tablet acostada»; en niños pide
+que los adultos de todos los niños de la foto lo autoricen; sale con número, recuerdo y QR, sin diploma).
+
+- **Script:** `C:/Users/luis_/respaldos/deploy-scripts/2026-12-05-cumpleclick-feria-grupal/desplegar_feria_grupal.py`.
+  Cotejo: cada HTML de PROD pedía los trozos del pase de las 11:23. `assets/invitation.css` difiere de PROD y NO se subió.
+- **Subido:** 7 trozos (`feria-BGF9mvDw.js`, `feria-DAej3eTy.css`, `feria-DzSTVFBy.js`, `fonts-OYwLc_6M.js`, `girar-DEUpuyst.js`,
+  `main-D55tYW8u.js`, `registro-BxIHqdQh.js`) y al final los tres HTML. sha256 10 de 10, sin temporales.
+- **Respaldo:** `~/respaldos/feria-grupal-antes-20261205-1537.tar.gz` (los tres HTML). Volver atrás: `tar xzf` dentro de `app/`.
+- **Desde afuera:** urls críticas sin cambios; los HTML piden los trozos nuevos (CDN `DYNAMIC`) y los 7 responden 200.
+- **No probado en PROD:** tablets reales, cámara real con un grupo e impresión.
+
 ## DESPLEGADO 2026-12-05 11:23 — Feria en tablet (AT-CUMPLECLICK-031, Etapa 1, 2026-12-05)
 
 **EN PROD desde el 5-dic-2026 a las 11:23** (`cumpleclick.com/app/`), con el OK de Luis en el chat, desde la rama

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import FeriaBooth from './feria/FeriaBooth.jsx'
 import { apiQuery, faltaElegirMundo, feriaFromResponse, returnUrl } from './feria/contract.js'
-import { loadImage } from './feria/media.js'
+import { cargarLogoOrganizador, dibujarSelloOrganizador, loadImage } from './feria/media.js'
 import { createFeriaPhoto } from './feria/photo.js'
 import { ensureCanvasFonts } from './fonts.js'
 import { applyThemeColors } from './themeVars.js'
@@ -531,13 +531,14 @@ async function composeFeriaPhoto(source, name, person, filter, segmenter) {
 }
 
 async function composeFeriaDiploma(name, person, heroe = null) {
-  await Promise.all([ensureCanvasFonts(), preloadBrandLogo()])
+  // El logo del organizador (031) va como sello; si no llega, el diploma sale como siempre (cargarLogoOrganizador nunca falla).
+  const [, , sello] = await Promise.all([ensureCanvasFonts(), preloadBrandLogo(), cargarLogoOrganizador(FERIA)])
   // Asómate: el diploma se arma sobre la escena del niño convertido en personaje, como en DiplomaScreen.
-  if (heroe) return composeDiploma(name, null, await loadImage(heroe).catch(() => null))
+  if (heroe) return composeDiploma(name, null, await loadImage(heroe).catch(() => null), sello)
   const [winner, hero] = await Promise.all([
     loadImage(CHAR_IMG[person?.name]).catch(() => null), loadImage(CHAR_PNG[person?.name]).catch(() => null),
   ])
-  return composeDiploma(name, winner, hero)
+  return composeDiploma(name, winner, hero, sello)
 }
 
 function NoPartyScreen() {
@@ -5896,7 +5897,9 @@ function composeRecuerdito(invitado = '', prediction = null, score = 0, backgrou
   return exportarFoto(canvas)
 }
 
-function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null) {
+// `selloOrganizador`: logo del organizador de un evento (feria, 031). Solo lo pasa composeFeriaDiploma; en un cumpleaños
+// queda en null y el diploma no cambia.
+function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null, selloOrganizador = null) {
   const W = 1080
   const H = 1920
   const c = document.createElement('canvas')
@@ -6022,7 +6025,10 @@ function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null) {
     // de CumpleClick y los dos se encimaban.
     const eq = m + W * 0.03
     drawStarSeal(ctx, eq, eq, W * 0.052, accent, yellow)
-    drawStarSeal(ctx, W - eq, eq, W * 0.052, accent, yellow)
+    // Con logo del organizador, su sello reemplaza a la estrella de la derecha: arriba, fuera del título y de la figura
+    // (que vive en la banda 0,29-0,79 del alto).
+    if (selloOrganizador) dibujarSelloOrganizador(ctx, selloOrganizador, W - m - W * 0.06, m + W * 0.06, W * 0.075)
+    else drawStarSeal(ctx, W - eq, eq, W * 0.052, accent, yellow)
   } else {
     // Marco decorativo dorado (doble línea)
     ctx.save()
@@ -6128,7 +6134,10 @@ function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null) {
 
   // Sello inferior + agradecimiento final. El sello no va con la foto del héroe: caería
   // justo sobre las piernas del personaje.
-  if (!hayHeroe) drawStarSeal(ctx, W / 2, H * 0.8, W * 0.105, dark1, yellow)
+  // En un evento con logo, el sello de abajo es el del organizador: entre la línea del evento y el agradecimiento,
+  // donde iba la estrella, sin tapar el nombre ni el personaje.
+  if (!hayHeroe && selloOrganizador) dibujarSelloOrganizador(ctx, selloOrganizador, W / 2, H * 0.8, W * 0.12)
+  else if (!hayHeroe) drawStarSeal(ctx, W / 2, H * 0.8, W * 0.105, dark1, yellow)
   ctx.font = `700 ${Math.round(W * F.gracias)}px 'Baloo 2', system-ui, sans-serif`
   drawDiplomaText('¡Gracias por celebrar con nosotros!', W / 2, H * Y.gracias, W * 0.0035)
 

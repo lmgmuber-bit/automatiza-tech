@@ -2,12 +2,31 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { deflateSync } from 'node:zlib'
 import { createServer } from 'vite'
 import puppeteer from 'puppeteer-core'
 
 const chrome = process.env.CHROME_PATH || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync)
 const root = resolve(import.meta.dirname, '../..')
-const feria = { slug: 'feria-prueba', nombre: 'Encuentro de Primavera', recuerdo: 'Un recuerdo del Encuentro de Primavera', organizador: 'Equipo local', organizador_ig: '@encuentro', fecha: '2026-09-26', fecha_texto: '26 sep 2026' }
+// PNG 120 × 40 rojo puro, armado a mano con zlib para no depender de un archivo ni de un logo real.
+const LOGO_PNG = (() => {
+  const crc = (buf) => { let c = ~0; for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)) } return ~c >>> 0 }
+  const trozo = (tipo, datos) => { const t = Buffer.concat([Buffer.from(tipo), datos]); const largo = Buffer.alloc(4); largo.writeUInt32BE(datos.length); const c = Buffer.alloc(4); c.writeUInt32BE(crc(t)); return Buffer.concat([largo, t, c]) }
+  const w = 120, h = 40, ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2
+  const fila = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: w }, () => [255, 0, 0]).flat())])
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), trozo('IHDR', ihdr), trozo('IDAT', deflateSync(Buffer.concat(Array(h).fill(fila)))), trozo('IEND', Buffer.alloc(0))])
+})()
+// `logo` (031, 5-dic): logo inventado del organizador, un rectángulo rojo puro que la página sirve más abajo.
+const feria = { slug: 'feria-prueba', nombre: 'Encuentro de Primavera', recuerdo: 'Un recuerdo del Encuentro de Primavera', organizador: 'Equipo local', organizador_ig: '@encuentro', fecha: '2026-09-26', fecha_texto: '26 sep 2026', logo: 'ferias-logos/3-0a1b2c3d.png' }
+// Cuenta píxeles rojo puro (el logo de prueba; el rojo de los textos y sellos del diploma, #e8000d, no entra) en un rectángulo de una imagen ya mostrada en la página.
+const contarRojos = (img, x, y, w, h) => {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
+  const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0)
+  const d = ctx.getImageData(Math.round(x * c.width), Math.round(y * c.height), Math.round(w * c.width), Math.round(h * c.height)).data
+  let n = 0
+  for (let i = 0; i < d.length; i += 4) if (d[i] > 245 && d[i + 1] < 25 && d[i + 2] < 25) n++
+  return n
+}
 const theme = { slug: 'estudio', nombre: 'Estudio', personajes: [], images: { sala: 'themes/baby-nube/fondo-sala.jpg', banner: 'themes/baby-nube/fondo-banner.jpg' }, colors: { accent: '#6d308b' }, videos: {}, diploma: 'Estrella del encuentro' }
 const party = { nombre: 'Celebración', invitados: [{ name: 'Ana', g: 'f' }], musica: false, fecha: '2026-09-26', frameBox: { x: .12, y: .1, w: .76, h: .4275 } }
 
@@ -65,6 +84,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
       if (subidaRetenida) { subidaRetenida.push(responder); return }
       return responder()
     }
+    if (url.pathname === '/' + feria.logo) return request.respond({ status: 200, contentType: 'image/png', body: LOGO_PNG })
     if (/\.(mp4|mp3)(\?|$)/.test(url.href)) return request.respond({ status: 404, body: '' })
     return request.continue()
   })
@@ -118,11 +138,18 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     await button('Tomar mi foto')
     await page.waitForSelector('.feria-result')
     assert.equal(reserves, 1)
+    // 031: el logo del organizador sale en la fila de abajo de la franja (último 6 % del alto), no arriba.
+    assert.ok(await page.$eval('.feria-result', contarRojos, 0.3, 0.94, 0.5, 0.06) > 300, 'la franja de la foto lleva el logo del organizador')
+    assert.equal(await page.$eval('.feria-result', contarRojos, 0, 0, 1, 0.85), 0, 'y el logo no aparece sobre la foto')
     await button('Guardar y ver mi QR')
     await step('qr')
     await button('Ver mi diploma')
     await page.waitForSelector('.feria-diploma img')
     assert.match(await page.$eval('.feria-diploma img', (img) => img.alt), /Encuentro de Primavera · 26 sep 2026/)
+    // 031: sello del organizador donde iba la estrella de abajo (0,8 del alto del diploma, que la franja achica a 0,87).
+    const rojosSello = await page.$eval('.feria-diploma img', contarRojos, 0.42, 0.68, 0.16, 0.06)
+    assert.ok(rojosSello > 500, 'el diploma lleva el sello con el logo (' + rojosSello + ' px rojos)')
+    assert.ok(await page.$eval('.feria-diploma img', contarRojos, 0.3, 0.94, 0.5, 0.06) > 300, 'y la franja del diploma también')
     // 031: la espera del final ya no vuelve a la portada: el niño siguiente parte en el nombre de la misma temática,
     // en blanco y con la autorización del adulto pedida otra vez.
     const antes = page.url()

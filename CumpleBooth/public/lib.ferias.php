@@ -387,7 +387,11 @@ function cb_feria_logo(array $feria): string
         error_log('CumpleClick logo: marcador inválido para el evento ' . $id);
         return '';
     }
-    // Solo sin marcador (logos de antes del marcador): el archivo más nuevo, si hay.
+    // Solo sin marcador (logos de antes del marcador): el archivo más nuevo, si hay. Si una reversión no pudo sacar un PNG
+    // fallido del camino, el aviso `<id>.sin-respaldo` apaga este respaldo: mejor sin logo que uno informado como fallido.
+    if (file_exists(cb_feria_logos_dir() . '/' . $id . '.sin-respaldo')) {
+        return '';
+    }
     $archivos = cb_feria_logo_archivos($id);
     if (!$archivos) {
         return '';
@@ -505,6 +509,27 @@ function cb_feria_logo_desde_formulario($archivo): array
 }
 
 /**
+ * Revierte un PNG que creó una operación fallida (ronda 3 de la revisión B). Si no se deja borrar, se le cambia el nombre
+ * a uno que el lector nunca elige (`.revertido-…`); si tampoco, se deja un aviso `<id>.sin-respaldo` que apaga el
+ * respaldo de «sin marcador» para ese evento. Cada paso fallido queda en el registro de errores.
+ */
+function cb_feria_logo_revertir(int $id, string $ruta): void
+{
+    if (@unlink($ruta) && !file_exists($ruta)) {
+        return;
+    }
+    error_log('CumpleClick logo: no se pudo revertir ' . basename($ruta) . ' (unlink falló)');
+    $apartado = dirname($ruta) . '/.revertido-' . bin2hex(random_bytes(4)) . '-' . basename($ruta);
+    if (@rename($ruta, $apartado) && !file_exists($ruta)) {
+        return;
+    }
+    error_log('CumpleClick logo: no se pudo apartar ' . basename($ruta) . '; se apaga el respaldo del evento ' . $id);
+    if (@file_put_contents(cb_feria_logos_dir() . '/' . $id . '.sin-respaldo', basename($ruta)) === false) {
+        error_log('CumpleClick logo: tampoco se pudo apagar el respaldo del evento ' . $id);
+    }
+}
+
+/**
  * Guarda el logo (ya reencodado) de un evento y borra los anteriores, todo con el bloqueo del evento. Devuelve la ruta
  * relativa nueva. `$sinBorrar` cuenta los archivos viejos que no se dejaron borrar (el marcador ya apunta al nuevo, así
  * que no se entregan, pero el panel lo avisa). Si el nuevo no se puede publicar, lanza RuntimeException.
@@ -520,7 +545,13 @@ function cb_feria_logo_guardar(int $id, string $png, ?int &$sinBorrar = null): s
         $nombre = $id . '-' . substr(hash('sha256', $png), 0, 8) . '.png';
         $final = $dir . '/' . $nombre;
         $creado = false;   // ¿este PNG lo creó ESTA operación? Solo ese se revierte si algo falla después.
-        if (!is_file($final) || hash_file('sha256', $final) !== hash('sha256', $png)) {
+        if (file_exists($final) && (!is_file($final) || hash_file('sha256', $final) !== hash('sha256', $png))) {
+            // Ronda 3: ya hay algo con ese nombre y otro contenido (mismo prefijo de huella o un archivo alterado). No se
+            // pisa ni se marca como creado: se aborta sin tocarlo.
+            error_log('CumpleClick logo: ' . $nombre . ' ya existe con otro contenido; no se reemplaza');
+            throw new RuntimeException('Ya existe un archivo de logo con ese nombre y otro contenido.');
+        }
+        if (!file_exists($final)) {
             // Se escribe aparte y se renombra: el kiosco nunca ve un PNG a medio escribir.
             $temporal = $dir . '/.subiendo-' . bin2hex(random_bytes(6));
             if (@file_put_contents($temporal, $png) !== strlen($png) || !@rename($temporal, $final)) {
@@ -536,7 +567,11 @@ function cb_feria_logo_guardar(int $id, string $png, ?int &$sinBorrar = null): s
             // Re-revisión B: sin marcador, el lector caería al PNG más nuevo y entregaría un logo que el panel informó
             // como fallido. Se revierte lo creado aquí; lo que existía antes queda intacto.
             if ($creado) {
-                @unlink($final);
+                $antes = $GLOBALS['cb_feria_logo_antes_de_revertir'] ?? null;   // solo pruebas: simula la doble falla
+                if (is_callable($antes)) {
+                    $antes($final);
+                }
+                cb_feria_logo_revertir($id, $final);
             }
             throw $e;
         }

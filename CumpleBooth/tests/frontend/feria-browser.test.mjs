@@ -149,7 +149,8 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     // 031: sello del organizador donde iba la estrella de abajo (0,8 del alto del diploma, que la franja achica a 0,87).
     const rojosSello = await page.$eval('.feria-diploma img', contarRojos, 0.42, 0.68, 0.16, 0.06)
     assert.ok(rojosSello > 500, 'el diploma lleva el sello con el logo (' + rojosSello + ' px rojos)')
-    assert.ok(await page.$eval('.feria-diploma img', contarRojos, 0.3, 0.94, 0.5, 0.06) > 300, 'y la franja del diploma también')
+    // Revisión B (5-dic): en el diploma basta el sello; la franja del diploma va sin el logo (la de la foto sí lo lleva).
+    assert.equal(await page.$eval('.feria-diploma img', contarRojos, 0.3, 0.94, 0.5, 0.06), 0, 'la franja del diploma no repite el logo')
     // 031: la espera del final ya no vuelve a la portada: el niño siguiente parte en el nombre de la misma temática,
     // en blanco y con la autorización del adulto pedida otra vez.
     const antes = page.url()

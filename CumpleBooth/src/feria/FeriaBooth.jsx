@@ -177,7 +177,8 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     if (locked.current) return
     locked.current = true; setBusy(true); setError('')
     try {
-      const listo = diploma || await withRemembrance(await renderDiploma(firstName(name), person, route === 'asomate' ? heroe : null), feria, held, pendonesDe(themeData?.confetti))
+      // El diploma lleva el logo del organizador como sello; su franja va sin el logo para no repetirlo (revisión B, 5-dic).
+      const listo = diploma || await withRemembrance(await renderDiploma(firstName(name), person, route === 'asomate' ? heroe : null), feria, held, pendonesDe(themeData?.confetti), { conLogoOrganizador: false })
       if (saliendo.current) return
       setDiploma(listo)
       setStep('diploma')

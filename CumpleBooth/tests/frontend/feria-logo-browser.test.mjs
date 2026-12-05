@@ -49,12 +49,12 @@ test('logo del organizador: franja de recuerdo y sello del diploma', { timeout: 
   logoPng = Buffer.from(logoDataUrl.split(',')[1], 'base64')
 
   // Compone la franja sobre una foto lisa de 1080 × 1920 y cuenta píxeles en la fila de abajo (debajo de los banderines).
-  const componer = (logo) => page.evaluate(async (feria, logo) => {
+  const componer = (logo, opciones) => page.evaluate(async (feria, logo, opciones) => {
     const { withRemembrance } = await import('/src/feria/media.js')
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1920
     const x = c.getContext('2d'); x.fillStyle = '#3a7bd5'; x.fillRect(0, 0, 1080, 1920)
     const inicio = performance.now()
-    const url = await withRemembrance(c.toDataURL('image/png'), logo === undefined ? feria : { ...feria, logo }, { etiqueta: 'F-027' })
+    const url = await withRemembrance(c.toDataURL('image/png'), logo === undefined ? feria : { ...feria, logo }, { etiqueta: 'F-027' }, undefined, opciones)
     const ms = performance.now() - inicio
     const img = new Image(); await new Promise((ok) => { img.onload = ok; img.src = url })
     const v = document.createElement('canvas'); v.width = img.width; v.height = img.height
@@ -68,7 +68,7 @@ test('logo del organizador: franja de recuerdo y sello del diploma', { timeout: 
       if (r > 235 && g > 235 && b > 235) claros++
     }
     return { url, ms, rojos, claros, w: img.width, h: img.height }
-  }, feria, logo)
+  }, feria, logo, opciones)
 
   await t.test('sin logo, la franja no cambia y no pide ningún archivo', async () => {
     const sinCampo = await componer(undefined)
@@ -85,6 +85,13 @@ test('logo del organizador: franja de recuerdo y sello del diploma', { timeout: 
     assert.ok(logoPedidos >= 1, 'se pidió el logo')
     assert.ok(con.rojos > 1500, 'el rojo del logo aparece en la fila de abajo (' + con.rojos + ' px)')
     assert.ok(con.claros > sin.claros + 800, 'hay una placa clara detrás del logo (' + con.claros + ' vs ' + sin.claros + ')')
+  })
+
+  await t.test('franja del diploma: sin logo (el diploma ya lleva el sello), idéntica a la de una feria sin logo', async () => {
+    const sin = await componer('')
+    const diploma = await componer(LOGO, { conLogoOrganizador: false })
+    assert.equal(diploma.rojos, 0, 'la franja del diploma no lleva el logo')
+    assert.equal(diploma.url, sin.url, 'y queda igual que sin logo')
   })
 
   await t.test('si el logo no carga, la foto sale igual que sin logo y sin quedarse esperando', async () => {

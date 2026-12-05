@@ -102,8 +102,10 @@ export function dibujarSelloOrganizador(ctx, logo, cx, cy, r) {
   ctx.restore()
 }
 
-export async function withRemembrance(src, feria, held, pendones = PENDONES_GENERICOS) {
-  const [image, logo, logoOrg] = await Promise.all([loadImage(src), cargarLogo(), cargarLogoOrganizador(feria)])
+// `conLogoOrganizador: false`: la franja del diploma (revisión B, 5-dic): el diploma ya lleva el logo como sello y no
+// se repite abajo. La de la foto sí lo lleva.
+export async function withRemembrance(src, feria, held, pendones = PENDONES_GENERICOS, { conLogoOrganizador = true } = {}) {
+  const [image, logo, logoOrg] = await Promise.all([loadImage(src), cargarLogo(), conLogoOrganizador ? cargarLogoOrganizador(feria) : null])
   const canvas = document.createElement('canvas')
   canvas.width = image.naturalWidth; canvas.height = image.naturalHeight
   const W = canvas.width; const H = canvas.height; const footer = Math.round(H * 0.13)

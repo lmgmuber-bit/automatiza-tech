@@ -16,7 +16,7 @@ function wp_json_encode($v,...$x){return json_encode($v,...$x);} function is_wp_
 function current_time($v){return date('Y-m-d H:i:s');} function get_current_user_id(){return 7;}
 function sanitize_key($v){return preg_replace('/[^a-z0-9_-]/','',strtolower($v));}
 function sanitize_text_field($v){return strip_tags($v);} function absint($v){return abs((int)$v);} function home_url($p=''){return 'https://at.ejemplo.cl'.$p;}
-function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_url($s){return esc_html($s);} function esc_attr($s){return esc_html($s);}
+function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_url($s){return esc_html($s);} function esc_attr($s){return esc_html($s);} function esc_textarea($s){return esc_html($s);}
 function get_template_directory_uri(){return 'https://at.ejemplo.cl/wp-content/themes/automatiza-tech';}
 function add_query_arg($k,$v,$url=null){if(is_array($k))return $v.'?'.http_build_query($k);return $url.'?'.$k.'='.rawurlencode($v);}
 class ResenaTestRedirect extends RuntimeException {}
@@ -181,6 +181,7 @@ require $base.'plan-trabajo/avance-panel.php';
 $GLOBALS['admin']=false;try{at_rg_panel_accion();ok(false,'capability');}catch(RuntimeException $e){ok($e->getMessage()==='permiso rechazado','panel sin manage_options bloqueado');}
 $GLOBALS['admin']=true;$_POST=['proyecto_id'=>'2'];try{at_rg_panel_accion();ok(false,'nonce');}catch(RuntimeException $e){ok($e->getMessage()==='nonce rechazado','panel sin nonce bloqueado');}
 ob_start();at_rg_render_panel(2);$html=ob_get_clean();ok(str_contains($html,'_wpnonce') && str_contains($html,'🏁 Marcar proyecto terminado') && str_contains($html,'🔁 Volver a enviar'),'panel muestra controles con nonce e iconos');
+ok(str_contains($html,'✉️ Correo: ') && str_contains($html,'📱 WhatsApp: ') && !str_contains($html,'(correo: '),'panel muestra el checklist por canal y no la línea vieja');
 $old=['cierres'=>[],'termino'=>['fecha'=>'2026-01-01']];$fresh=['cierres'=>[],'termino'=>['fecha'=>'2026-11-19'],'render'=>[],'render_previa'=>[]];ok(at_av_con_lo_ajeno($old,$fresh,false)['termino']===$fresh['termino'],'guardado de avance conserva término fresco');
 // La ruta existente admite entrega/lectura de la reseña y callbacks repetidos.
 fixture(8);at_rg_reclamar(8,['manual'=>true]);$ii=at_rg_datos(at_rg_fila(8))['intentos'][0];at_rg_autorizar_wa(8,$ii['id'],'real');at_rg_anotar_resultado(8,$ii['id'],'real','aceptado','wamid.entrega01','');

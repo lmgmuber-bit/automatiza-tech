@@ -794,6 +794,50 @@ function at_av_render_formulario(object $fila, int $crm_id, array $av, array $pl
 		. ($editar !== '' ? ' <a class="button" href="' . esc_url($volver) . '">Cancelar</a>' : '') . '</p></form>';
 }
 
+/** Último intento real (no prueba) del proyecto, o null. */
+function at_rg_panel_ultimo_real(array $d): ?array {
+	$ultimo = null;
+	foreach ($d['intentos'] ?? [] as $i) { if (($i['modo'] ?? '') === 'real') { $ultimo = $i; } }
+	return $ultimo;
+}
+/** Muestra el correo tal como llegó (sin enlace de baja). Solo lectura: no envía nada. */
+function at_rg_panel_correo_visto(array $i, int $id): string {
+	if (($i['modo'] ?? '') !== 'real' || ($i['correo']['estado'] ?? '') !== 'aceptado' || !is_string($i['destinos']['correo'] ?? null)) { return ''; }
+	try { $html = at_rg_correo_html($i, $id, true); } catch (Throwable $e) { return ''; }
+	return '<details class="at-rg-correo"><summary>👁️ Ver el correo que recibió</summary>'
+		. '<iframe sandbox srcdoc="' . esc_attr($html) . '" title="Correo enviado" style="width:100%;height:420px;border:1px solid #ccd0d4;background:#fff" loading="lazy"></iframe></details>';
+}
+/** Mensaje listo para copiar y enviar a mano por WhatsApp cuando el automático no llegó. Solo muestra y copia.
+ * $bajas null = no se pudo consultar: ante la duda no se ofrece. */
+function at_rg_panel_manual(array $d, array $c, ?array $bajas): string {
+	$i = at_rg_panel_ultimo_real($d);
+	if (!$i || !in_array($i['whatsapp']['estado'] ?? '', ['fallido', 'no_intentado', 'desconocido'], true)) { return ''; }
+	if (!empty($d['resena_recibida']) || !empty($d['excluido']) || $bajas === null || at_rg_tiene_baja($c, $bajas)) { return ''; }
+	$texto = at_rg_whatsapp_manual_texto($i);
+	$tel = at_rg_telefono((string) ($c['telefono'] ?? ''));
+	$campo = 'at-rg-man-' . absint($i['id'] ?? 0) . '-' . substr(md5((string) ($i['id'] ?? '')), 0, 8);
+	$permiso = !empty(at_rg_canales($c, ['permiso' => $d['permiso'] ?? [], 'bajas' => []])['whatsapp']);
+	$h = '<div class="at-rg-manual" style="margin:12px 0;padding:10px;border:1px solid #ccd0d4;background:#fafafa"><h4>📋 WhatsApp manual (el automático no llegó)</h4>';
+	if (!$permiso) {
+		$h .= '<p><strong>⚠️ Este cliente no tiene permiso de WhatsApp registrado para su teléfono actual, así que el automático no se intentó o no corresponde. No lo envíes hasta tener su autorización explícita.</strong></p>';
+	}
+	$h .= '<p>Antes de enviarlo a mano, confirma que el cliente aceptó recibir WhatsApp.</p>'
+		. '<textarea id="' . esc_attr($campo) . '" readonly rows="7" style="width:100%;max-width:640px">' . esc_textarea($texto) . '</textarea><p>'
+		. '<button type="button" class="button" id="' . esc_attr($campo) . '-copiar">📋 Copiar mensaje</button> '
+		. '<span id="' . esc_attr($campo) . '-ok" role="status" hidden>Copiado</span>';
+	if ($tel !== '') {
+		// esc_attr y no esc_url: esc_url borra los %0A y el mensaje perdería sus saltos de línea. La URL se arma solo con dígitos E.164 validados y rawurlencode.
+		$h .= ' <a class="button" target="_blank" rel="noopener noreferrer" href="' . esc_attr('https://wa.me/' . ltrim($tel, '+') . '?text=' . rawurlencode($texto)) . '">🟢 Abrir WhatsApp</a>';
+	} else {
+		$h .= ' <em>Sin teléfono válido: no se puede abrir WhatsApp desde aquí.</em>';
+	}
+	$h .= '</p><script>(function(){var t=document.getElementById(' . wp_json_encode($campo) . '),b=document.getElementById(' . wp_json_encode($campo . '-copiar') . '),o=document.getElementById(' . wp_json_encode($campo . '-ok') . ');'
+		. 'function listo(){o.hidden=false;setTimeout(function(){o.hidden=true;},2500);}'
+		. 'function respaldo(){t.focus();t.select();try{if(document.execCommand("copy")){listo();}}catch(e){}}'
+		. 'b.addEventListener("click",function(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(listo,respaldo);}else{respaldo();}});})();</script></div>';
+	return $h;
+}
+
 /** Reseña: controles del proyecto. Comparte registro con la pestaña de CRM, incluso sin plan. */
 function at_rg_render_panel(int $crm_id, int $plan_id = 0): void {
     if (!current_user_can('manage_options') || !function_exists('at_rg_proyecto')) { return; }
@@ -837,14 +881,24 @@ function at_rg_render_panel(int $crm_id, int $plan_id = 0): void {
     $fallidos = count(at_rg_fallidos_totales($d));
     if ($fallidos >= 3) { echo '<p><strong>⛔ ' . esc_html(at_rg_error('limite_fallidos')->get_error_message()) . '</strong></p>'; }
     elseif (!$reales && !empty($d['termino']['fecha'])) { echo '<p>🗓️ Se enviará el ' . esc_html(at_rg_fecha_envio($d['termino']['fecha'])) . ' (sujeto a elegibilidad y reloj activo).</p>'; }
+    $ctx_resena = at_rg_contexto($d, $c);
     foreach ($d['intentos'] as $i) {
-        echo '<p>' . esc_html(($i['modo'] === 'prueba' ? 'Prueba · ' : '') . $i['tipo'] . ' · ' . at_rg_estado($i) . ' · ' . $i['creado_at'] . ' (correo: ' . $i['correo']['estado'] . ' · WhatsApp: ' . $i['whatsapp']['estado'] . ')') . '</p>';
+        $cx = ['permiso' => $d['permiso'] ?? [], 'bajas' => $ctx_resena['bajas'] ?? []];
+        echo '<div class="at-rg-intento"><p><strong>' . esc_html(at_rg_intento_titulo($i) . ' · ' . at_rg_estado($i)) . '</strong></p><ul style="list-style:none;margin:0 0 6px 8px">';
+        foreach (['correo' => '✉️ Correo', 'whatsapp' => '📱 WhatsApp'] as $canal => $rotulo) {
+            $est = is_array($i[$canal] ?? null) ? $i[$canal] : ['estado' => 'desconocido'];
+            $fila = at_rg_canal_checklist($canal, $est, ($est['estado'] ?? '') === 'no_intentado' ? at_rg_motivo_sin_canal($canal, $c, $cx) : '');
+            echo '<li>' . esc_html($rotulo . ': ' . $fila['icono'] . ' ' . $fila['texto']) . '</li>';
+        }
+        echo '</ul></div>';
+        echo at_rg_panel_correo_visto($i, $id);
         foreach (['correo','whatsapp'] as $canal) {
             if ($i[$canal]['estado'] === 'desconocido') {
                 echo at_rg_form_inicio($id, $crm_id, $plan_id) . '<input type="hidden" name="operacion" value="liberar"><input type="hidden" name="intento_id" value="' . esc_attr($i['id']) . '"><input type="hidden" name="canal" value="' . esc_attr($canal) . '"><label>Resultado verificado <select name="verificado"><option value="aceptado">Aceptado por el proveedor</option><option value="fallido">Confirmado que no salió</option></select></label><label>Evidencia de revisión <input name="nota" required maxlength="500"></label><button class="button">🔓 Registrar revisión de ' . esc_html($canal) . '</button></form>';
             }
         }
     }
+    echo at_rg_panel_manual($d, $c, $ctx_resena === null ? null : $ctx_resena['bajas']);
     foreach ($d['historial_escrito'] as $clave => $valor) { if ($valor !== true) { echo '<p>⚠️ Historial o aviso pendiente de revisión: ' . esc_html($clave . ' · ' . $valor) . '</p>'; } }
     echo at_rg_form_inicio($id, $crm_id, $plan_id) . '<input type="hidden" name="operacion" value="termino"><label>Fecha real de término <input type="date" name="fecha" value="' . esc_attr($d['termino']['fecha'] ?? '') . '" required max="' . esc_attr(at_rg_ahora()->format('Y-m-d')) . '"></label><button class="button">🏁 Marcar proyecto terminado</button></form>';
     if (!$reales && $d['termino']) { echo at_rg_form_inicio($id, $crm_id, $plan_id) . '<input type="hidden" name="operacion" value="deshacer"><button class="button">↩️ Deshacer término</button></form>'; }
@@ -853,7 +907,6 @@ function at_rg_render_panel(int $crm_id, int $plan_id = 0): void {
     echo at_rg_form_inicio($id, $crm_id, $plan_id) . '<input type="hidden" name="operacion" value="permiso"><label><input type="checkbox" name="autorizado" value="1" ' . checked(!empty($p['autorizado']), true, false) . '> WhatsApp autorizado para estas invitaciones</label><label>Origen de la autorización explícita <input name="origen" maxlength="500" value="' . esc_attr($p['origen'] ?? '') . '"></label><label>Fecha <input type="date" name="fecha" value="' . esc_attr($p['fecha'] ?? '') . '"></label><button class="button">✅ Guardar permiso</button></form><p>El permiso se vincula al teléfono actual; una conversación sin autorización explícita no basta.</p>';
     echo at_rg_form_inicio($id, $crm_id, $plan_id) . '<input type="hidden" name="operacion" value="baja"><label>Canal <select name="canal"><option value="todos">Correo y WhatsApp</option><option value="correo">Correo</option><option value="whatsapp">WhatsApp</option></select></label><label>Alcance <select name="alcance"><option value="resenas">Invitaciones a reseñar</option><option value="todo">Ninguna comunicación promocional</option></select></label><button class="button">✋ Registrar baja del destinatario</button></form>';
     echo '<p>La baja total queda registrada para las comunicaciones promocionales. Su integración con Retomar y Prospección está pendiente.</p>';
-    $ctx_resena = at_rg_contexto($d, $c);
     foreach (['prueba' => '🧪 Enviarme una prueba', 'enviar' => '✉️ Enviar ahora', 'reenviar' => '🔁 Volver a enviar la invitación'] as $op => $texto) {
         $bloqueo = $ctx_resena === null ? 'consulta_bajas' : at_rg_elegibilidad($d, $c, $ctx_resena + ['manual'=>true, 'prueba'=>$op==='prueba', 'reenvio'=>$op==='reenviar', 'motivo'=>$op==='reenviar'?'Reparación objetiva':'' ], at_rg_ahora());
         $disabled = $bloqueo !== '' ? ' disabled title="' . esc_attr(at_rg_error($bloqueo)->get_error_message()) . '"' : '';

@@ -2,7 +2,7 @@ param([switch]$ConMotores)
 $ErrorActionPreference = 'Stop'
 $php = 'C:/wamp64/bin/php/php8.5.0/php.exe'
 $fallos = 0
-foreach ($test in @('tests/plan-trabajo/resena-puras-test.php','tests/plan-trabajo/resena-resumen-puras-test.php','tests/plan-trabajo/resena-estado-test.php','tests/plan-trabajo/resena-wamid-test.php','tests/cierre/puras-test.php','tests/entregables/puras-test.php','tests/plan/avance-puras-test.php','tests/plan/cierre-puras-test.php')) {
+foreach ($test in @('tests/plan-trabajo/resena-puras-test.php','tests/plan-trabajo/resena-resumen-puras-test.php','tests/plan-trabajo/resena-estado-test.php','tests/plan-trabajo/resena-wamid-test.php','tests/plan-trabajo/resena-manual-test.php','tests/cierre/puras-test.php','tests/entregables/puras-test.php','tests/plan/avance-puras-test.php','tests/plan/cierre-puras-test.php')) {
     # Windows PowerShell 5.1 convierte stderr nativo en ErrorRecord al redirigirlo.
     # Mostrar el diagnóstico y comprobar el exit code; restaurar Stop para el resto.
     try {

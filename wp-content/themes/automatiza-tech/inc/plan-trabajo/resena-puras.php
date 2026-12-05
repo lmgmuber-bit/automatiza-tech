@@ -256,6 +256,38 @@ function at_rg_resumen_canal(string $canal, array $estado, string $motivo): arra
     if ($e === 'fallido') { return ['simbolo' => '✗', 'texto' => $det !== '' ? $det : 'No se entregó']; }
     return ['simbolo' => '⏳', 'texto' => $det !== '' ? $det : 'Meta lo aceptó; sin confirmación de entrega'];
 }
+/** Checklist de un canal en el panel: ícono + texto en español simple. Reutiliza at_rg_resumen_canal (detalle y respaldos)
+ * y at_rg_motivo_sin_canal (pasado ya resuelto en $motivo). Código 131049 de Meta se traduce. */
+function at_rg_canal_checklist(string $canal, array $estado, string $motivo = ''): array {
+    $e = (string) ($estado['estado'] ?? 'desconocido');
+    $det = trim((string) ($estado['detalle'] ?? ''));
+    $base = at_rg_resumen_canal($canal, $estado, $motivo);
+    if ($e === 'no_intentado') { return ['icono' => '➖', 'texto' => 'No se envió' . ($motivo !== '' ? ': ' . $motivo : '')]; }
+    if ($canal === 'correo') {
+        if ($e === 'aceptado') { return ['icono' => '✅', 'texto' => 'Enviado (lo aceptó el servidor de correo)']; }
+        if ($e === 'fallido') { return ['icono' => '❌', 'texto' => 'No salió' . ($det !== '' ? ': ' . $det : '')]; }
+        return ['icono' => '⏳', 'texto' => 'Enviando / sin confirmar' . ($det !== '' ? ': ' . $det : '')];
+    }
+    if ($e === 'entregado') { return ['icono' => '✅', 'texto' => 'Entregado']; }
+    if ($e === 'leido') { return ['icono' => '✅', 'texto' => 'Leído']; }
+    if ($e === 'aceptado') { return ['icono' => '🟡', 'texto' => 'Enviado a Meta, sin confirmación de entrega']; }
+    if ($e === 'fallido') {
+        if (preg_match('/\b131049\b/', $det)) { return ['icono' => '❌', 'texto' => 'No llegó: Meta lo bloqueó por el límite de mensajes de marketing']; }
+        return ['icono' => '❌', 'texto' => 'No llegó' . ($det !== '' ? ': ' . $base['texto'] : '')];
+    }
+    if ($e === 'en_curso') { return ['icono' => '⏳', 'texto' => 'Enviando']; }
+    return ['icono' => '⏳', 'texto' => 'Enviando / sin confirmar' . ($det !== '' ? ': ' . $det : '')];
+}
+/** «Invitación del 24-nov-2026 10:00» / «Recordatorio del …», hora de Chile; «Prueba · » si es prueba. */
+function at_rg_intento_titulo(array $i): string {
+    $meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    $tipo = ($i['tipo'] ?? '') === 'reenvio' ? 'Recordatorio' : 'Invitación';
+    try {
+        $t = (new DateTimeImmutable((string) ($i['creado_at'] ?? '')))->setTimezone(new DateTimeZone('America/Santiago'));
+        $fecha = ' del ' . $t->format('j') . '-' . $meses[(int) $t->format('n') - 1] . '-' . $t->format('Y H:i');
+    } catch (Exception $e) { $fecha = ''; }
+    return (($i['modo'] ?? '') === 'prueba' ? 'Prueba · ' : '') . $tipo . $fecha;
+}
 /** Filas del resumen: intentos con creado_at >= $desde, orden ascendente, tope 50. total y ok cuentan todos los de la ventana. */
 function at_rg_resumen(array $proyectos, DateTimeImmutable $desde): array {
     $filas = [];

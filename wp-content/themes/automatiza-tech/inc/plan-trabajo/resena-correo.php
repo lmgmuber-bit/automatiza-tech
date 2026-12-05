@@ -98,6 +98,19 @@ function at_rg_correo_html(array $i, int $id, bool $interna = false): string {
     <?php
     return (string) ob_get_clean();
 }
+/** Texto de la plantilla at_resena_google_cierre_v2 (Meta) para enviarlo a mano por WhatsApp. Puro: solo muestra, nunca envía.
+ * El nombre «hola» es el relleno que el motor guarda cuando el cliente no tiene nombre: se trata como sin nombre. */
+function at_rg_whatsapp_manual_texto(array $i): string {
+    $nombre = at_rg_correo_nombre($i);
+    if (mb_strtolower($nombre, 'UTF-8') === 'hola') { $nombre = ''; }
+    $proyecto = strip_tags((string) ($i['proyecto'] ?? ''));
+    $proyecto = trim(preg_replace('/\s+/u', ' ', preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', $proyecto) ?? '') ?? '');
+    $proyecto = $proyecto !== '' ? mb_substr($proyecto, 0, 120, 'UTF-8') : 'tu proyecto';
+    return 'Hola' . ($nombre !== '' ? ' ' . $nombre : '') . ', gracias por confiar en AutomatizaTech para ' . $proyecto . '. '
+        . at_rg_correo_parrafo()
+        . "\n\nDéjanos tu reseña aquí: https://automatizatech.cl/resena/"
+        . "\n\nSi no quieres recibir más estos mensajes, respóndenos BAJA.";
+}
 /** Cada mensaje tiene un solo destinatario: retira To/CC/BCC agregados por filtros. */
 function at_rg_mail_cerrado(string $destino, string $asunto, string $html, string $texto = '', string $baja = ''): bool {
     if (!at_rg_email($destino)) { return false; }

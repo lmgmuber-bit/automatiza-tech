@@ -92,6 +92,59 @@ $largo = at_fin_suscripcion_guardar(['ref_externa' => 'sub-largo', 'servicio' =>
 $fl = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$ts} WHERE id = %d", $largo['id'] ?? 0), ARRAY_A);
 ok(is_array($largo) && mb_strlen($fl['servicio']) === 120, 'los textos largos se recortan al largo de la columna (120)');
 
+// --- Ajustes de Calibre
+$col = static function (string $campo) use ($wpdb, $ts): array { return (array) $wpdb->get_row($wpdb->prepare("SHOW FULL COLUMNS FROM {$ts} WHERE Field = %s", $campo), ARRAY_A); };
+ok($col('estado')['Type'] === 'varchar(20)' && $col('periodo')['Type'] === 'varchar(16)', 'M4: estado varchar(20) y periodo varchar(16)');
+ok($col('ref_externa')['Collation'] === 'utf8mb4_bin', 'I2: ref_externa es sensible a mayúsculas (utf8mb4_bin)');
+$kp = array_values(array_filter($wpdb->get_results("SHOW INDEX FROM {$ts}", ARRAY_A), static fn($i) => $i['Key_name'] === 'proxima_fecha'));
+ok(count($kp) === 1, 'M6: sigue el índice proxima_fecha');
+$mayus = at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'sub_AbC']);
+$minus = at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'sub_abc']);
+ok(is_array($mayus) && is_array($minus) && $mayus['estado'] === 'creado' && $minus['estado'] === 'creado' && $mayus['id'] !== $minus['id'], 'I2: «sub_AbC» y «sub_abc» son suscripciones distintas');
+ok(is_array(at_fin_suscripcion_guardar(['proveedor' => 'prueba-cal', 'ref_externa' => 'sub_AbC'])) && (int) $wpdb->get_var("SELECT COUNT(*) FROM {$ts} WHERE proveedor = 'PRUEBA-Cal'") === 2, 'el proveedor sigue sin distinguir mayúsculas');
+$r120 = at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => str_repeat('r', 120)]);
+ok(is_array($r120), 'I1: ref_externa de 120 caracteres se acepta');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => str_repeat('r', 121)])) === 400, 'I1: ref_externa de 121 → 400 (no se recorta)');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-' . str_repeat('p', 114), 'ref_externa' => 'x'])) === 400, 'I1: proveedor de 121 → 400');
+ok((int) $wpdb->get_var("SELECT COUNT(*) FROM {$ts} WHERE ref_externa = '" . str_repeat('r', 120) . "'") === 1, 'I1: la de 121 no se juntó con la de 120');
+ok(is_array(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'dec-2000', 'decision' => str_repeat('d', 2000)])), 'I3: decision de 2.000 caracteres se acepta');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'dec-2001', 'decision' => str_repeat('d', 2001)])) === 400, 'I3: decision de 2.001 → 400 (no 500)');
+// I4/I5: null explícito = ausente; "" borra; el UPDATE solo escribe lo recibido
+$a = at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'upd', 'servicio' => 'VPS', 'recurso' => 'uno', 'decision' => 'mantener', 'precio_renovacion' => 5000, 'proxima_fecha' => '2027-01-10', 'estado' => 'en_prueba']);
+at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'upd', 'servicio' => null, 'decision' => null, 'precio_renovacion' => null, 'proxima_fecha' => null, 'estado' => null, 'renovacion_auto' => null]);
+$f = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$ts} WHERE id = %d", $a['id']), ARRAY_A);
+ok($f['servicio'] === 'VPS' && $f['decision'] === 'mantener' && (float) $f['precio_renovacion'] === 5000.0 && $f['proxima_fecha'] === '2027-01-10' && $f['estado'] === 'en_prueba', 'I4: null explícito conserva lo que había');
+at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'upd', 'decision' => '', 'recurso' => '', 'precio_renovacion' => '', 'proxima_fecha' => '']);
+$f = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$ts} WHERE id = %d", $a['id']), ARRAY_A);
+ok($f['decision'] === '' && $f['recurso'] === '' && $f['precio_renovacion'] === null && $f['proxima_fecha'] === null && $f['servicio'] === 'VPS', 'I4: «» borra el campo y el resto queda');
+// I5: otra petición cambió la fila entre la lectura y el UPDATE; el UPDATE no debe pisar columnas que no envió.
+$wpdb->update($ts, ['servicio' => 'Cambiado por otro'], ['id' => $a['id']]);
+$consultas = [];
+add_filter('query', static function ($q) use (&$consultas, $ts) { if (stripos($q, "UPDATE `{$ts}`") === 0) { $consultas[] = $q; } return $q; });
+at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'upd', 'decision' => 'solo esto']);
+ok(count($consultas) === 1 && stripos($consultas[0], '`servicio`') === false && stripos($consultas[0], '`decision`') !== false && stripos($consultas[0], '`updated_at`') !== false, 'I5: el UPDATE escribe solo la columna recibida (y updated_at)');
+// M1
+ok(is_array(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'p-max', 'moneda' => 'USD', 'precio_renovacion' => 9999999999])), 'M1: precio 9.999.999.999 se acepta');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'p-max2', 'moneda' => 'USD', 'precio_renovacion' => 10000000000])) === 400, 'M1: precio 10.000.000.000 → 400');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'p-dec', 'moneda' => 'CLP', 'precio_renovacion' => '1500,5'])) === 400, 'M1: en pesos no hay decimales');
+ok(is_array(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'p-usd', 'moneda' => 'USD', 'precio_renovacion' => '12,50'])), 'M1: en dólares sí hay decimales');
+// M2
+$mas10 = (new DateTimeImmutable(at_fin_hoy()))->modify('+10 years')->format('Y-m-d');
+$mas10b = (new DateTimeImmutable(at_fin_hoy()))->modify('+10 years +1 day')->format('Y-m-d');
+ok(is_array(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'f-max', 'proxima_fecha' => $mas10])), 'M2: hoy + 10 años se acepta');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'f-max2', 'proxima_fecha' => $mas10b])) === 400, 'M2: hoy + 10 años + 1 día → 400');
+ok(is_array(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'f-min', 'proxima_fecha' => at_fin_fecha_minima()])), 'M2: la fecha mínima se acepta');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'f-min2', 'proxima_fecha' => '2019-12-31'])) === 400, 'M2: antes de la fecha mínima → 400');
+// M3 y M4: lista blanca antes de recortar; ancho máximo
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'e1', 'estado' => 'vence_pronto_zzz'])) === 400, 'M3: «vence_pronto_zzz» no se recorta a «vence_pronto»');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'e2', 'moneda' => 'USDX'])) === 400, 'M3: «USDX» no se recorta a «USD»');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'e3', 'periodo' => 'mensualxxxxxxxxxxxxx'])) === 400, 'M3: periodo largo no se recorta');
+ok(error_de(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'e4', 'estado' => str_repeat('e', 21)])) === 400, 'M4: estado de 21 caracteres → 400');
+ok(is_array(at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Cal', 'ref_externa' => 'e5', 'estado' => 'vence_pronto'])), 'M4: «vence_pronto» (12) cabe en la columna');
+// M7
+$mov7 = at_fin_movimientos_desde('2025-01-01');
+ok($mov7 === [] || !array_key_exists('notas', $mov7[0]), 'M7: movimientos_desde no trae la columna notas');
+
 // --- Consulta
 at_fin_suscripcion_guardar(['proveedor' => 'prueba-hostinger ', 'ref_externa' => 'sub-var'] + $base);
 at_fin_suscripcion_guardar(['proveedor' => 'PRUEBA-Otro', 'ref_externa' => 'x-1'] + $base);

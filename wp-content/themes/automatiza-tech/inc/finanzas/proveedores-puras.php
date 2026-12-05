@@ -82,8 +82,9 @@ function at_fin_sus_estado_calc(array $sus, string $hoy): array {
 	$sus['alerta'] = false;
 	$fecha = (string) ($sus['proxima_fecha'] ?? '');
 	if (in_array($sus['estado'] ?? '', ['caducada', 'cancelada'], true) || !at_fin_fecha_valida($fecha) || !at_fin_fecha_valida($hoy)) { return $sus; }
-	$zona = new DateTimeZone('America/Santiago');
-	$dias = (int) (new DateTimeImmutable($hoy, $zona))->diff(new DateTimeImmutable($fecha, $zona))->format('%r%a');
+	// En UTC los dos días: el cambio de hora de Chile no debe acortar ni alargar la diferencia.
+	$utc = new DateTimeZone('UTC');
+	$dias = (int) (new DateTimeImmutable($hoy, $utc))->diff(new DateTimeImmutable($fecha, $utc))->format('%r%a');
 	if ($dias < 0 || $dias > 15) { return $sus; }
 	$sus['vence_pronto'] = true;
 	$sus['alerta'] = $dias <= 7 && (int) ($sus['renovacion_auto'] ?? 0) === 0;

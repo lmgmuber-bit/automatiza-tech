@@ -93,14 +93,14 @@ function at_fin_migrar_v2(): void {
 	dbDelta("CREATE TABLE {$tabla} (
 		id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 		proveedor varchar(120) NOT NULL,
-		ref_externa varchar(120) NOT NULL,
+		ref_externa varchar(120) COLLATE utf8mb4_bin NOT NULL,
 		servicio varchar(120) NOT NULL DEFAULT '',
 		recurso varchar(255) NOT NULL DEFAULT '',
 		dueno varchar(80) NOT NULL DEFAULT '',
 		precio_renovacion decimal(14,4) DEFAULT NULL,
 		moneda char(3) NOT NULL DEFAULT 'CLP',
-		periodo varchar(12) NOT NULL DEFAULT 'desconocido',
-		estado varchar(12) NOT NULL DEFAULT 'activa',
+		periodo varchar(16) NOT NULL DEFAULT 'desconocido',
+		estado varchar(20) NOT NULL DEFAULT 'activa',
 		renovacion_auto tinyint(1) NOT NULL DEFAULT 0,
 		proxima_fecha date DEFAULT NULL,
 		decision text NOT NULL,
@@ -407,48 +407,66 @@ function at_fin_suscripcion(string $proveedor, string $ref_externa): ?array {
 	return $fila ? at_fin_sus_fila($fila) : null;
 }
 
+/** Texto sin recortar: lo que llega, sin espacios en los extremos ('' si no es texto). */
+function at_fin_texto_completo($v): string { return is_scalar($v) ? trim((string) $v) : ''; }
+
 /**
  * Crea la suscripción o, si ya existe una con ese proveedor y esa referencia, actualiza los campos que vengan.
+ * Un campo en `null` cuenta como ausente (se conserva lo que había); para borrar un texto se manda "".
+ * El UPDATE escribe solo las columnas recibidas. Proveedor y referencia nunca se recortan: si pasan de 120 caracteres es un error.
  * Devuelve ['estado' => 'creado'|'actualizado', 'id' => int] o WP_Error 400 con la lista de errores (500 si falla la base).
  */
 function at_fin_suscripcion_guardar(array $d) {
 	global $wpdb;
 	at_fin_migrar();
-	$proveedor = at_fin_texto($d['proveedor'] ?? '', 120);
-	$ref = at_fin_texto($d['ref_externa'] ?? '', 120);
+	$proveedor = at_fin_texto_completo($d['proveedor'] ?? '');
+	$ref = at_fin_texto_completo($d['ref_externa'] ?? '');
 	$errores = [];
 	if ($proveedor === '') { $errores[] = 'El proveedor es obligatorio.'; }
+	elseif (mb_strlen($proveedor) > 120) { $errores[] = 'El proveedor no puede pasar de 120 caracteres.'; }
 	if ($ref === '') { $errores[] = 'La referencia del proveedor (ref_externa) es obligatoria.'; }
-	$existente = $proveedor !== '' && $ref !== '' ? at_fin_suscripcion($proveedor, $ref) : null;
+	elseif (mb_strlen($ref) > 120) { $errores[] = 'La referencia del proveedor (ref_externa) no puede pasar de 120 caracteres.'; }
+	$existente = $errores === [] ? at_fin_suscripcion($proveedor, $ref) : null;
 	$actual = static fn(string $k, $defecto) => $existente[$k] ?? $defecto;
-	$viene = static fn(string $k): bool => array_key_exists($k, $d);
-
-	$estado = $viene('estado') && at_fin_texto($d['estado'], 12) !== '' ? strtolower(at_fin_texto($d['estado'], 12)) : $actual('estado', 'activa');
-	if (!in_array($estado, at_fin_sus_estados(), true)) { $errores[] = 'Estado no válido (' . implode(', ', at_fin_sus_estados()) . ').'; }
-	$periodo = $viene('periodo') && at_fin_texto($d['periodo'], 12) !== '' ? strtolower(at_fin_texto($d['periodo'], 12)) : $actual('periodo', 'desconocido');
-	if (!in_array($periodo, at_fin_sus_periodos(), true)) { $errores[] = 'Periodo no válido (' . implode(', ', at_fin_sus_periodos()) . ').'; }
-	$moneda = $viene('moneda') && at_fin_texto($d['moneda'], 3) !== '' ? strtoupper(at_fin_texto($d['moneda'], 3)) : $actual('moneda', 'CLP');
-	if (!in_array($moneda, ['CLP', 'USD'], true)) { $errores[] = 'La moneda debe ser CLP o USD.'; }
+	// Un `null` explícito es lo mismo que no mandar el campo.
+	$viene = static fn(string $k): bool => isset($d[$k]);
+	// Campos de lista cerrada: se comparan completos con su lista blanca antes de cualquier recorte; vacío = no cambia.
+	$lista = static function (string $k, array $permitidos, string $defecto, bool $mayus) use ($d, $viene, $actual, &$errores): string {
+		$bruto = $viene($k) ? at_fin_texto_completo($d[$k]) : '';
+		if ($bruto === '') { return (string) $actual($k, $defecto); }
+		$v = $mayus ? strtoupper($bruto) : strtolower($bruto);
+		if (!in_array($v, $permitidos, true)) { $errores[] = ['estado' => 'Estado', 'periodo' => 'Periodo', 'moneda' => 'Moneda'][$k] . ' no válido (' . implode(', ', $permitidos) . ').'; }
+		return $v;
+	};
+	$estado = $lista('estado', at_fin_sus_estados(), 'activa', false);
+	$periodo = $lista('periodo', at_fin_sus_periodos(), 'desconocido', false);
+	$moneda = $lista('moneda', ['CLP', 'USD'], 'CLP', true);
 
 	$precio = $actual('precio_renovacion', null);
-	if ($viene('precio_renovacion') && $d['precio_renovacion'] !== null && trim((string) (is_scalar($d['precio_renovacion']) ? $d['precio_renovacion'] : 'x')) !== '') {
+	if ($viene('precio_renovacion') && at_fin_texto_completo($d['precio_renovacion']) !== '') {
 		$precio = at_fin_monto($d['precio_renovacion']);
-		if ($precio === null || $precio < 0) { $errores[] = 'El precio de renovación debe ser un número mayor o igual a cero.'; $precio = null; }
+		if ($precio === null || $precio < 0 || $precio > 9999999999) { $errores[] = 'El precio de renovación debe ser un número entre 0 y 9.999.999.999.'; $precio = null; }
+		elseif ($moneda === 'CLP' && abs($precio - round($precio)) > 0.00005) { $errores[] = 'En pesos no hay decimales.'; $precio = null; }
 	} elseif ($viene('precio_renovacion')) {
 		$precio = null;
 	}
 
 	$fecha = $actual('proxima_fecha', null);
 	if ($viene('proxima_fecha')) {
-		$bruto = at_fin_texto($d['proxima_fecha'], 10);
+		$bruto = at_fin_texto_completo($d['proxima_fecha']);
+		$tope = (new DateTimeImmutable(at_fin_hoy()))->modify('+10 years')->format('Y-m-d');
 		if ($bruto === '') { $fecha = null; }
 		elseif (!at_fin_fecha_valida($bruto)) { $errores[] = 'Fecha de próxima renovación no válida (use AAAA-MM-DD).'; }
+		elseif ($bruto < at_fin_fecha_minima() || $bruto > $tope) { $errores[] = 'La próxima renovación debe estar entre ' . at_fin_fecha_minima() . ' y ' . $tope . '.'; }
 		else { $fecha = $bruto; }
 	}
+	$decision = $viene('decision') ? at_fin_texto_completo($d['decision']) : $actual('decision', '');
+	if (mb_strlen((string) $decision) > 2000) { $errores[] = 'La decisión no puede pasar de 2.000 caracteres.'; }
 	if ($errores !== []) {
 		return new WP_Error('validacion', implode(' ', $errores), ['status' => 400, 'errores' => $errores]);
 	}
 
+	// Valores finales de cada columna editable, y cuáles llegaron en la petición (el UPDATE escribe solo esas).
 	$campos = [
 		'servicio' => $viene('servicio') ? at_fin_texto($d['servicio'], 120) : $actual('servicio', ''),
 		'recurso' => $viene('recurso') ? at_fin_texto($d['recurso'], 255) : $actual('recurso', ''),
@@ -459,13 +477,19 @@ function at_fin_suscripcion_guardar(array $d) {
 		'estado' => $estado,
 		'renovacion_auto' => at_fin_activa($d['renovacion_auto'] ?? null, $actual('renovacion_auto', 0)),
 		'proxima_fecha' => $fecha,
-		'decision' => $viene('decision') ? (is_scalar($d['decision']) ? trim((string) $d['decision']) : '') : $actual('decision', ''),
+		'decision' => $decision,
 		'actualizado_por' => $viene('actualizado_por') ? at_fin_texto($d['actualizado_por'], 60) : $actual('actualizado_por', ''),
-		'updated_at' => at_fin_ahora(),
 	];
+	$llegaron = [];
+	foreach (array_keys($campos) as $k) {
+		$llego = in_array($k, ['moneda', 'periodo', 'estado'], true) ? $viene($k) && at_fin_texto_completo($d[$k]) !== '' : $viene($k);
+		if ($llego) { $llegaron[] = $k; }
+	}
+	$ahora = at_fin_ahora();
 	$tabla = at_fin_tabla_suscripciones();
-	$actualizar = static function (int $id) use ($wpdb, $tabla, $campos) {
-		if ($wpdb->update($tabla, $campos, ['id' => $id]) === false) {
+	$actualizar = static function (int $id) use ($wpdb, $tabla, $campos, $llegaron, $ahora) {
+		$cambios = array_intersect_key($campos, array_flip($llegaron)) + ['updated_at' => $ahora];
+		if ($wpdb->update($tabla, $cambios, ['id' => $id]) === false) {
 			return new WP_Error('error_bd', 'No se pudo actualizar la suscripción.', ['status' => 500]);
 		}
 		return ['estado' => 'actualizado', 'id' => $id];
@@ -473,7 +497,7 @@ function at_fin_suscripcion_guardar(array $d) {
 	if ($existente) { return $actualizar($existente['id']); }
 	// Un conflicto UNIQUE (otra petición creó la misma suscripción) se resuelve abajo: que «Duplicate entry» no llegue a ninguna respuesta.
 	$suprimido = $wpdb->suppress_errors(true);
-	$insertado = $wpdb->insert($tabla, $campos + ['proveedor' => $proveedor, 'ref_externa' => $ref, 'created_at' => $campos['updated_at']]);
+	$insertado = $wpdb->insert($tabla, $campos + ['proveedor' => $proveedor, 'ref_externa' => $ref, 'created_at' => $ahora, 'updated_at' => $ahora]);
 	$wpdb->suppress_errors($suprimido);
 	if ($insertado === false) {
 		$de_otro = at_fin_suscripcion($proveedor, $ref);
@@ -498,7 +522,7 @@ function at_fin_movimientos_desde(string $desde_ymd): array {
 	global $wpdb;
 	if (!at_fin_fecha_valida($desde_ymd)) { return []; }
 	return $wpdb->get_results($wpdb->prepare(
-		'SELECT * FROM ' . at_fin_tabla_movimientos() . " WHERE tipo IN ('pago', 'recarga') AND fecha >= %s ORDER BY fecha DESC, id DESC",
+		'SELECT id, fecha, tipo, proveedor, categoria, descripcion, proyecto, monto, moneda, tipo_cambio, monto_clp, tc_estado, referencia FROM ' . at_fin_tabla_movimientos() . " WHERE tipo IN ('pago', 'recarga') AND fecha >= %s ORDER BY fecha DESC, id DESC",
 		$desde_ymd
 	), ARRAY_A) ?: [];
 }

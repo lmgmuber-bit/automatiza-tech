@@ -143,13 +143,33 @@ Cuarta pestaña de wp-admin › **Finanzas AT** (`&tab=proveedores`). Muestra cu
 | `renovacion_auto` | `1`/`0`, `true`/`false`. |
 | `proxima_fecha` | `AAAA-MM-DD` o vacío. |
 
-En una actualización, los campos que no se envían se conservan. Respuestas: `201` creada, `200` actualizada, `400` datos no válidos (con la lista `errores`), `401` sin clave o clave mala.
+**Actualizar y borrar.** En una actualización se escriben solo las columnas que llegan; las que no se envían se conservan, y un campo en `null` cuenta como no enviado. **Para borrar un texto (o dejar vacío el precio o la fecha) se manda `""`.** Límites (si se pasan: `400`, nunca se recorta en silencio): `proveedor` y `ref_externa` hasta 120 caracteres; `decision` hasta 2.000; `precio_renovacion` entre 0 y 9.999.999.999 y, en pesos, sin decimales; `proxima_fecha` entre 2020-01-01 y hoy + 10 años. `servicio` (120), `recurso` (255), `dueno` (80) y `actualizado_por` (60) sí se recortan. `ref_externa` distingue mayúsculas («sub_AbC» y «sub_abc» son suscripciones distintas); `proveedor`, no. `estado`, `periodo` y `moneda` se comparan completos con su lista, así que «vence_pronto_zzz» se rechaza. Respuestas: `201` creada, `200` actualizada, `400` datos no válidos (con la lista `errores`), `401` sin clave o clave mala.
 
 **Consultar.** `GET /finanzas/proveedores` devuelve por proveedor: `clave`, `nombre`, `mes_clp`, `doce_clp`, `pagos`, `pendientes`, `por_moneda` (monto original), `vigentes`, `vencen_pronto` y `alertas`, más la fecha de referencia `hoy`.
 
 **Vence pronto / alerta.** Una suscripción vigente (ni caducada ni cancelada) con `proxima_fecha` entre hoy y hoy+15 días vence pronto; si faltan 7 días o menos y `renovacion_auto` es 0, es alerta roja. Sin fecha o con fecha inválida no cuenta.
 
-**Base de datos.** Tabla nueva `{prefijo}at_fin_suscripciones` (esquema 2: `at_fin_schema` pasa de `1` a `2`), con `UNIQUE (proveedor, ref_externa)` e índice por `proxima_fecha`. La migración corre sola, no toca las tablas del esquema 1 y, si falla, no rompe el sitio: se reintenta en la siguiente petición. Revisión de esquema pendiente de Calibre.
+**Base de datos.** Tabla nueva `{prefijo}at_fin_suscripciones` (esquema 2: `at_fin_schema` pasa de `1` a `2`), con `UNIQUE (proveedor, ref_externa)` e índice por `proxima_fecha`. La migración corre sola, no toca las tablas del esquema 1 y, si falla, no rompe el sitio: se reintenta en la siguiente petición.
+
+**Diccionario de datos de `{prefijo}at_fin_suscripciones`**
+
+| Columna | Tipo | Para qué |
+|---|---|---|
+| `id` | bigint unsigned, PK | Identificador interno. |
+| `proveedor` | varchar(120) | Nombre del proveedor; junto con `ref_externa` es único. No distingue mayúsculas. |
+| `ref_externa` | varchar(120), `utf8mb4_bin` | Id de la suscripción en el proveedor; distingue mayúsculas. |
+| `servicio` | varchar(120) | Qué es (VPS, hosting, dominio, correo…). |
+| `recurso` | varchar(255) | Recurso concreto (nombre del servidor, del dominio…). |
+| `dueno` | varchar(80) | A quién se carga: AT, una marca o un cliente. |
+| `precio_renovacion` | decimal(14,4), nulo | Precio de la próxima renovación, en `moneda`. |
+| `moneda` | char(3) | `CLP` o `USD`. |
+| `periodo` | varchar(16) | `mensual`, `anual` o `desconocido`. |
+| `estado` | varchar(20) | `activa`, `vence_pronto`, `en_prueba`, `caducada` o `cancelada`. |
+| `renovacion_auto` | tinyint(1) | 1 si el proveedor la renueva solo. |
+| `proxima_fecha` | date, nulo | Próxima renovación o vencimiento. Índice para la consulta de vencimientos de la sincronización. |
+| `decision` | text | Decisión de Luis (mantener, cancelar, revisar…); hasta 2.000 caracteres. |
+| `actualizado_por` | varchar(60) | Quién cargó o cambió el dato por última vez. |
+| `created_at`, `updated_at` | datetime | Control (hora de Chile). |
 
 Datos de este documento y de las pruebas: inventados; nada de montos reales ni nombres de clientes (repositorio público).
 

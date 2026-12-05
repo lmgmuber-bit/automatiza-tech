@@ -116,6 +116,18 @@ ok($c['vence_pronto'] === true, 'en prueba sí es vigente');
 $c = at_fin_sus_estado_calc(['estado' => 'activa', 'proxima_fecha' => '2026-12-05', 'servicio' => 'x', 'renovacion_auto' => '1'], $hoy);
 ok($c['servicio'] === 'x' && $c['alerta'] === false, 'conserva los demás campos y acepta renovacion_auto como texto');
 
+// M5: el cambio de hora de Chile no mueve los días (domingo 6-sep-2026 → 13-sep-2026 son 7 días)
+$c = at_fin_sus_estado_calc(sus('2026-09-13'), '2026-09-06');
+ok($c['vence_pronto'] === true && $c['alerta'] === true, 'cambio de hora: 7 días exactos siguen siendo alerta (sin auto)');
+$c = at_fin_sus_estado_calc(sus('2026-09-14'), '2026-09-06');
+ok($c['vence_pronto'] === true && $c['alerta'] === false, 'cambio de hora: 8 días ya no es alerta');
+$c = at_fin_sus_estado_calc(sus('2026-09-21'), '2026-09-06');
+ok($c['vence_pronto'] === true, 'cambio de hora: 15 días vence pronto');
+$c = at_fin_sus_estado_calc(sus('2026-09-22'), '2026-09-06');
+ok($c['vence_pronto'] === false, 'cambio de hora: 16 días no');
+$c = at_fin_sus_estado_calc(sus('2027-04-10'), '2027-04-04');
+ok($c['alerta'] === true, 'cambio de hora de abril (2027-04-04): 6 días es alerta');
+
 // unir resumen + suscripciones
 $res = at_fin_prov_resumen([mov('pago', '2026-12-01', 'ProvUno', 1000), mov('pago', '2026-12-01', 'Solo Pagos', 5000)], $hoy);
 $susc = [

@@ -6968,6 +6968,16 @@ class AutomatizaTech_CRM_AI {
     }
     
     // ========== CHAT MAXTECH CLIENTE ==========
+    /** Historial que puede ver el cliente: sin notas internas ni tipos internos del cierre (parche 5-dic-2026). */
+    private function historial_visible_cliente($cliente_id, $limite) {
+        global $wpdb;
+        $internos = function_exists('at_cc_tipos_internos') ? at_cc_tipos_internos() : ['cierre_incompleto', 'aviso_operativo', 'pedido_respuesta', 'mensaje_whatsapp', 'whatsapp_no_entregado'];
+        $excluir = array_values(array_unique(array_merge(['nota'], $internos)));
+        $marcas = implode(',', array_fill(0, count($excluir), '%s'));
+        $args = array_merge([(int) $cliente_id], $excluir, [(int) $limite]);
+        return $wpdb->get_results($wpdb->prepare("SELECT id, tipo_evento, titulo, descripcion, created_at FROM {$this->tabla_historial} WHERE cliente_id = %d AND (tipo_evento IS NULL OR tipo_evento NOT IN ($marcas)) ORDER BY created_at DESC LIMIT %d", $args));
+    }
+
     public function ajax_chat_cliente() {
         // Limpiar output buffer para evitar que warnings/notices corrompan la respuesta JSON
         @ini_set('display_errors', '0');
@@ -7083,7 +7093,7 @@ class AutomatizaTech_CRM_AI {
 
         // Construir contexto del cliente (Igual que antes)
         $proyectos = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tabla_proyectos} WHERE cliente_id = %d ORDER BY created_at DESC", $cliente_id));
-        $historial = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tabla_historial} WHERE cliente_id = %d ORDER BY created_at DESC LIMIT 10", $cliente_id));
+        $historial = $this->historial_visible_cliente($cliente_id, 10);
         
         // Contexto System Prompt
         $contexto = "Eres MAXTECH, el asistente virtual oficial de AutomatizaTech. Estás hablando con el cliente {$cliente->nombre}.\n";
@@ -7159,7 +7169,7 @@ class AutomatizaTech_CRM_AI {
         } else {
             foreach ($historial as $h) {
                 // Asumiendo columnas: tipo, descripcion/detalle, created_at
-                $tipo = $h->tipo ?? 'Info';
+                $tipo = $h->tipo_evento ?? 'Info';
                 $desc = $h->descripcion ?? ($h->mensaje ?? '');
                 $fecha = $h->created_at ?? '';
                 $contexto .= "- [{$fecha}] ({$tipo}): {$desc}\n";
@@ -7381,7 +7391,7 @@ class AutomatizaTech_CRM_AI {
                 $asunto = "Nuevo Proyecto Iniciado: " . $nombre;
                 
                 // Historial y Link
-                $historial_items = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tabla_historial} WHERE cliente_id = %d ORDER BY created_at DESC LIMIT 5", $cliente_id));
+                $historial_items = $this->historial_visible_cliente($cliente_id, 5);
                 $historial_html = '<ul style="padding-left:20px; color:#555;">';
                 foreach ($historial_items as $h) {
                     $historial_html .= '<li style="margin-bottom:5px;"><strong>' . date('d/m/Y', strtotime($h->created_at)) . ':</strong> ' . esc_html($h->titulo) . '</li>';
@@ -7824,7 +7834,7 @@ class AutomatizaTech_CRM_AI {
                 $link_timeline = self::url_ficha_cliente($cliente_id, $cliente->email);
                 
                 // Historial para email
-                $historial_items = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tabla_historial} WHERE cliente_id = %d ORDER BY created_at DESC LIMIT 5", $cliente_id));
+                $historial_items = $this->historial_visible_cliente($cliente_id, 5);
                 $historial_html = '<ul style="padding-left:20px; color:#555;">';
                 foreach ($historial_items as $h) {
                     $historial_html .= '<li style="margin-bottom:5px;"><strong>' . date('d/m/Y', strtotime($h->created_at)) . ':</strong> ' . esc_html($h->titulo) . '</li>';

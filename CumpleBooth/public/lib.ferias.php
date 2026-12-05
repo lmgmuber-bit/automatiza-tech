@@ -373,31 +373,40 @@ function cb_feria_logo(array $feria): string
     if ($id < 1) {
         return '';
     }
+    // Ronda 4 (decisión de Confeti, 5-dic): el marcador es la ÚNICA fuente. Sin marcador, o con uno vacío, inválido o que
+    // apunta a un archivo inexistente, no hay logo. No hay respaldo al «PNG más nuevo»: de ahí salían todos los casos en
+    // que se entregaba un logo informado como fallido. El logo nunca estuvo en PROD, así que no hay logos sin marcador.
     $marcador = cb_feria_logo_marcador($id);
-    if (is_file($marcador)) {
-        // El marcador manda: vacío = logo quitado (aunque su archivo no se haya podido borrar).
-        $nombre = trim((string) @file_get_contents($marcador));
-        if ($nombre === '') {
-            return '';
+    if (!is_file($marcador)) {
+        return '';
+    }
+    $nombre = trim((string) @file_get_contents($marcador));
+    if ($nombre === '') {
+        return '';   // logo quitado
+    }
+    if (preg_match('/\A' . $id . '-[0-9a-f]{8}\.png\z/', $nombre) && is_file(cb_feria_logos_dir() . '/' . $nombre)) {
+        return 'ferias-logos/' . $nombre;
+    }
+    error_log('CumpleClick logo: marcador inválido para el evento ' . $id);
+    return '';
+}
+
+/**
+ * Limpieza bajo el bloqueo del evento (la llaman guardar y quitar): borra los PNG del evento que no son `$conservar` y los
+ * `.revertido-*` de ese evento. Devuelve cuántos no se dejaron borrar.
+ */
+function cb_feria_logo_limpiar(int $id, string $conservar = ''): int
+{
+    $quedan = 0;
+    $apartados = array_filter(glob(cb_feria_logos_dir() . '/.revertido-*') ?: [],
+        static fn($r) => (bool) preg_match('/\A\.revertido-[0-9a-f]+-' . $id . '-[0-9a-f]{8}\.png\z/', basename($r)));
+    foreach (array_merge(cb_feria_logo_archivos($id), array_values($apartados)) as $ruta) {
+        if (basename($ruta) !== $conservar && !@unlink($ruta)) {
+            $quedan++;
+            error_log('CumpleClick logo: no se pudo borrar ' . basename($ruta));
         }
-        if (preg_match('/\A' . $id . '-[0-9a-f]{8}\.png\z/', $nombre) && is_file(cb_feria_logos_dir() . '/' . $nombre)) {
-            return 'ferias-logos/' . $nombre;
-        }
-        // Re-revisión B: un marcador que apunta a algo que no existe NO vuelve a un PNG viejo sobrante: sin logo.
-        error_log('CumpleClick logo: marcador inválido para el evento ' . $id);
-        return '';
     }
-    // Solo sin marcador (logos de antes del marcador): el archivo más nuevo, si hay. Si una reversión no pudo sacar un PNG
-    // fallido del camino, el aviso `<id>.sin-respaldo` apaga este respaldo: mejor sin logo que uno informado como fallido.
-    if (file_exists(cb_feria_logos_dir() . '/' . $id . '.sin-respaldo')) {
-        return '';
-    }
-    $archivos = cb_feria_logo_archivos($id);
-    if (!$archivos) {
-        return '';
-    }
-    usort($archivos, static fn($a, $b) => filemtime($b) <=> filemtime($a));
-    return 'ferias-logos/' . basename($archivos[0]);
+    return $quedan;
 }
 
 /**
@@ -509,23 +518,20 @@ function cb_feria_logo_desde_formulario($archivo): array
 }
 
 /**
- * Revierte un PNG que creó una operación fallida (ronda 3 de la revisión B). Si no se deja borrar, se le cambia el nombre
- * a uno que el lector nunca elige (`.revertido-…`); si tampoco, se deja un aviso `<id>.sin-respaldo` que apaga el
- * respaldo de «sin marcador» para ese evento. Cada paso fallido queda en el registro de errores.
+ * Revierte un PNG que creó una operación fallida. Intenta borrarlo y comprueba que ya no esté; si no se deja borrar, lo
+ * aparta como `.revertido-<rand>-<nombre>` (lo limpia el próximo guardar o quitar de ese evento). Cada paso fallido queda
+ * en el registro de errores. Aunque quedara con su nombre, nunca se entregaría: el logo vigente lo decide solo el
+ * marcador, y el marcador de esta operación no se escribió.
  */
 function cb_feria_logo_revertir(int $id, string $ruta): void
 {
     if (@unlink($ruta) && !file_exists($ruta)) {
         return;
     }
-    error_log('CumpleClick logo: no se pudo revertir ' . basename($ruta) . ' (unlink falló)');
+    error_log('CumpleClick logo: no se pudo revertir ' . basename($ruta) . ' del evento ' . $id . ' (unlink falló)');
     $apartado = dirname($ruta) . '/.revertido-' . bin2hex(random_bytes(4)) . '-' . basename($ruta);
-    if (@rename($ruta, $apartado) && !file_exists($ruta)) {
-        return;
-    }
-    error_log('CumpleClick logo: no se pudo apartar ' . basename($ruta) . '; se apaga el respaldo del evento ' . $id);
-    if (@file_put_contents(cb_feria_logos_dir() . '/' . $id . '.sin-respaldo', basename($ruta)) === false) {
-        error_log('CumpleClick logo: tampoco se pudo apagar el respaldo del evento ' . $id);
+    if (!@rename($ruta, $apartado) || file_exists($ruta)) {
+        error_log('CumpleClick logo: tampoco se pudo apartar ' . basename($ruta) . '; queda en disco sin marcador que lo elija');
     }
 }
 
@@ -564,23 +570,14 @@ function cb_feria_logo_guardar(int $id, string $png, ?int &$sinBorrar = null): s
         try {
             cb_feria_logo_marcar($id, $nombre);
         } catch (Throwable $e) {
-            // Re-revisión B: sin marcador, el lector caería al PNG más nuevo y entregaría un logo que el panel informó
-            // como fallido. Se revierte lo creado aquí; lo que existía antes queda intacto.
+            // El marcador no cambió, así que el logo vigente sigue siendo el anterior (o ninguno) y el PNG nuevo no se
+            // entrega. Igual se revierte lo que creó esta operación, para no dejar basura; lo que existía antes no se toca.
             if ($creado) {
-                $antes = $GLOBALS['cb_feria_logo_antes_de_revertir'] ?? null;   // solo pruebas: simula la doble falla
-                if (is_callable($antes)) {
-                    $antes($final);
-                }
                 cb_feria_logo_revertir($id, $final);
             }
             throw $e;
         }
-        foreach (cb_feria_logo_archivos($id) as $ruta) {
-            if (basename($ruta) !== $nombre && !@unlink($ruta)) {
-                $sinBorrar++;
-                error_log('CumpleClick logo: no se pudo borrar ' . basename($ruta));
-            }
-        }
+        $sinBorrar = cb_feria_logo_limpiar($id, $nombre);
         return 'ferias-logos/' . $nombre;
     });
 }
@@ -605,13 +602,7 @@ function cb_feria_logo_quitar(int $id): string
             $marcado = false;
             error_log('CumpleClick logo quitar: ' . $e->getMessage());
         }
-        $quedan = 0;
-        foreach (cb_feria_logo_archivos($id) as $ruta) {
-            if (!@unlink($ruta)) {
-                $quedan++;
-                error_log('CumpleClick logo: no se pudo borrar ' . basename($ruta));
-            }
-        }
+        $quedan = cb_feria_logo_limpiar($id);
         if ($quedan === 0) {
             return 'ok';
         }

@@ -216,62 +216,95 @@ rmdir($tmp . '/logos/' . $siguiente . '.actual');
 $copiaBuena = cb_feria_duplicar($conLogo['id'], 'test');
 l_check(empty($copiaBuena['logo_no_copiado']) && cb_feria_logo($copiaBuena) !== '', 'una copia normal no avisa nada y lleva su logo');
 
-// ── Re-revisión B de Codex (5-dic) ──────────────────────────────────────────
-// R2. Marcador que no se puede escribir al reemplazar: se revierte el PNG nuevo, el anterior sigue y se informa error.
-$rev = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria revertir']), null, 'test');
-$anterior = cb_feria_logo_guardar($rev['id'], $chico['png']);
-unlink($tmp . '/logos/' . $rev['id'] . '.actual');
-mkdir($tmp . '/logos/' . $rev['id'] . '.actual');   // el marcador ya no se puede escribir
-$lanzo = false;
-try { cb_feria_logo_guardar($rev['id'], $png['png']); } catch (RuntimeException $e) { $lanzo = true; }
-l_check($lanzo, 'si el marcador no se puede escribir, guardar informa error');
-l_check(array_values(array_filter(l_logos(), static fn($n) => str_starts_with($n, $rev['id'] . '-'))) === [basename($anterior)],
-    'el PNG nuevo se revierte y el que existía antes queda intacto');
-l_check(cb_feria_logo($rev) === $anterior, 'la API sigue entregando el logo anterior, nunca el que el panel informó como fallido');
-rmdir($tmp . '/logos/' . $rev['id'] . '.actual');
-// Mismo contenido que ya existía + marcador que falla: no se borra lo que ya estaba.
-cb_feria_logo_marcar($rev['id'], basename($anterior));
-unlink($tmp . '/logos/' . $rev['id'] . '.actual'); mkdir($tmp . '/logos/' . $rev['id'] . '.actual');
-try { cb_feria_logo_guardar($rev['id'], $chico['png']); } catch (RuntimeException $e) { /* esperado */ }
-l_check(is_file($tmp . '/logos/' . basename($anterior)), 'un PNG que existía antes de la operación no se revierte');
+// ── Ronda 4 (decisión de Confeti, 5-dic): sin respaldo. Una feria tiene logo SOLO si `<id>.actual` apunta a un PNG
+// válido que existe. El logo nunca estuvo en PROD, así que ninguna feria tiene logo sin marcador.
+$logosDe = static fn(int $id): array => array_values(array_filter(l_logos(), static fn($n) => str_starts_with($n, $id . '-')));
 
-// Ronda 3, punto 1: el marcador falla Y el borrado de la reversión también falla. El PNG nuevo no puede quedar
-// seleccionable por el respaldo de «sin marcador», y queda anotado en el registro.
-$registro = $tmp . '/php-errores.log';
-$registroAntes = ini_set('error_log', $registro);
-$GLOBALS['cb_feria_logo_antes_de_revertir'] = static function (string $ruta): void {
-    if (PHP_OS_FAMILY === 'Windows') { chmod($ruta, 0444); }   // solo lectura: unlink() falla de verdad
-};
-$lanzo = false;
-try { cb_feria_logo_guardar($rev['id'], $jpg['png']); } catch (RuntimeException $e) { $lanzo = true; }
-unset($GLOBALS['cb_feria_logo_antes_de_revertir']);
-ini_set('error_log', (string) $registroAntes);
-$nombreNuevo = $rev['id'] . '-' . substr(hash('sha256', $jpg['png']), 0, 8) . '.png';
-l_check($lanzo, 'doble falla: guardar informa error');
-l_check(cb_feria_logo($rev) !== 'ferias-logos/' . $nombreNuevo, 'doble falla: el PNG que no se pudo revertir nunca se entrega');
-l_check(!in_array($nombreNuevo, l_logos(), true), 'doble falla: ese PNG ya no tiene nombre de logo seleccionable');
-if (PHP_OS_FAMILY === 'Windows') {
-    l_check(str_contains((string) @file_get_contents($registro), 'no se pudo revertir'), 'doble falla: queda anotado en el registro');
-}
-foreach (glob($tmp . '/logos/.revertido-*') ?: [] as $f) { @chmod($f, 0666); }
-rmdir($tmp . '/logos/' . $rev['id'] . '.actual');
+// (a) Sin marcador → sin logo, aunque haya PNG de esa feria en la carpeta.
+$sinMarca = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria sin marcador']), null, 'test');
+file_put_contents($tmp . '/logos/' . $sinMarca['id'] . '-0a0a0a0a.png', $chico['png']);
+l_check(!is_file(cb_feria_logo_marcador($sinMarca['id'])) && cb_feria_logo($sinMarca) === '', '(a) sin marcador no hay logo, aunque exista un PNG');
 
-// Ronda 3, punto 2: si ya existe un archivo con el nombre final y OTRO contenido (mismo prefijo de huella o alterado),
-// guardar no lo pisa ni lo marca como creado: aborta sin tocarlo.
-$ajeno = $tmp . '/logos/' . $rev['id'] . '-' . substr(hash('sha256', $webp['png'] ?? $png['png']), 0, 8) . '.png';
-file_put_contents($ajeno, 'contenido ajeno');
-$lanzo = false;
-try { cb_feria_logo_guardar($rev['id'], $webp['png'] ?? $png['png']); } catch (RuntimeException $e) { $lanzo = true; }
-l_check($lanzo && file_get_contents($ajeno) === 'contenido ajeno', 'un archivo con el mismo nombre y otro contenido no se pisa: se aborta');
-unlink($ajeno);
-
-// R4. Marcador que apunta a un archivo inexistente: sin logo (no vuelve a un PNG viejo sobrante).
+// (b) Marcador que apunta a un archivo inexistente, vacío o con un nombre raro → sin logo.
 $sobra = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria sobrante']), null, 'test');
 $viejoSobrante = cb_feria_logo_guardar($sobra['id'], $chico['png']);
 cb_feria_logo_marcar($sobra['id'], $sobra['id'] . '-0badc0de.png');
-l_check(is_file($tmp . '/logos/' . basename($viejoSobrante)) && cb_feria_logo($sobra) === '', 'con marcador inválido, sin logo aunque quede un PNG viejo');
+l_check(is_file($tmp . '/logos/' . basename($viejoSobrante)) && cb_feria_logo($sobra) === '', '(b) marcador a un archivo inexistente: sin logo, aunque quede otro PNG');
 cb_feria_logo_marcar($sobra['id'], '../../etc/passwd');
-l_check(cb_feria_logo($sobra) === '', 'un marcador con un nombre raro también da sin logo');
+l_check(cb_feria_logo($sobra) === '', '(b) marcador con un nombre raro: sin logo');
+cb_feria_logo_marcar($sobra['id'], '');
+l_check(cb_feria_logo($sobra) === '', '(b) marcador vacío: sin logo');
+
+// (c) El marcador falla después de publicar: la API no entrega el PNG nuevo y el logo anterior queda intacto.
+$rev = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria revertir']), null, 'test');
+$anterior = cb_feria_logo_guardar($rev['id'], $chico['png']);
+$marcadorRev = cb_feria_logo_marcador($rev['id']);
+$trabar = null;
+if (PHP_OS_FAMILY === 'Windows') {
+    chmod($marcadorRev, 0444);   // en Windows no se puede reemplazar un archivo de solo lectura: el marcador falla de verdad
+    $trabar = static function () use ($marcadorRev): void { chmod($marcadorRev, 0666); };
+} elseif (function_exists('posix_geteuid') && posix_geteuid() !== 0) {
+    chmod($tmp . '/logos', 0555);
+    $trabar = static function () use ($tmp): void { chmod($tmp . '/logos', 0775); };
+}
+if ($trabar === null) {
+    echo "AVISO: no se pudo simular un marcador que falla en este sistema; se omite (c).\n";
+} else {
+    $lanzo = false;
+    try { cb_feria_logo_guardar($rev['id'], $png['png']); } catch (RuntimeException $e) { $lanzo = true; }
+    $trabar();
+    $nombreNuevo = $rev['id'] . '-' . substr(hash('sha256', $png['png']), 0, 8) . '.png';
+    l_check($lanzo, '(c) si el marcador no se puede escribir, guardar informa error');
+    l_check(cb_feria_logo($rev) === $anterior, '(c) la API sigue entregando el logo anterior');
+    l_check($logosDe($rev['id']) === [basename($anterior)] && !in_array($nombreNuevo, l_logos(), true), '(c) el PNG nuevo se revirtió y el anterior quedó intacto');
+}
+// Mismo contenido que el vigente + marcador que falla: no se borra lo que ya estaba (no lo creó esta operación).
+if (PHP_OS_FAMILY === 'Windows') {
+    chmod($marcadorRev, 0444);
+    try { cb_feria_logo_guardar($rev['id'], $chico['png']); } catch (RuntimeException $e) { /* esperado o no: da igual */ }
+    chmod($marcadorRev, 0666);
+    l_check(is_file($tmp . '/logos/' . basename($anterior)) && cb_feria_logo($rev) === $anterior, 'un PNG que existía antes de la operación no se revierte');
+}
+
+// Reversión con doble falla, probada directamente (sin ganchos globales): si el PNG no se deja borrar, se aparta como
+// `.revertido-*`, que no calza con el nombre de un logo; queda anotado en el registro.
+if (PHP_OS_FAMILY === 'Windows') {
+    $registro = $tmp . '/php-errores.log';
+    $registroAntes = ini_set('error_log', $registro);
+    $huerfano = $tmp . '/logos/' . $rev['id'] . '-1234abcd.png';
+    file_put_contents($huerfano, $chico['png']);
+    chmod($huerfano, 0444);   // solo lectura: unlink() falla de verdad
+    cb_feria_logo_revertir($rev['id'], $huerfano);
+    ini_set('error_log', (string) $registroAntes);
+    $apartados = glob($tmp . '/logos/.revertido-*') ?: [];
+    l_check(!file_exists($huerfano) && count($apartados) === 1, 'doble falla: el PNG que no se deja borrar queda apartado como .revertido-*');
+    l_check(!in_array(basename($huerfano), l_logos(), true) && cb_feria_logo($rev) === $anterior, 'doble falla: nunca se entrega');
+    l_check(str_contains((string) @file_get_contents($registro), 'no se pudo revertir'), 'doble falla: queda anotado en el registro');
+    foreach ($apartados as $f) { chmod($f, 0666); }
+} else {
+    echo "AVISO: la doble falla de la reversión solo se simula en Windows; se omite.\n";
+}
+
+// Limpieza bajo el bloqueo: guardar o quitar borran los `.revertido-*` y los PNG viejos de ESA feria, no los de otra.
+$ajenaLimpieza = $tmp . '/logos/.revertido-ffff-' . $sobra['id'] . '-77777777.png';
+file_put_contents($ajenaLimpieza, 'x');
+file_put_contents($tmp . '/logos/' . $rev['id'] . '-0f0f0f0f.png', $chico['png']);
+$actualRev = cb_feria_logo_guardar($rev['id'], $jpg['png']);
+l_check($logosDe($rev['id']) === [basename($actualRev)], 'guardar limpia los PNG viejos de la feria');
+l_check(!array_filter(glob($tmp . '/logos/.revertido-*') ?: [], static fn($f) => str_contains(basename($f), '-' . $rev['id'] . '-')), 'guardar limpia los .revertido-* de la feria');
+l_check(is_file($ajenaLimpieza), 'y no toca los de otra feria');
+file_put_contents($tmp . '/logos/.revertido-eeee-' . $rev['id'] . '-66666666.png', 'x');
+l_check(cb_feria_logo_quitar($rev['id']) === 'ok' && $logosDe($rev['id']) === [] && !glob($tmp . '/logos/.revertido-eeee-*'), 'quitar también limpia todo lo de esa feria');
+unlink($ajenaLimpieza);
+
+// Ronda 3, punto 2: si ya existe un archivo con el nombre final y OTRO contenido (mismo prefijo de huella o alterado),
+// guardar no lo pisa ni lo marca como creado: aborta sin tocarlo.
+$ajeno = $tmp . '/logos/' . $rev['id'] . '-' . substr(hash('sha256', $png['png']), 0, 8) . '.png';
+file_put_contents($ajeno, 'contenido ajeno');
+$lanzo = false;
+try { cb_feria_logo_guardar($rev['id'], $png['png']); } catch (RuntimeException $e) { $lanzo = true; }
+l_check($lanzo && file_get_contents($ajeno) === 'contenido ajeno', 'un archivo con el mismo nombre y otro contenido no se pisa: se aborta');
+unlink($ajeno);
 
 // R1. Duplicar mientras otra petición reemplaza el logo del origen: la copia nunca falla por leer a medias.
 $origenCarrera = cb_feria_guardar(array_merge($datos, ['nombre' => 'Feria origen carrera']), null, 'test');

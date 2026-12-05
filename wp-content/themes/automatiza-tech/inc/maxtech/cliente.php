@@ -10,10 +10,12 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-/** Texto libre apto para el contexto: sin etiquetas, sin enlaces (pueden venir firmados), en una línea y con tope. */
+/** Texto libre apto para el contexto: sin etiquetas, sin enlaces (pueden venir firmados), sin corchetes, en una línea y con tope. */
 function at_mx_limpiar_texto($t, int $max = 400): string {
 	$t = wp_strip_all_tags((string) $t);
-	$t = preg_replace('#https?://\S+#i', '[enlace]', $t);
+	$t = preg_replace('#https?://\S+#i', '(enlace)', $t);
+	// Corchetes fuera: un nombre o asunto escrito por un tercero no puede armar una orden tipo [AGENDAR_SEGUIMIENTO] (H6).
+	$t = strtr((string) $t, ['[' => '(', ']' => ')']);
 	$t = trim(preg_replace('/\s+/u', ' ', (string) $t));
 	return mb_strlen($t) > $max ? rtrim(mb_substr($t, 0, $max - 1)) . '…' : $t;
 }

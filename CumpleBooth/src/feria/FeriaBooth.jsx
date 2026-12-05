@@ -108,9 +108,9 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
   useEffect(() => {
     if (!completed) return
     setRemaining(60)
-    const end = Date.now() + 60000
+    let end = Date.now() + 60000
     // Si vence a media preparación del diploma, espera otra vuelta en vez de salir a medias.
-    const idle = armIdle(() => { if (locked.current) idle.touch(); else terminar() }, 60000)
+    const idle = armIdle(() => { if (locked.current) { end = Date.now() + 60000; setRemaining(60); idle.touch() } else terminar() }, 60000)
     const clock = setInterval(() => setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000))), 1000)
     return () => { idle.stop(); clearInterval(clock) }
   }, [completed, terminar])
@@ -200,8 +200,8 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     style={fondoEstilo(base, location.href, themeData?.images?.fondoEvento, feria.fondo)}>
     <AvisoGirar />
     <header className="feria-kiosk-header"><span className="feria-kiosk-marca">CumpleClick <b>·</b> {feria.nombre}</span><span className="feria-kiosk-acciones">{music && <button className="feria-fullscreen" type="button" onClick={toggleMusic} aria-label={muted ? 'Activar música' : 'Silenciar música'} title={muted ? 'Activar música' : 'Silenciar música'}><span aria-hidden="true">{muted ? '🔇' : '🎵'}</span></button>}<FullscreenButton />
-      {!completed && step !== 'name' && <button className="feria-nav" type="button" disabled={busy} onClick={terminar} aria-label="Otra foto: empezar con el niño siguiente"><Icon name="cameraPlus" size="1.25em" /><span className="feria-nav-texto">Otra foto</span></button>}
-      {!completed && <button className="feria-nav" type="button" disabled={busy} onClick={irAlInicio} aria-label="Inicio del evento"><Icon name="house" size="1.25em" /><span className="feria-nav-texto">Inicio del evento</span></button>}</span></header>
+      {!completed && step !== 'name' && step !== 'despedida' && <button className="feria-nav" type="button" disabled={busy} onClick={terminar} aria-label="Otra foto: empezar con el niño siguiente"><Icon name="cameraPlus" size="1.25em" /><span className="feria-nav-texto">Otra foto</span></button>}
+      {!completed && step !== 'despedida' && <button className="feria-nav" type="button" disabled={busy} onClick={irAlInicio} aria-label="Inicio del evento"><Icon name="house" size="1.25em" /><span className="feria-nav-texto">Inicio del evento</span></button>}</span></header>
     {step === 'name' && <section className="feria-panel feria-name"><img className="feria-name-logo" src={base + 'brand/cumpleclick-mark.svg'} alt="CumpleClick" /><span className="feria-eyebrow">{child ? 'TU AVENTURA COMIENZA' : 'UN RETRATO A TU MANERA'}</span><h1 ref={heading} tabIndex={-1}>¿Cómo te llamas?</h1><p>Solo tu primer nombre, si quieres.</p><label className="feria-name-label">Tu nombre <span>(opcional)</span><input value={name} maxLength={20} autoComplete="off" autoCapitalize="words" onChange={(e) => setName(e.target.value)} placeholder="Tu primer nombre" /></label>
       {child && !consent && <label className="feria-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Soy el adulto responsable y autorizo tomar la foto</label>}
       <button className="feria-primary" disabled={!consent} onClick={() => { setName(firstName(name)); afterNameStep() }}>Continuar <span aria-hidden="true">→</span></button><button className="feria-quiet" disabled={!consent} onClick={() => { setName(''); afterNameStep() }}>Saltar</button>

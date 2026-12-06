@@ -21,6 +21,31 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
+## DESPLEGADO 2026-12-05 21:54 — Logo del organizador, foto de todos con marco grande y saludo en Asómate
+
+**EN PROD desde el 5-dic-2026 a las 21:54**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `65321f8`.
+
+- **Logo del organizador** (commits `d0f434c`..`cfb1b70`, cinco rondas de Codex, la última APTO CON AJUSTES sin bloqueantes): opcional
+  por evento en Admin → Eventos; sale en la franja de la foto (placa blanca) y en el sello del diploma. Archivos en
+  `app/ferias-logos/<id>-<hash8>.png`, el marcador `<id>.actual` manda (sin respaldo). Sin migración.
+- **Foto de todos de Navidad** (`ad95f64`): fondo nuevo `themes/navidad/fondo-grupal-2.jpg` (generador
+  `design/generadores/arte/marco-grupal-escena.py`, sin créditos): hueco 958 × 639 (89 % del ancho, antes 69 %) y los seis
+  personajes en el piso. `grupal.mensaje` («¡Feliz Navidad!») y `grupal.textoY` en `themes.json`; en la feria el renglón dice
+  el saludo en vez de «Amigos en <feria>». `fondo-grupal.jpg` viejo queda en PROD sin uso.
+- **Asómate** (`65321f8`): `asomate.mensaje` llena la pared vacía sobre el grupo con dos o tres (con tres, dos renglones y
+  estrellas); un niño solo: «¡Feliz Navidad, Sofía!» abajo. En la feria el letrero ya no repite el nombre de la feria.
+- **Script:** `C:/Users/luis_/respaldos/deploy-scripts/2026-12-05-cumpleclick-logo-organizador/desplegar_logo_organizador.py`.
+  Cotejo previo: `lib.php`, `data/themes.json`, `lib.ferias.php` y `admin/ferias.php` de PROD iguales a `be0ad56`; HTML del
+  pase de las 15:37. `assets/invitation.css` difiere de PROD y NO se subió.
+- **Subido (12, sha256 12 de 12, sin temporales):** `ferias-logos/.htaccess`, `themes/navidad/fondo-grupal-2.jpg`,
+  `lib.ferias.php`, `admin/ferias.php`, `lib.php`, `data/themes.json`, `assets/fonts-C5lgNcHq.js`, `assets/main-0Gu7AO3B.js`,
+  `assets/registro-ewaynUmX.js` y al final `index.html`, `feria.html`, `registro.html`.
+- **Respaldo:** `~/respaldos/logo-organizador-antes-20261205-2154.tar.gz` (3 HTML + 4 PHP/JSON). Volver atrás: `tar xzf` en `app/`.
+- **Desde afuera:** los HTML piden los trozos nuevos y responden 200; `ferias-logos/`, `ferias-logos/1.actual` y su
+  `.htaccess` → 403; `data/themes.json` → 403; `fondo-grupal-2.jpg` 200 con el mismo peso que el local; las 10 URLs críticas
+  en 200. PROD publica para `navidad` el `frameBox` grande, `mensaje`, `textoY` y `asomate.mensaje` (leído por SSH).
+- **No probado en PROD:** subir un logo real desde el admin, tablets reales, cámara real e impresión.
+
 ## DESPLEGADO 2026-12-05 15:37 — Foto de todos en la feria
 
 **EN PROD desde el 5-dic-2026 a las 15:37**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `d372d35`.

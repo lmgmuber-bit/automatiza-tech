@@ -2152,7 +2152,11 @@ function componerGrupal(fondoImg, fotoImg, caja, titulo, opciones = {}) {
     ctx.font = `800 ${fs}px 'Baloo 2', system-ui, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    const cy = Math.min(H * 0.94, hueco.y + hueco.h + fs * 1.6)
+    // `textoY` (fracción del alto) lo fija la temática cuando su fondo trae algo bajo el marco, como los personajes de
+    // Navidad: el renglón va en el espacio libre entre los dos. Sin él, la posición de siempre, pegada al hueco.
+    const cy = Number(opciones.textoY) > 0
+      ? H * Number(opciones.textoY)
+      : Math.min(H * 0.94, hueco.y + hueco.h + fs * 1.6)
     const anchoTexto = Math.min(ctx.measureText(titulo).width, W * 0.84)
     const pad = W * 0.05
     const alto = fs * 0.62
@@ -2343,8 +2347,11 @@ function GrupalPreview({ foto, onRetry, onSave }) {
     ]).then(([fondo, img]) => {
       if (!vivo) return
       try {
-        // `tituloAsomate(null, 2)` es el texto de grupo: "El cumple de X y sus amigos".
-        setCompuesta(componerGrupal(fondo, img, CONFIG.grupal?.frameBox, tituloAsomate(null, 2)))
+        // `tituloAsomate(null, 2)` es el texto de grupo: "El cumple de X y sus amigos". En una feria la franja de abajo
+        // ya imprime el nombre de la feria, y «Amigos en <feria>» lo repetía (Luis, 5-dic): ahí va el saludo de la
+        // temática si lo tiene («¡Feliz Navidad!»).
+        const texto = (FERIA && CONFIG.grupal?.mensaje) || tituloAsomate(null, 2)
+        setCompuesta(componerGrupal(fondo, img, CONFIG.grupal?.frameBox, texto, { textoY: CONFIG.grupal?.textoY }))
       } catch (e) {
         // Si componer falla, la foto del grupo sigue siendo la foto del grupo: se muestra sin
         // marco y se puede guardar. Antes una excepción acá dejaba "Preparando la foto…" fijo

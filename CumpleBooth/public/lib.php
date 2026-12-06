@@ -1366,11 +1366,24 @@ function cb_theme_grupal($bloque, string $base, string $dir): ?array
         return null;
     }
 
-    return [
+    $salida = [
         'fondo'    => $base . $archivo,
         'frameBox' => $caja,
         'titulo'   => (string) ($bloque['titulo'] ?? 'La foto de todos'),
     ];
+    // Opcionales (5-dic-2026, Navidad): `mensaje` es el saludo de la temática que la feria imprime en la foto en vez de
+    // «Amigos en <feria>» (la franja de abajo ya dice el nombre de la feria) y `textoY` es la altura del centro de ese
+    // renglón, en fracción del alto: va bajo el marco y sobre los personajes que trae el fondo. Un `textoY` que cae
+    // dentro del hueco de la foto o fuera del lienzo se ignora y el kiosco usa su posición de siempre.
+    $mensaje = trim((string) ($bloque['mensaje'] ?? ''));
+    if ($mensaje !== '') {
+        $salida['mensaje'] = mb_substr($mensaje, 0, 60, 'UTF-8');
+    }
+    $textoY = $bloque['textoY'] ?? null;
+    if (is_numeric($textoY) && (float) $textoY > $caja['y'] + $caja['h'] && (float) $textoY < 1) {
+        $salida['textoY'] = (float) $textoY;
+    }
+    return $salida;
 }
 
 function cb_theme_asomate($bloque, string $base, string $dir, array $personajesTema = []): ?array

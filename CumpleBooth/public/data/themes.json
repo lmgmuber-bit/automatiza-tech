@@ -3202,14 +3202,16 @@
         "image": "fondo-banner.jpg"
       },
       "grupal": {
-        "fondo": "fondo-grupal.jpg",
+        "fondo": "fondo-grupal-2.jpg",
         "frameBox": {
-          "x": 0.1565,
-          "y": 0.2901,
-          "w": 0.687,
-          "h": 0.2417
+          "x": 0.0565,
+          "y": 0.1703,
+          "w": 0.887,
+          "h": 0.3328
         },
-        "titulo": "La foto de todos"
+        "titulo": "La foto de todos",
+        "mensaje": "¡Feliz Navidad!",
+        "textoY": 0.589
       },
       "marcoGrande": true,
       "fondoEscena": "fondo-escena.jpg",

@@ -108,6 +108,7 @@
 .feria-kiosco .feria-opcion-asomate{background:#fdeaf3f2;border-color:#f1b8d2;box-shadow:0 10px 0 #f6d3e3}
 /* Foto de todos (5-dic): tercera opción, en verde para no confundirla con las otras dos. */
 .feria-kiosco .feria-opcion-grupal{background:#e8f6eef2;border-color:#a9dcc0;box-shadow:0 10px 0 #cdebd9}
+.feria-kiosco .feria-opcion-grupal-otra{background:#fdf4dcf2;border-color:#ecd08a;box-shadow:0 10px 0 #f5e3b0}
 /* 7: la cabecera fija de la feria tapaba el selector de cámara y el borde de arriba de Asómate. */
 .feria-kiosco .camera-picker{top:calc(var(--feria-cab) + 12px)}
 .feria-kiosco .capture,.feria-kiosco .preview,.feria-kiosco .asomate-elegir{padding-top:var(--feria-cab)}

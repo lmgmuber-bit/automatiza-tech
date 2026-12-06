@@ -3211,7 +3211,23 @@
         },
         "titulo": "La foto de todos",
         "mensaje": "¡Feliz Navidad!",
-        "textoY": 0.589
+        "textoY": 0.589,
+        "otras": [
+          {
+            "clave": "pesebre",
+            "fondo": "fondo-pesebre.jpg",
+            "frameBox": {
+              "x": 0.0713,
+              "y": 0.1755,
+              "w": 0.8574,
+              "h": 0.2755
+            },
+            "titulo": "Foto en el pesebre",
+            "descripcion": "Todos juntos celebrando el nacimiento del Niño Jesús",
+            "mensaje": "¡Nació el Niño Jesús!",
+            "textoY": 0.945
+          }
+        ]
       },
       "marcoGrande": true,
       "fondoEscena": "fondo-escena.jpg",

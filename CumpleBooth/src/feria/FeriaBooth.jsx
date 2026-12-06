@@ -76,6 +76,8 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
   const [heroe, setHeroe] = useState(null)
   const [grupalFoto, setGrupalFoto] = useState(null)
   const [grupalOk, setGrupalOk] = useState(false)
+  // Cuál foto de todos: la principal o una de `grupal.otras` (Navidad: el pesebre, Luis 5-dic).
+  const [grupalCfg, setGrupalCfg] = useState(null)
   const locked = useRef(false)
   const reservationRef = useRef(null)
   const uploaded = useRef('')
@@ -192,7 +194,7 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
   }
   const startPersonaje = () => { setRoute('personaje'); setStep(initialPhotoStep(characters)) }
   // En niños, la autorización del nombre la dio el adulto de UN niño: la foto de todos pide la de los demás (Luis, 5-dic).
-  const startGrupal = () => { setRoute('grupal'); setPerson(null); setGrupalFoto(null); setGrupalOk(!child); setStep(child ? 'grupal-autoriza' : 'grupal-capturar') }
+  const startGrupal = (cfg) => { setGrupalCfg(cfg || grupal); setRoute('grupal'); setPerson(null); setGrupalFoto(null); setGrupalOk(!child); setStep(child ? 'grupal-autoriza' : 'grupal-capturar') }
   const retake = () => {
     setPhoto(null); setError('')
     if (route === 'asomate') { setFotosAsomate([]); setStep('asomate-capturar') } else if (route === 'grupal') { setGrupalFoto(null); setStep('grupal-capturar') } else setStep('camera')
@@ -223,7 +225,8 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
         <button className="feria-opcion" onClick={startPersonaje}><span aria-hidden="true">{withCharacters ? '🎡' : '📸'}</span><strong>{withCharacters ? 'Foto con tu personaje' : 'Foto con la temática'}</strong><small>{withCharacters ? 'Gira la ruleta, conoce a tu personaje y juega antes de la foto' : 'Tu foto con el fondo de esta temática'}</small></button>
         {volantin && <button className="feria-opcion feria-opcion-juego" onClick={() => location.assign(volantin)}><span aria-hidden="true">🪁</span><strong>Juega Chile en Volantín</strong><small>Encumbra tu volantín de los cerros a la fonda</small></button>}
         {asomateOk && <button className="feria-opcion feria-opcion-asomate" onClick={startAsomate}><strong>{asomate?.boton || '🦸 Asómate y sé el héroe'}</strong><small>{asomate?.titulo || 'Pon tu cara en el traje de tu personaje'}</small></button>}
-        {grupalLista && <button className="feria-opcion feria-opcion-grupal" onClick={startGrupal}><span aria-hidden="true">👫</span><strong>Foto de todos</strong><small>Todos juntos en el marco de {themeData?.nombre ? `«${themeData.nombre}»` : 'la temática'}</small></button>}
+        {grupalLista && <button className="feria-opcion feria-opcion-grupal" onClick={() => startGrupal(grupal)}><span aria-hidden="true">👫</span><strong>Foto de todos</strong><small>Todos juntos en el marco de {themeData?.nombre ? `«${themeData.nombre}»` : 'la temática'}</small></button>}
+        {grupalLista && (grupal.otras || []).map((otra) => <button key={otra.clave} className="feria-opcion feria-opcion-grupal feria-opcion-grupal-otra" onClick={() => startGrupal(otra)}><span aria-hidden="true">⭐</span><strong>{otra.titulo || 'Otra foto de todos'}</strong><small>{otra.descripcion || 'Todos juntos en otro marco de la temática'}</small></button>)}
       </div>
     </section>}
     {step === 'roulette' && <Spinner onDone={winner} />}
@@ -246,7 +249,7 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
       <div className="feria-actions"><button className="feria-primary" disabled={!grupalOk} onClick={() => setStep('grupal-capturar')}>A la foto <span aria-hidden="true">→</span></button><button className="feria-quiet" onClick={() => setStep('menu')}>Volver</button></div>
     </section>}
     {step === 'grupal-capturar' && grupalLista && grupalOk && <Capture resolucion={GRUPAL_RESOLUCION} onCancel={() => setStep('menu')} onCapture={(dataUrl) => { setGrupalFoto(dataUrl); setStep('grupal-preview') }} />}
-    {step === 'grupal-preview' && grupalLista && grupalFoto && <GrupalReview foto={grupalFoto}
+    {step === 'grupal-preview' && grupalLista && grupalFoto && <GrupalReview foto={grupalFoto} config={grupalCfg || grupal}
       onRetry={() => { setGrupalFoto(null); setStep('grupal-capturar') }}
       onSave={(compuesta) => { setPerson(null); setDiploma(null); prepare(compuesta, true) }} />}
     {step === 'camera' && <Camera filter={filter} segmenter={segmenter} scene={themeData.images?.escena} base={base} onCapture={prepare} />}

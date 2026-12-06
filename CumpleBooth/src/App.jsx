@@ -225,8 +225,15 @@ function buildRuntime(party, theme, slug) {
     // "Foto grupal": el fondo con el marco grande. El backend ya verificó que el archivo
     // exista y que el recuadro sea válido; acá solo se resuelve la ruta, igual que arriba.
     // Sin este bloque el botón no aparece y el kiosco se comporta como antes.
+    // `otras` (5-dic-2026, Navidad: el pesebre): más fotos de todos de la misma temática, cada una con su fondo.
     grupal: theme.grupal?.fondo
-      ? { ...theme.grupal, fondo: ver(BASE + theme.grupal.fondo) }
+      ? {
+          ...theme.grupal,
+          fondo: ver(BASE + theme.grupal.fondo),
+          otras: (Array.isArray(theme.grupal.otras) ? theme.grupal.otras : [])
+            .filter((o) => o?.fondo)
+            .map((o) => ({ ...o, fondo: ver(BASE + o.fondo) })),
+        }
       : null,
     // fecha de la fiesta — el api actual NO la expone (ver docs/ARQUITECTURA.md), así
     // que normalmente queda vacía. Se lee de forma defensiva por si algún día se agrega.
@@ -600,6 +607,8 @@ function BoothApp() {
   const [trasInvitados, setTrasInvitados] = useState('spinner')
   // La foto grupal: una sola captura, sin ajustes ni dueño.
   const [grupalFoto, setGrupalFoto] = useState(null)
+  // Cuál de las fotos de todos de la temática (la principal o una de `grupal.otras`, como el pesebre).
+  const [grupalCfg, setGrupalCfg] = useState(null)
   // Adulto: la foto de todos se abre desde la bienvenida o desde los juegos; «Volver» vuelve ahí.
   const [grupalDesde, setGrupalDesde] = useState(null)
   const [asomateElenco, setAsomateElenco] = useState([])
@@ -830,12 +839,13 @@ function BoothApp() {
             setInvitado('')
             go('revista-titular')
           }}
-          onGrupal={() => {
+          onGrupal={(cfg) => {
             // Sin lista de invitados y sin detector de caras: la foto es de todos y el
             // detector son 9 MB para encontrar UNA cara.
             startMusic()
             setInvitado('')
             setGrupalFoto(null)
+            setGrupalCfg(cfg || CONFIG.grupal)
             setGrupalDesde('intro')
             go('grupal-capturar')
           }}
@@ -943,6 +953,7 @@ function BoothApp() {
           onFotoGrupal={CONFIG.grupal ? () => {
             setInvitado('')
             setGrupalFoto(null)
+            setGrupalCfg(CONFIG.grupal)
             setGrupalDesde('animador')
             go('grupal-capturar')
           } : null}
@@ -1136,6 +1147,7 @@ function BoothApp() {
       {screen === 'grupal-preview' && grupalFoto && (
         <GrupalPreview
           foto={grupalFoto}
+          config={grupalCfg || CONFIG.grupal}
           onRetry={() => { setGrupalFoto(null); go('grupal-capturar') }}
           onSave={(compuesta) => { setResult(compuesta); go('qr') }}
         />
@@ -2399,7 +2411,7 @@ function AvisoAcostar() {
  * mandos existen porque la cara tiene que caer dentro de un hueco de pocos pixeles; aca la
  * foto llena un rectangulo grande y moverla solo sirve para empeorarla.
  */
-function GrupalPreview({ foto, onRetry, onSave }) {
+function GrupalPreview({ foto, onRetry, onSave, config = CONFIG.grupal }) {
   const [compuesta, setCompuesta] = useState(null)
   const [sinMarco, setSinMarco] = useState(false)
 
@@ -2414,7 +2426,7 @@ function GrupalPreview({ foto, onRetry, onSave }) {
         i.src = src
       })
     Promise.all([
-      cargar(CONFIG.grupal?.fondo),
+      cargar(config?.fondo),
       cargar(foto),
       ensureCanvasFonts(),
       preloadBrandLogo(),
@@ -2424,8 +2436,11 @@ function GrupalPreview({ foto, onRetry, onSave }) {
         // `tituloAsomate(null, 2)` es el texto de grupo: "El cumple de X y sus amigos". En una feria la franja de abajo
         // ya imprime el nombre de la feria, y «Amigos en <feria>» lo repetía (Luis, 5-dic): ahí va el saludo de la
         // temática si lo tiene («¡Feliz Navidad!»).
-        const texto = (FERIA && CONFIG.grupal?.mensaje) || tituloAsomate(null, 2)
-        setCompuesta(componerGrupal(fondo, img, CONFIG.grupal?.frameBox, texto, { textoY: CONFIG.grupal?.textoY }))
+        // Una foto que no es la principal (el pesebre) usa su propio mensaje también en las fiestas: «El cumple de X y
+        // sus amigos» no dice nada del nacimiento del Niño Jesús.
+        const propio = config && config !== CONFIG.grupal ? config.mensaje : ''
+        const texto = propio || (FERIA && config?.mensaje) || tituloAsomate(null, 2)
+        setCompuesta(componerGrupal(fondo, img, config?.frameBox, texto, { textoY: config?.textoY }))
       } catch (e) {
         // Si componer falla, la foto del grupo sigue siendo la foto del grupo: se muestra sin
         // marco y se puede guardar. Antes una excepción acá dejaba "Preparando la foto…" fijo
@@ -2438,11 +2453,11 @@ function GrupalPreview({ foto, onRetry, onSave }) {
     return () => {
       vivo = false
     }
-  }, [foto])
+  }, [foto, config])
 
   return (
     <section className="screen screen--preview">
-      <h2 className="preview-title">{CONFIG.grupal?.titulo || 'La foto de todos'}</h2>
+      <h2 className="preview-title">{config?.titulo || 'La foto de todos'}</h2>
       {compuesta
         ? <img className="preview-img" src={compuesta} alt="La foto de todos" />
         : <p className="muted">Preparando la foto…</p>}
@@ -2990,6 +3005,24 @@ function Intro({ onStart, onAsomate, onGrupal, onRevista, onAnimador }) {
           <span aria-hidden="true">📸</span>
         </button>
       )}
+      {/* Las otras fotos de todos de la temática (Navidad: el pesebre), apiladas sobre la primera. */}
+      {(CONFIG.grupal?.otras || []).map((otra, i) => (
+        <button
+          key={otra.clave || i}
+          className="intro-grupal intro-grupal--otra"
+          style={{ '--grupal-fila': i + 1 }}
+          type="button"
+          aria-label={otra.titulo || 'Otra foto de todos'}
+          title={otra.titulo || 'Otra foto de todos'}
+          onClick={(event) => {
+            event.stopPropagation()
+            entrarPantallaCompleta()
+            onGrupal(otra)
+          }}
+        >
+          <span aria-hidden="true">⭐</span>
+        </button>
+      ))}
       <div className="intro-content">
         {CABINA_ADULTO ? (
           // El «¡SE BUSCA!» ya viene pintado en el fondo: el titular lo continúa.

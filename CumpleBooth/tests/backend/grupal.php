@@ -81,6 +81,25 @@ $navidad = cb_build_theme_payload('navidad', $temas['navidad'] ?? [])['grupal'] 
 ok('Navidad publica su mensaje', trim((string) ($navidad['mensaje'] ?? '')) !== '');
 ok('Navidad pone el texto bajo el marco', isset($navidad['textoY']));
 ok('Navidad: el hueco ocupa casi todo el ancho (marco grande)', ($navidad['frameBox']['w'] ?? 0) > 0.85);
+// Segunda foto de todos: el pesebre (Luis, 5-dic).
+$pesebre = $navidad['otras'][0] ?? [];
+ok('Navidad publica una segunda foto de todos', count($navidad['otras'] ?? []) === 1);
+ok('la segunda es el pesebre', ($pesebre['clave'] ?? '') === 'pesebre' && str_ends_with((string) ($pesebre['fondo'] ?? ''), 'fondo-pesebre.jpg'));
+ok('el pesebre trae título, descripción, mensaje y textoY',
+    trim((string) ($pesebre['titulo'] ?? '')) !== '' && trim((string) ($pesebre['descripcion'] ?? '')) !== ''
+    && trim((string) ($pesebre['mensaje'] ?? '')) !== '' && isset($pesebre['textoY']));
+ok('el hueco del pesebre es apaisado y grande', ($pesebre['frameBox']['w'] ?? 0) > 0.8 && $pesebre['frameBox']['w'] > $pesebre['frameBox']['h']);
+$conOtras = cb_theme_grupal($base + ['otras' => [
+    ['clave' => 'buena', 'fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]],
+    ['clave' => 'sin-fondo', 'fondo' => 'no-existe.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]],
+    ['clave' => '../mala', 'fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]],
+    ['clave' => 'anidada', 'fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3],
+     'otras' => [['clave' => 'nieta', 'fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]]]],
+]], 'themes/hielo/', $dir);
+ok('de las otras, solo pasan las válidas', array_column($conOtras['otras'] ?? [], 'clave') === ['buena', 'anidada']);
+ok('una otra no trae otras anidadas', !isset($conOtras['otras'][1]['otras']));
+ok('sin otras válidas no publica la clave',
+    !isset(cb_theme_grupal($base + ['otras' => [['clave' => 'x', 'fondo' => 'no.jpg']]], 'themes/hielo/', $dir)['otras']));
 // Asómate: el saludo que llena la pared vacía sobre el grupo (Luis, 5-dic).
 $asomateNavidad = cb_build_theme_payload('navidad', $temas['navidad'] ?? [])['asomate'] ?? [];
 ok('Asómate de Navidad publica su saludo', trim((string) ($asomateNavidad['mensaje'] ?? '')) !== '');

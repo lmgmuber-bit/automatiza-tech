@@ -3047,6 +3047,10 @@ body {
   left: max(14px, env(safe-area-inset-left));
   bottom: max(14px, env(safe-area-inset-bottom));
 }
+/* Las otras fotos de todos (Navidad: el pesebre), una sobre otra: 56 px del botón + 12 de aire. */
+.intro-grupal--otra {
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--grupal-fila, 1) * 68px);
+}
 .intro-pantalla {
   left: max(14px, env(safe-area-inset-left));
   top: max(18px, env(safe-area-inset-top));

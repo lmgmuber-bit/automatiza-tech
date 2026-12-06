@@ -35,6 +35,14 @@ ESTILOS = {
                                "piso": 0.925, "alto": 0.27, "desde": 0.13, "hasta": 0.99},
                 # Nombre nuevo y no el de siempre: el CDN de Hostinger guarda las copias por nombre de archivo.
                 "salida": "fondo-grupal-2.jpg"},
+    # 5-dic-2026 (Luis): segunda foto de todos de Navidad, con el pesebre. La escena la generó el Motor AT (Qwen-Image,
+    # calidad alta, ~US$0,03, un intento) y está en fuentes/pesebre-escena.jpg ya a 1080 x 1920. El marco va entre la
+    # estrella de Belén (termina en y ~300) y el techo del establo (empieza en y ~914): proporción 1,75, casi la de la
+    # cámara de la tablet acostada (16:9), así se recorta poco del grupo.
+    "navidad-pesebre": {"tema": "navidad", "base": "fuentes/pesebre-escena.jpg",
+                        "caja": (0.035, 0.155, 0.965), "proporcion": 1.75, "grosor": 0.036,
+                        "colores": ((236, 84, 72), (199, 31, 28), (122, 8, 4)), "estrella": (244, 197, 66),
+                        "salida": "fondo-pesebre.jpg"},
 }
 
 
@@ -94,9 +102,11 @@ def moldura(d, caja, colores, grosor):
     d.rectangle([x0 + grosor - w, y0 + grosor - w, x1 - grosor + w, y1 - grosor + w], outline=oscuro, width=w)
 
 
-def fondo_grupal(tema):
-    est = ESTILOS[tema]
-    im = Image.open(os.path.join(TEMAS_DIR, tema, "fondo-escena.jpg")).convert("RGB")
+def fondo_grupal(clave):
+    est = ESTILOS[clave]
+    tema = est.get("tema", clave)
+    base = os.path.join(AQUI, est["base"]) if est.get("base") else os.path.join(TEMAS_DIR, tema, "fondo-escena.jpg")
+    im = Image.open(base).convert("RGB")
     W, H = im.size
     fx0, fy0, fx1 = est["caja"]
     x0, x1 = round(W * fx0), round(W * fx1)
@@ -139,7 +149,7 @@ def fondo_grupal(tema):
 if __name__ == "__main__":
     for tema in sys.argv[1:] or list(ESTILOS):
         im, caja, (ai, hi) = fondo_grupal(tema)
-        ruta = os.path.join(TEMAS_DIR, tema, ESTILOS[tema].get("salida", "fondo-grupal.jpg"))
+        ruta = os.path.join(TEMAS_DIR, ESTILOS[tema].get("tema", tema), ESTILOS[tema].get("salida", "fondo-grupal.jpg"))
         im.save(ruta, "JPEG", quality=90, optimize=True)
         print("%s: hueco %d x %d px (%.0f%% del ancho, %.2f:1) -> %s" % (tema, ai, hi, 100 * ai / im.width, ai / hi, ruta))
         print('  "grupal": {"fondo": "%s", "frameBox": %s}' % (os.path.basename(ruta), json.dumps(caja)))

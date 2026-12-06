@@ -21,6 +21,28 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
+## DESPLEGADO 2026-12-05 22:17 — Foto de todos en el pesebre (Navidad)
+
+**EN PROD desde el 5-dic-2026 a las 22:17**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `d0f53e0`.
+Pedido de Luis: además de la foto de todos con los personajes, una con el pesebre celebrando el nacimiento del Niño Jesús.
+
+- **Fondo:** `themes/navidad/fondo-pesebre.jpg`. Escena del Motor AT (Qwen-Image, calidad alta, un intento, ~US$0,03, OK de
+  Luis), fuente en `design/generadores/arte/fuentes/pesebre-escena.jpg`; marco por código (`marco-grupal-escena.py
+  navidad-pesebre`), hueco 926 × 529 (86 % del ancho, 1,75:1). Mensaje «¡Nació el Niño Jesús!» al pie (`textoY` 0,945).
+- **Datos:** `grupal.otras` en `themes.json` (clave, fondo, frameBox, titulo, descripcion, mensaje, textoY); `lib.php`
+  valida cada una igual que la principal y descarta las malas.
+- **Kiosco:** feria con cuarta opción «Foto en el pesebre» (dorada); en las fiestas, ícono ⭐ sobre el 📸 de la bienvenida.
+- **Script:** `C:/Users/luis_/respaldos/deploy-scripts/2026-12-05-cumpleclick-pesebre/desplegar_pesebre.py`. 🔴 El cotejo
+  ahora acepta `lib.php`/`themes.json` de PROD con fin de línea CRLF: así quedaron del pase de las 21:54 (mismo contenido).
+- **Subido (14, sha256 14 de 14, sin temporales):** `themes/navidad/fondo-pesebre.jpg`, `lib.php`, `data/themes.json`,
+  `assets/feria-BxwrAci8.js`, `assets/feria-CX_xCxMw.css`, `assets/feria-iFWZmMt8.js`, `assets/fonts-CCUS6m2L.js`,
+  `assets/girar-CHHvhEli.js`, `assets/main-8BP9Jftf.css`, `assets/main-DWFw9l6G.js`, `assets/registro-Cu63EZmK.js`, y al final
+  `index.html`, `feria.html`, `registro.html`.
+- **Respaldo:** `~/respaldos/pesebre-antes-20261205-2217.tar.gz` (3 HTML, `lib.php`, `themes.json`). Volver atrás: `tar xzf` en `app/`.
+- **Desde afuera:** los HTML piden los trozos nuevos y todos responden 200; `fondo-pesebre.jpg` 200 con el mismo peso que el
+  local; 10 URLs críticas en 200; PROD publica `grupal.otras` con el pesebre (leído por SSH).
+- **No probado en PROD:** tablets reales, cámara real con un grupo e impresión.
+
 ## DESPLEGADO 2026-12-05 21:54 — Logo del organizador, foto de todos con marco grande y saludo en Asómate
 
 **EN PROD desde el 5-dic-2026 a las 21:54**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `65321f8`.

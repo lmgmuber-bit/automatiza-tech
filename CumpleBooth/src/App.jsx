@@ -47,6 +47,9 @@ const BRAND_LOGO_SRC = BASE + 'brand/cumpleclick-mark.svg'
 
 let CONFIG = null
 let FERIA = null
+// En la feria, Asómate y la foto de todos van directo al QR en un solo toque (Luis, 6-dic): la copia queda en la tablet
+// y el QR aparece, sin un «Guardar» seguido de «Guardar y ver mi QR».
+const TEXTO_QR_FERIA = '📲 Ver el QR para descargar'
 let FERIA_THEME = null
 // Versión de assets del tema activo (rompe-cache). La escribe buildRuntime.
 let ASSETS_VERSION = 0
@@ -2471,11 +2474,12 @@ function GrupalPreview({ foto, onRetry, onSave, config = CONFIG.grupal }) {
             if (!compuesta) return
             // A la tablet antes que al servidor: esta foto es de doce personas y no se
             // repite, así que perderla por el wifi es el peor caso de toda la fiesta.
-            guardarEnLaTablet(compuesta, `grupal-${nombreEvento() || 'fiesta'}`)
+            // En feria la copia la guarda la cabina de feria con su número F-###, en el mismo toque que el QR.
+            if (!FERIA) guardarEnLaTablet(compuesta, `grupal-${nombreEvento() || 'fiesta'}`)
             onSave(compuesta)
           }}
         >
-          Guardar
+          {FERIA ? TEXTO_QR_FERIA : 'Guardar'}
         </button>
       </div>
     </section>
@@ -2638,7 +2642,7 @@ function AsomatePreview({ elenco, fotos, invitado, onRetry, onSave }) {
           🔄 Otra vez
         </button>
         <button className="cta" onClick={guardar} disabled={!compuesta}>
-          💾 Guardar
+          {FERIA ? TEXTO_QR_FERIA : '💾 Guardar'}
         </button>
       </div>
     </section>

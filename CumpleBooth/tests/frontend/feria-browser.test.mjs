@@ -141,7 +141,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     // 031: el logo del organizador sale en la fila de abajo de la franja (último 6 % del alto), no arriba.
     assert.ok(await page.$eval('.feria-result', contarRojos, 0.3, 0.94, 0.5, 0.06) > 300, 'la franja de la foto lleva el logo del organizador')
     assert.equal(await page.$eval('.feria-result', contarRojos, 0, 0, 1, 0.85), 0, 'y el logo no aparece sobre la foto')
-    await button('Guardar y ver mi QR')
+    await button('Ver el QR para descargar')
     await step('qr')
     await button('Ver mi diploma')
     await page.waitForSelector('.feria-diploma img')
@@ -183,11 +183,11 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     })
     assert.equal(gray, true, 'la foto completa y su franja son blanco y negro')
     failUpload = true
-    await button('Guardar y ver mi QR')
+    await button('Ver el QR para descargar')
     await page.waitForSelector('[role=alert]')
     assert.ok(await page.$('.feria-result'))
     failUpload = false
-    await button('Guardar y ver mi QR')
+    await button('Ver el QR para descargar')
     await step('qr')
     assert.equal(reserves, count)
     assert.equal(await page.$('.feria-diploma'), null)
@@ -248,7 +248,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
       await step('roulette'); await button('¡Me gusta!')
       await step('character'); await button('Continuar')
       await step('camera'); await button('Tomar mi foto')
-      await page.waitForSelector('.feria-result'); await button('Guardar y ver mi QR')
+      await page.waitForSelector('.feria-result'); await button('Ver el QR para descargar')
       await step('qr')
     }
     const trasDespedida = (pasos) => pasos.filter((p, i) => i > 0 && pasos[i - 1] === 'despedida' && p !== 'name')
@@ -289,7 +289,7 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     await page.evaluate(() => {
       window.__pasosFeria.length = 0
       const boton = (texto) => [...document.querySelectorAll('main button')].find((b) => b.textContent.includes(texto))
-      boton('Guardar y ver mi QR').click(); boton('Empezar de nuevo').click()
+      boton('Ver el QR para descargar').click(); boton('Empezar de nuevo').click()
     })
     await new Promise((r) => setTimeout(r, 1500))
     const pendientes = subidaRetenida; subidaRetenida = null
@@ -303,6 +303,11 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
   // 5-dic (Luis): en la feria de Navidad no aparecía la foto de todos, que sí tienen las fiestas con la misma temática.
   await t.test('031: foto de todos en la feria: tercera opción, autorización de los adultos, número y QR, sin diploma', async () => {
     conGrupal = true
+    await page.evaluateOnNewDocument(() => {
+      window.__descargas = []
+      const click = HTMLAnchorElement.prototype.click
+      HTMLAnchorElement.prototype.click = function () { if (this.download) window.__descargas.push(this.download); return click.call(this) }
+    })
     await open('/?p=feria-prueba&modo=infantil&tema=estudio')
     await step('name')
     await page.click('.feria-consent input')
@@ -318,10 +323,13 @@ test('navegador: selector, autorización, niños/adultos, QR, fallos y fiesta no
     await page.waitForSelector('.shutter:not([disabled])')
     await page.click('.shutter')
     await step('grupal-preview')
-    await button('Guardar')
-    await page.waitForSelector('.feria-result')
-    await button('Guardar y ver mi QR')
+    // Un solo toque (Luis, 6-dic): de la vista de la foto de todos directo al QR, con UNA copia en la tablet y con su
+    // número. Antes eran «Guardar» y después «Guardar y ver mi QR», y bajaban dos copias.
+    await button('Ver el QR para descargar')
     await step('qr')
+    const etiqueta = (await page.$eval('[data-step="qr"] h1', (h) => h.textContent)).match(/F-\d+/)?.[0]
+    assert.ok(etiqueta, 'la foto de todos lleva su número')
+    assert.deepEqual(await page.evaluate(() => window.__descargas), ['cumpleclick-' + etiqueta + '.jpg'], 'una sola copia en la tablet')
     assert.equal(await page.$$eval('main button', (bs) => bs.some((b) => b.textContent.includes('Ver mi diploma'))), false, 'la foto de todos no lleva diploma')
     conGrupal = false
   })

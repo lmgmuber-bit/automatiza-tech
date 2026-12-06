@@ -138,8 +138,22 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     return () => { idle.stop(); for (const e of eventos) window.removeEventListener(e, idle.touch, true) }
   }, [step, enNombreLimpio, reiniciar])
 
+  // Un solo toque (Luis, 6-dic): la copia queda en la tablet y aparece el QR para que la persona baje la foto a su
+  // celular. Antes Asómate y la foto de todos pedían «Guardar» y después «Guardar y ver mi QR», y bajaban dos copias.
+  const enTablet = useRef(null)
+  const entregar = async (foto, numero) => {
+    if (enTablet.current !== foto) { downloadImage(foto, numero.etiqueta); enTablet.current = foto }
+    if (!uploaded.current) uploaded.current = await upload(base, feria.slug, name, foto, numero)
+    const codigo = await QRCode.toDataURL(uploaded.current, { width: QR_PX, margin: 4, errorCorrectionLevel: 'M', color: { dark: '#241137', light: '#ffffff' } })
+    if (saliendo.current) return
+    setQr(codigo)
+    setStep('qr')
+  }
+  const ERROR_QR = 'No pudimos obtener el QR. Tu foto ya quedó en la tablet. Revisa la conexión y vuelve a intentar.'
+
   // `precompuesta`: la escena de Asómate ya viene armada por su propio compositor; solo le falta el recuerdo y el número.
-  const prepare = async (source, precompuesta = route === 'asomate') => {
+  // Asómate y la foto de todos ya se revisaron en su propia pantalla: siguen solas al QR (`directo`).
+  const prepare = async (source, precompuesta = route === 'asomate', directo = false) => {
     if (locked.current) return
     locked.current = true; setBusy(true); setError(''); setRaw(source); setStep('preview')
     try {
@@ -154,6 +168,9 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
       if (saliendo.current) return
       if (segmenter) segmenter.metrics.compositionMs = performance.now() - compositionStart
       setPhoto(finalPhoto)
+      if (directo) {
+        try { await entregar(finalPhoto, number) } catch { if (!saliendo.current) setError(ERROR_QR) }
+      }
     } catch { if (!saliendo.current) setError('No pudimos preparar tu recuerdo. La foto sigue aquí: puedes reintentar o guardar la original.') }
     finally { locked.current = false; setBusy(false) }
   }
@@ -161,17 +178,8 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
   const save = async () => {
     if (locked.current || !photo) return
     locked.current = true; setBusy(true); setError('')
-    try {
-      // Copia local primero; el navegador puede pedir permiso para descargarla.
-      if (!uploaded.current) {
-        downloadImage(photo, held.etiqueta)
-        uploaded.current = await upload(base, feria.slug, name, photo, held)
-      }
-      const codigo = await QRCode.toDataURL(uploaded.current, { width: QR_PX, margin: 4, errorCorrectionLevel: 'M', color: { dark: '#241137', light: '#ffffff' } })
-      if (saliendo.current) return
-      setQr(codigo)
-      setStep('qr')
-    } catch { if (!saliendo.current) setError('No pudimos obtener el QR. Tu foto sigue disponible. Revisa la conexión y vuelve a intentar.') }
+    // Copia local primero; el navegador puede pedir permiso para descargarla.
+    try { await entregar(photo, held) } catch { if (!saliendo.current) setError(ERROR_QR) }
     finally { locked.current = false; setBusy(false) }
   }
 
@@ -243,7 +251,7 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     </>}
     {step === 'asomate-preview' && asomateOk && elenco.length > 0 && <AsomateReview elenco={elenco} fotos={fotosAsomate} invitado={name}
       onRetry={() => { setFotosAsomate([]); setStep('asomate-capturar') }}
-      onSave={(compuesta, paraDiploma) => { setPerson(asomatePerson ? asomatePerson(elenco) : null); setHeroe(paraDiploma || null); setDiploma(null); prepare(compuesta, true) }} />}
+      onSave={(compuesta, paraDiploma) => { setPerson(asomatePerson ? asomatePerson(elenco) : null); setHeroe(paraDiploma || null); setDiploma(null); prepare(compuesta, true, true) }} />}
     {step === 'grupal-autoriza' && <section className="feria-panel feria-grupal-autoriza"><span className="feria-eyebrow">FOTO DE TODOS</span><h1 ref={heading} tabIndex={-1}>¿Salen varios niños?</h1><p>Cada niño que aparece en la foto necesita el permiso de su adulto responsable.</p>
       <label className="feria-consent"><input type="checkbox" checked={grupalOk} onChange={(e) => setGrupalOk(e.target.checked)} />Los adultos de todos los niños que salen en la foto lo autorizan</label>
       <div className="feria-actions"><button className="feria-primary" disabled={!grupalOk} onClick={() => setStep('grupal-capturar')}>A la foto <span aria-hidden="true">→</span></button><button className="feria-quiet" onClick={() => setStep('menu')}>Volver</button></div>
@@ -251,11 +259,11 @@ function FeriaSesion({ feria, theme, themeData, characters, filter, base, Spinne
     {step === 'grupal-capturar' && grupalLista && grupalOk && <Capture resolucion={GRUPAL_RESOLUCION} onCancel={() => setStep('menu')} onCapture={(dataUrl) => { setGrupalFoto(dataUrl); setStep('grupal-preview') }} />}
     {step === 'grupal-preview' && grupalLista && grupalFoto && <GrupalReview foto={grupalFoto} config={grupalCfg || grupal}
       onRetry={() => { setGrupalFoto(null); setStep('grupal-capturar') }}
-      onSave={(compuesta) => { setPerson(null); setDiploma(null); prepare(compuesta, true) }} />}
+      onSave={(compuesta) => { setPerson(null); setDiploma(null); prepare(compuesta, true, true) }} />}
     {step === 'camera' && <Camera filter={filter} segmenter={segmenter} scene={themeData.images?.escena} base={base} onCapture={prepare} />}
     {step === 'preview' && <section className="feria-panel feria-preview"><span className="feria-eyebrow">TU RECUERDO DE HOY</span><h1 ref={heading} tabIndex={-1}>{held ? `Tu foto: ${held.etiqueta}` : 'Preparando tu recuerdo'}</h1>{photo ? <img className="feria-result" src={photo} alt="Tu foto con el recuerdo y el número de la feria" /> : <p role="status">{busy ? 'Estamos preparando tu foto…' : 'La foto está lista para reintentar.'}</p>}
       {error && <p role="alert">{error}</p>}
-      <div className="feria-actions">{photo ? <button className="feria-primary" disabled={busy} onClick={save}>{busy ? 'Preparando el QR…' : 'Guardar y ver mi QR'}</button> : <button className="feria-primary" disabled={busy} onClick={() => prepare(raw)}>Reintentar</button>}<button className="feria-quiet" disabled={busy} onClick={retake}>Tomar otra foto</button>{error && raw && <button className="feria-quiet" onClick={() => downloadImage(photo || raw, held?.etiqueta)}>Guardar en esta tablet</button>}</div>
+      <div className="feria-actions">{photo ? <button className="feria-primary" disabled={busy} onClick={save}>{busy ? 'Preparando el QR…' : <><Icon name="download" size="1.2em" />Ver el QR para descargar</>}</button> : <button className="feria-primary" disabled={busy} onClick={() => prepare(raw)}>Reintentar</button>}<button className="feria-quiet" disabled={busy} onClick={retake}>Tomar otra foto</button>{error && raw && <button className="feria-quiet" onClick={() => downloadImage(photo || raw, held?.etiqueta)}>Guardar en esta tablet</button>}</div>
     </section>}
     {completed && <section className={`feria-panel feria-complete ${step === 'diploma' ? 'feria-diploma' : ''}`}><span className="feria-eyebrow">{step === 'diploma' ? 'UN DIPLOMA PARA TI' : 'LLÉVATE ESTE MOMENTO'}</span><h1 ref={heading} tabIndex={-1}>Tu foto: {held.etiqueta}</h1>
       {step === 'qr' ? <><img className="feria-qr" src={qr} alt="Escanea este código QR para descargar tu foto" /><p>Escanea el QR con tu celular.<br />Guarda tu número para encontrar tu foto.</p>{child && route !== 'grupal' && <button disabled={busy} onClick={showDiploma}>{busy ? 'Preparando diploma…' : 'Ver mi diploma'}</button>}</> : <><img className="feria-result" src={diploma} alt={`Diploma en ${feria.nombre} · ${feria.fecha_texto}`} /><div className="feria-actions"><button onClick={() => downloadImage(diploma, `diploma-${held.etiqueta}`)}>Guardar diploma en la tablet</button><button className="feria-quiet" onClick={() => setStep('qr')}>Volver al QR de mi foto</button></div></>}

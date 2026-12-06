@@ -21,7 +21,13 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
-## NO DESPLEGADO 2026-12-06 — Feria: un solo toque de la foto al QR (`9399a2e`)
+## DESPLEGADO 2026-12-06 11:17 — Feria: un solo toque de la foto al QR (`9399a2e`)
+
+**EN PROD desde el 6-dic-2026 a las 11:17**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `f947519`.
+Script `C:/Users/luis_/respaldos/deploy-scripts/2026-12-06-cumpleclick-un-toque-qr/desplegar_un_toque.py` (cotejo limpio:
+HTML de PROD eran los de las 22:17). Subido (4, sha256 4 de 4, sin temporales): `assets/main-Ywvst_bc.js`, `index.html`,
+`feria.html`, `registro.html`. Respaldo `~/respaldos/un-toque-qr-antes-20261206-1117.tar.gz` (3 HTML). Desde afuera:
+`app/` pide `main-Ywvst_bc.js` (200, mismo peso que el local, con el texto nuevo); las 10 URLs críticas en 200.
 
 Pedido de Luis tras probar en la tablet: en Asómate y en la foto de todos había «Guardar» y después «Guardar y ver mi
 QR», y la foto de todos bajaba dos copias a la tablet. Ahora un solo botón, **«Ver el QR para descargar»**, que deja UNA

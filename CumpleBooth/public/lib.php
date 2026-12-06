@@ -1437,11 +1437,12 @@ function cb_theme_asomate($bloque, string $base, string $dir, array $personajesT
     }
     // Cómo se llama el modo lo decide la temática: en una fiesta de hielo, "sé el héroe" no
     // significa nada. El kiosco cae a un texto neutro si la temática no lo dice.
+    // `mensaje` (5-dic-2026, Navidad): el saludo grande que llena la pared vacía sobre el grupo cuando se asoman dos o tres.
     $textos = [];
-    foreach (['boton', 'titulo'] as $campo) {
+    foreach (['boton', 'titulo', 'mensaje'] as $campo) {
         $valor = trim((string) ($bloque[$campo] ?? ''));
         if ($valor !== '') {
-            $textos[$campo] = $valor;
+            $textos[$campo] = $campo === 'mensaje' ? mb_substr($valor, 0, 60, 'UTF-8') : $valor;
         }
     }
     // Dónde pisan los pies (fracción del alto): depende de dónde empieza el piso de la escena. Solo se publica si es creíble.

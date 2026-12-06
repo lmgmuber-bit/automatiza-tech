@@ -3222,6 +3222,7 @@
       },
       "asomate": {
         "fondo": "fondo-escena.jpg",
+        "mensaje": "¡Feliz Navidad!",
         "personajes": {
           "pascuero": {
             "w": 754,

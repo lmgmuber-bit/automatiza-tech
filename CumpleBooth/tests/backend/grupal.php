@@ -81,6 +81,11 @@ $navidad = cb_build_theme_payload('navidad', $temas['navidad'] ?? [])['grupal'] 
 ok('Navidad publica su mensaje', trim((string) ($navidad['mensaje'] ?? '')) !== '');
 ok('Navidad pone el texto bajo el marco', isset($navidad['textoY']));
 ok('Navidad: el hueco ocupa casi todo el ancho (marco grande)', ($navidad['frameBox']['w'] ?? 0) > 0.85);
+// Asómate: el saludo que llena la pared vacía sobre el grupo (Luis, 5-dic).
+$asomateNavidad = cb_build_theme_payload('navidad', $temas['navidad'] ?? [])['asomate'] ?? [];
+ok('Asómate de Navidad publica su saludo', trim((string) ($asomateNavidad['mensaje'] ?? '')) !== '');
+$asomateHielo = cb_build_theme_payload('hielo', $temas['hielo'] ?? [])['asomate'] ?? [];
+ok('Asómate de Hielo sigue sin saludo (no cambia)', is_array($asomateHielo) && !isset($asomateHielo['mensaje']));
 
 // ── Una temática sin el modo no cambia en nada ───────────────────────────────
 $sinModo = cb_build_theme_payload('carreras', $temas['carreras'] ?? []);

@@ -2070,6 +2070,79 @@ function componerAsomate(fondoImg, lista, titulo, opciones = {}) {
     ctx.drawImage(png, s.ox, s.oy, ancho, alto)
   })
 
+  // 3) El saludo de la temática en la pared libre sobre el grupo (Luis, 5-dic: con dos o tres asomados quedaba media foto de
+  // pared vacía). Solo si de verdad hay espacio: con uno solo, el personaje llena el alto y no se dibuja. No va en el diploma
+  // (`banda`), que tiene su propio título. `tituloConSaludo` es el renglón de abajo para cuando el saludo NO se dibujó
+  // arriba (un niño solo: «¡Feliz Navidad, Sofía!»), así el saludo no sale dos veces.
+  let saludoArriba = false
+  const saludo = !banda && typeof opciones.saludo === 'string' ? opciones.saludo.trim() : ''
+  if (saludo) {
+    const techo = Math.min(...sitios.map((s, i) => s.oy + lista[i].personaje.arriba * s.k))
+    const desde = H * 0.12
+    const hasta = techo - H * 0.025
+    const libre = hasta - desde
+    if (libre >= H * 0.1) {
+      // Con tres asomados la pared libre es de un tercio del alto: en un renglón el saludo quedaba chico y la pared seguía
+      // vacía. Si hay alto de sobra se parte en dos renglones grandes por el espacio del medio, y se rodea de estrellas.
+      const palabras = saludo.split(/\s+/)
+      const corte = Math.ceil(palabras.length / 2)
+      const renglones = libre >= H * 0.25 && palabras.length > 1
+        ? [palabras.slice(0, corte).join(' '), palabras.slice(corte).join(' ')]
+        : [saludo]
+      const alto = renglones.length > 1 ? 0.36 : 0.55
+      let fs = Math.min(renglones.length > 1 ? W * 0.2 : W * 0.14, libre * alto)
+      ctx.save()
+      const fuente = () => { ctx.font = `800 ${fs}px 'Baloo 2', system-ui, sans-serif` }
+      const ancho = () => Math.max(...renglones.map((r) => ctx.measureText(r).width))
+      fuente()
+      while (ancho() > W * 0.84 && fs > W * 0.05) { fs -= 2; fuente() }
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      const cy = (desde + hasta) / 2
+      const paso = fs * 1.02
+      const ys = renglones.map((_, i) => cy + (i - (renglones.length - 1) / 2) * paso)
+      ctx.lineJoin = 'round'
+      ctx.shadowColor = 'rgba(0,0,0,.28)'
+      ctx.shadowBlur = fs * 0.14
+      ctx.shadowOffsetY = fs * 0.05
+      ctx.lineWidth = fs * 0.16
+      ctx.strokeStyle = '#ffffff'
+      renglones.forEach((r, i) => ctx.strokeText(r, W / 2, ys[i]))
+      ctx.shadowColor = 'transparent'
+      ctx.fillStyle = cssVar('--accent', '#C62828')
+      renglones.forEach((r, i) => ctx.fillText(r, W / 2, ys[i]))
+      if (renglones.length > 1) {
+        // Estrellas doradas alrededor del bloque, en el espacio que sobra arriba y abajo de los renglones.
+        const media = ancho() / 2
+        const arriba = ys[0] - fs * 0.62
+        const abajo = ys[ys.length - 1] + fs * 0.62
+        const estrellas = [
+          [W / 2 - media - fs * 0.05, arriba - fs * 0.1, 0.24], [W / 2 + media + fs * 0.05, arriba + fs * 0.05, 0.18],
+          [W / 2, arriba - fs * 0.32, 0.2], [W / 2 - media * 0.55, abajo + fs * 0.3, 0.16],
+          [W / 2 + media * 0.6, abajo + fs * 0.24, 0.22],
+        ]
+        ctx.fillStyle = cssVar('--yellow', '#F4C542')
+        ctx.strokeStyle = '#ffffff'
+        ctx.lineWidth = fs * 0.04
+        for (const [x, y, r] of estrellas) {
+          if (y - fs * r < desde || y + fs * r > hasta) continue
+          ctx.beginPath()
+          for (let k = 0; k < 10; k++) {
+            const a = -Math.PI / 2 + (k * Math.PI) / 5
+            const rr = k % 2 ? fs * r * 0.45 : fs * r
+            ctx.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a))
+          }
+          ctx.closePath()
+          ctx.stroke()
+          ctx.fill()
+        }
+      }
+      ctx.restore()
+      saludoArriba = true
+    }
+  }
+  if (!saludoArriba && opciones.tituloConSaludo) titulo = opciones.tituloConSaludo
+
   if (titulo) {
     // Mismo panel que usa el resto del kiosco: blanco translúcido y tinta --dark1.
     const cuerpo = Math.round(W * 0.052)
@@ -2179,7 +2252,8 @@ function componerGrupal(fondoImg, fotoImg, caja, titulo, opciones = {}) {
 /** El texto del pie. En grupo saluda a todos; solo, al invitado. */
 function tituloAsomate(invitado, cuantos) {
   // En una feria no hay cumpleañero (26-09: salía "Tomás en el cumple de <feria>" en la foto que se lleva la gente).
-  if (FERIA) return cuantos > 1 ? `Amigos en ${FERIA.nombre}` : (invitado ? `${invitado} en ${FERIA.nombre}` : `Un recuerdo de ${FERIA.nombre}`)
+  // 5-dic: tampoco el nombre de la feria: la franja de abajo ya lo imprime y «Amigos en Feria navideña» lo repetía (Luis).
+  if (FERIA) return cuantos > 1 ? (invitado ? `${invitado} y sus amigos` : '¡Amigos!') : (invitado ? `¡${invitado}!` : '')
   const quien = nombreEvento()
   // En un cumpleaños de adulto la foto de todos sigue la broma de la temática: «cómplices».
   if (cuantos > 1 && CABINA_ADULTO) return quien ? `Los cómplices de ${quien}` : '¡Los cómplices!'
@@ -2447,7 +2521,15 @@ function AsomatePreview({ elenco, fotos, invitado, onRetry, onSave }) {
       foto: r.imgs[i],
       ajuste: ajustes[i],
     }))
-    setCompuesta(componerAsomate(r.fondo, lista, tituloAsomate(invitado, elenco.length), { suelo: Number(CONFIG.asomate?.suelo) || undefined }))
+    // El saludo de la temática («¡Feliz Navidad!», `asomate.mensaje`) llena la pared vacía sobre el grupo. En una feria, si
+    // no cupo arriba (un niño solo), va en el renglón de abajo con el nombre.
+    const saludo = CONFIG.asomate?.mensaje || ''
+    const conNombre = (s, n) => { const m = /^¡(.+)!$/.exec(s); return m ? `¡${m[1]}, ${n}!` : `${s} ${n}` }
+    setCompuesta(componerAsomate(r.fondo, lista, tituloAsomate(invitado, elenco.length), {
+      suelo: Number(CONFIG.asomate?.suelo) || undefined,
+      saludo,
+      tituloConSaludo: FERIA && saludo ? (elenco.length === 1 && invitado ? conNombre(saludo, invitado) : saludo) : null,
+    }))
   }, [ajustes, elenco, invitado])
 
   // El tamaño nunca baja de ZOOM_MINIMO: antes el mando recalculaba su mínimo desde el valor

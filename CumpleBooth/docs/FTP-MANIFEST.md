@@ -21,6 +21,20 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
+## NO DESPLEGADO 2026-12-06 — Feria: un solo toque de la foto al QR (`9399a2e`)
+
+Pedido de Luis tras probar en la tablet: en Asómate y en la foto de todos había «Guardar» y después «Guardar y ver mi
+QR», y la foto de todos bajaba dos copias a la tablet. Ahora un solo botón, **«Ver el QR para descargar»**, que deja UNA
+copia en la tablet (`cumpleclick-F-###.jpg`) y muestra el QR. En Asómate y la foto de todos la feria va de la vista de la
+foto directo al QR; con personaje, el botón de la vista previa usa el mismo texto. Si la subida falla, la foto se queda en
+pantalla y reintentar no baja otra copia. Las fiestas de cumpleaños no cambian (`FERIA` nulo).
+
+Archivos para PROD: solo `dist/index.html`, `dist/feria.html`, `dist/registro.html` y los `assets/` que piden (mismo
+script que el pase de las 22:17, `respaldos/deploy-scripts/2026-12-05-cumpleclick-pesebre/`). Sin PHP ni `themes.json`.
+Pruebas: `feria-browser` + `feria` 23/23 (la foto de todos ahora exige una sola descarga), `feria-integracion` con PHP 8.2
+local 1/1 (Asómate: una descarga con su número), `npm test` 474/478 con la falla conocida de `casa-munecas`; recorrido local
+800×1280 sin errores, una descarga. **No probado:** tablet real.
+
 ## DESPLEGADO 2026-12-05 22:17 — Foto de todos en el pesebre (Navidad)
 
 **EN PROD desde el 5-dic-2026 a las 22:17**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `d0f53e0`.

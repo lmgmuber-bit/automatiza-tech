@@ -21,6 +21,164 @@ grep -o 'assets/[a-zA-Z0-9._-]*' dist/index.html   # lo que index.html pide
 Sube **todos** los de `dist/assets/` junto con `dist/index.html` en la misma
 tanda. Los que sobren del build anterior se pueden borrar después.
 
+## DESPLEGADO 2026-12-06 11:17 — Feria: un solo toque de la foto al QR (`9399a2e`)
+
+**EN PROD desde el 6-dic-2026 a las 11:17**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `f947519`.
+Script `C:/Users/luis_/respaldos/deploy-scripts/2026-12-06-cumpleclick-un-toque-qr/desplegar_un_toque.py` (cotejo limpio:
+HTML de PROD eran los de las 22:17). Subido (4, sha256 4 de 4, sin temporales): `assets/main-Ywvst_bc.js`, `index.html`,
+`feria.html`, `registro.html`. Respaldo `~/respaldos/un-toque-qr-antes-20261206-1117.tar.gz` (3 HTML). Desde afuera:
+`app/` pide `main-Ywvst_bc.js` (200, mismo peso que el local, con el texto nuevo); las 10 URLs críticas en 200.
+
+Pedido de Luis tras probar en la tablet: en Asómate y en la foto de todos había «Guardar» y después «Guardar y ver mi
+QR», y la foto de todos bajaba dos copias a la tablet. Ahora un solo botón, **«Ver el QR para descargar»**, que deja UNA
+copia en la tablet (`cumpleclick-F-###.jpg`) y muestra el QR. En Asómate y la foto de todos la feria va de la vista de la
+foto directo al QR; con personaje, el botón de la vista previa usa el mismo texto. Si la subida falla, la foto se queda en
+pantalla y reintentar no baja otra copia. Las fiestas de cumpleaños no cambian (`FERIA` nulo).
+
+Archivos para PROD: solo `dist/index.html`, `dist/feria.html`, `dist/registro.html` y los `assets/` que piden (mismo
+script que el pase de las 22:17, `respaldos/deploy-scripts/2026-12-05-cumpleclick-pesebre/`). Sin PHP ni `themes.json`.
+Pruebas: `feria-browser` + `feria` 23/23 (la foto de todos ahora exige una sola descarga), `feria-integracion` con PHP 8.2
+local 1/1 (Asómate: una descarga con su número), `npm test` 474/478 con la falla conocida de `casa-munecas`; recorrido local
+800×1280 sin errores, una descarga. **No probado:** tablet real.
+
+## DESPLEGADO 2026-12-05 22:17 — Foto de todos en el pesebre (Navidad)
+
+**EN PROD desde el 5-dic-2026 a las 22:17**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `d0f53e0`.
+Pedido de Luis: además de la foto de todos con los personajes, una con el pesebre celebrando el nacimiento del Niño Jesús.
+
+- **Fondo:** `themes/navidad/fondo-pesebre.jpg`. Escena del Motor AT (Qwen-Image, calidad alta, un intento, ~US$0,03, OK de
+  Luis), fuente en `design/generadores/arte/fuentes/pesebre-escena.jpg`; marco por código (`marco-grupal-escena.py
+  navidad-pesebre`), hueco 926 × 529 (86 % del ancho, 1,75:1). Mensaje «¡Nació el Niño Jesús!» al pie (`textoY` 0,945).
+- **Datos:** `grupal.otras` en `themes.json` (clave, fondo, frameBox, titulo, descripcion, mensaje, textoY); `lib.php`
+  valida cada una igual que la principal y descarta las malas.
+- **Kiosco:** feria con cuarta opción «Foto en el pesebre» (dorada); en las fiestas, ícono ⭐ sobre el 📸 de la bienvenida.
+- **Script:** `C:/Users/luis_/respaldos/deploy-scripts/2026-12-05-cumpleclick-pesebre/desplegar_pesebre.py`. 🔴 El cotejo
+  ahora acepta `lib.php`/`themes.json` de PROD con fin de línea CRLF: así quedaron del pase de las 21:54 (mismo contenido).
+- **Subido (14, sha256 14 de 14, sin temporales):** `themes/navidad/fondo-pesebre.jpg`, `lib.php`, `data/themes.json`,
+  `assets/feria-BxwrAci8.js`, `assets/feria-CX_xCxMw.css`, `assets/feria-iFWZmMt8.js`, `assets/fonts-CCUS6m2L.js`,
+  `assets/girar-CHHvhEli.js`, `assets/main-8BP9Jftf.css`, `assets/main-DWFw9l6G.js`, `assets/registro-Cu63EZmK.js`, y al final
+  `index.html`, `feria.html`, `registro.html`.
+- **Respaldo:** `~/respaldos/pesebre-antes-20261205-2217.tar.gz` (3 HTML, `lib.php`, `themes.json`). Volver atrás: `tar xzf` en `app/`.
+- **Desde afuera:** los HTML piden los trozos nuevos y todos responden 200; `fondo-pesebre.jpg` 200 con el mismo peso que el
+  local; 10 URLs críticas en 200; PROD publica `grupal.otras` con el pesebre (leído por SSH).
+- **No probado en PROD:** tablets reales, cámara real con un grupo e impresión.
+
+## DESPLEGADO 2026-12-05 21:54 — Logo del organizador, foto de todos con marco grande y saludo en Asómate
+
+**EN PROD desde el 5-dic-2026 a las 21:54**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `65321f8`.
+
+- **Logo del organizador** (commits `d0f434c`..`cfb1b70`, cinco rondas de Codex, la última APTO CON AJUSTES sin bloqueantes): opcional
+  por evento en Admin → Eventos; sale en la franja de la foto (placa blanca) y en el sello del diploma. Archivos en
+  `app/ferias-logos/<id>-<hash8>.png`, el marcador `<id>.actual` manda (sin respaldo). Sin migración.
+- **Foto de todos de Navidad** (`ad95f64`): fondo nuevo `themes/navidad/fondo-grupal-2.jpg` (generador
+  `design/generadores/arte/marco-grupal-escena.py`, sin créditos): hueco 958 × 639 (89 % del ancho, antes 69 %) y los seis
+  personajes en el piso. `grupal.mensaje` («¡Feliz Navidad!») y `grupal.textoY` en `themes.json`; en la feria el renglón dice
+  el saludo en vez de «Amigos en <feria>». `fondo-grupal.jpg` viejo queda en PROD sin uso.
+- **Asómate** (`65321f8`): `asomate.mensaje` llena la pared vacía sobre el grupo con dos o tres (con tres, dos renglones y
+  estrellas); un niño solo: «¡Feliz Navidad, Sofía!» abajo. En la feria el letrero ya no repite el nombre de la feria.
+- **Script:** `C:/Users/luis_/respaldos/deploy-scripts/2026-12-05-cumpleclick-logo-organizador/desplegar_logo_organizador.py`.
+  Cotejo previo: `lib.php`, `data/themes.json`, `lib.ferias.php` y `admin/ferias.php` de PROD iguales a `be0ad56`; HTML del
+  pase de las 15:37. `assets/invitation.css` difiere de PROD y NO se subió.
+- **Subido (12, sha256 12 de 12, sin temporales):** `ferias-logos/.htaccess`, `themes/navidad/fondo-grupal-2.jpg`,
+  `lib.ferias.php`, `admin/ferias.php`, `lib.php`, `data/themes.json`, `assets/fonts-C5lgNcHq.js`, `assets/main-0Gu7AO3B.js`,
+  `assets/registro-ewaynUmX.js` y al final `index.html`, `feria.html`, `registro.html`.
+- **Respaldo:** `~/respaldos/logo-organizador-antes-20261205-2154.tar.gz` (3 HTML + 4 PHP/JSON). Volver atrás: `tar xzf` en `app/`.
+- **Desde afuera:** los HTML piden los trozos nuevos y responden 200; `ferias-logos/`, `ferias-logos/1.actual` y su
+  `.htaccess` → 403; `data/themes.json` → 403; `fondo-grupal-2.jpg` 200 con el mismo peso que el local; las 10 URLs críticas
+  en 200. PROD publica para `navidad` el `frameBox` grande, `mensaje`, `textoY` y `asomate.mensaje` (leído por SSH).
+- **No probado en PROD:** subir un logo real desde el admin, tablets reales, cámara real e impresión.
+
+## DESPLEGADO 2026-12-05 15:37 — Foto de todos en la feria
+
+**EN PROD desde el 5-dic-2026 a las 15:37**, con el OK de Luis en el chat, desde `claude/feria-navidad-tablet` en `d372d35`.
+Luis probó la feria de Navidad y solo había dos fotos: la grupal existía solo en el kiosco de fiestas. Ahora es la tercera
+opción del menú cuando la temática trae `grupal` (reusa `GrupalPreview` y el aviso «Pon la tablet acostada»; en niños pide
+que los adultos de todos los niños de la foto lo autoricen; sale con número, recuerdo y QR, sin diploma).
+
+- **Script:** `C:/Users/luis_/respaldos/deploy-scripts/2026-12-05-cumpleclick-feria-grupal/desplegar_feria_grupal.py`.
+  Cotejo: cada HTML de PROD pedía los trozos del pase de las 11:23. `assets/invitation.css` difiere de PROD y NO se subió.
+- **Subido:** 7 trozos (`feria-BGF9mvDw.js`, `feria-DAej3eTy.css`, `feria-DzSTVFBy.js`, `fonts-OYwLc_6M.js`, `girar-DEUpuyst.js`,
+  `main-D55tYW8u.js`, `registro-BxIHqdQh.js`) y al final los tres HTML. sha256 10 de 10, sin temporales.
+- **Respaldo:** `~/respaldos/feria-grupal-antes-20261205-1537.tar.gz` (los tres HTML). Volver atrás: `tar xzf` dentro de `app/`.
+- **Desde afuera:** urls críticas sin cambios; los HTML piden los trozos nuevos (CDN `DYNAMIC`) y los 7 responden 200.
+- **No probado en PROD:** tablets reales, cámara real con un grupo e impresión.
+
+## DESPLEGADO 2026-12-05 11:23 — Feria en tablet (AT-CUMPLECLICK-031, Etapa 1, 2026-12-05)
+
+**EN PROD desde el 5-dic-2026 a las 11:23** (`cumpleclick.com/app/`), con el OK de Luis en el chat, desde la rama
+`claude/feria-navidad-tablet` en `8e4fdfb`. Subió Confeti por SSH con llave, con
+`C:/Users/luis_/respaldos/deploy-scripts/2026-12-05-cumpleclick-feria-tablet/desplegar_feria_tablet.py`.
+
+- **Cotejo previo:** `index.html`, `feria.html` y `registro.html` de PROD eran el build del 3-dic y los 8 videos eran
+  los de `7b6d2d9`. 11 archivos de `dist/` difieren de PROD y NO se subieron (los que PROD tiene adelante o son datos:
+  `.htaccess`, `data/*.json`, `lib.cliente.php` y el juego Impulso, que vive en su propio repositorio).
+- **Subido, en orden:** 7 trozos nuevos de `assets/` (`feria-B2z5f6Jd.css`, `feria-BFi_p9_m.js`, `feria-DtQVwAR6.js`,
+  `fonts-CRCF0DRo.js`, `girar-CruYj8Zy.js`, `main-kQ1QKMoA.js`, `registro-CXJpCeA0.js`), los 8 `themes/navidad/*.mp4` y
+  al final los tres HTML. sha256 18 de 18 en el servidor; sin temporales.
+- **Respaldo:** `~/respaldos/feria-tablet-antes-20261205-1123.tar.gz` (los tres HTML y los 8 videos). Volver atrás:
+  `tar xzf` de ese archivo dentro de `app/`; los trozos nuevos pueden quedarse.
+- **Desde afuera:** las 10 direcciones de `scripts/urls-criticas.py` siguen igual; los tres HTML piden los trozos nuevos
+  y los 7 responden 200. Videos por el CDN: 7 de 8 llegan a 1080 px; `despedida-navidad.mp4` seguía en caché con la
+  versión de 720 px (HIT) a las 11:30: **hay que vaciar el caché del CDN en hPanel** y volver a comprobarlo.
+- **No probado en PROD:** el recorrido completo con una feria real, la Tab A7 y la Tab A9+, la cámara real a 1920 px y
+  la impresión.
+
+Rama `claude/feria-navidad-tablet` desde `7b6d2d9` (lo que corre en PROD). Solo frontend: sin PHP, sin base, sin migración.
+Lo implementó Lienzo (at-lienzo-claude, claude-opus-5-5). Ticket `Docs/ORCHESTRATION/AT-CUMPLECLICK-031.yaml`.
+
+Qué cambia:
+- **Al terminar un niño** («Empezar de nuevo» en la pantalla final, la espera de 60 s o el fin de la despedida) la tablet vuelve sola
+  a «¿Cómo te llamas?» de la misma temática, sin recargar: todo en blanco y la autorización del adulto se pide de nuevo.
+  Música, pantalla completa y videos ya bajados siguen. «Inicio del evento» (cabecera y pantalla final) es la vuelta a la
+  portada de siempre. Evento con un solo modo y un solo mundo: la portada entra directo al kiosco. A los 90 s sin tocar a
+  medio camino, vuelve al nombre (no corre en la intro, la despedida ni el QR).
+- **Tamaños** de `src/feria/feria.css` en `cqw` (antes `vw`). Aviso «Gira la tablet» si está acostada (no bloquea).
+- Ruleta «elegir personaje» opaca, «Continuar» del saludo bajo la cabecera, mandos de Asómate legibles y botones de
+  cuántos se asoman ≥ 48 px, sin recuadro de foco en títulos. Todo acotado a `.feria-kiosco`: las fiestas no cambian.
+- **Nitidez:** QR a 1.024 px (antes 420); la cámara de la feria pide 1920×1440 y Asómate en la feria 1920×1080 (ideal).
+  En las fiestas, `Capture` sigue pidiendo 1280×720.
+
+Archivos (build local del 2026-12-05; **los nombres con hash cambian en cada build**: sacar la lista de nuevo con los
+comandos de arriba antes de subir). Destino `cumpleclick.com/app/`:
+
+| Orden | Local (`CumpleBooth/dist/`) | Destino | Clase |
+|---|---|---|---|
+| 1 | `assets/feria-BFi_p9_m.js`, `assets/feria-DtQVwAR6.js`, `assets/feria-B2z5f6Jd.css`, `assets/girar-CruYj8Zy.js`, `assets/fonts-CRCF0DRo.js`, `assets/main-kQ1QKMoA.js`, `assets/registro-CXJpCeA0.js`, `assets/cumpleclick-mark-C2JZLqUO.svg` (si no está) — build del arreglo de la revisión B, sobre `a3a4ebd` | `app/assets/` | OBLIGATORIO |
+| 2 | `index.html` | `app/index.html` | OBLIGATORIO, después de los trozos |
+| 2 | `feria.html` | `app/feria.html` | OBLIGATORIO, después de los trozos |
+| 2 | `registro.html` | `app/registro.html` | OBLIGATORIO (comparte el componente de íconos; su trozo cambió) |
+| 3 | `themes/navidad/welcome-navidad.mp4`, `despedida-navidad.mp4` y los seis `saludo-*.mp4` | `app/themes/navidad/` (mismos nombres) | OPCIONAL (nitidez): 1080×1920, mismo audio y duración; 20,6 MB en total (antes 13,9). Reescalado local, sin IA |
+
+Los videos conservan su nombre: el CDN retiene la copia anterior, así que el día de la subida hay que vaciar la caché
+en hPanel y comprobar desde afuera que llega el de 1080 px. También entran en esta subida dos arreglos posteriores:
+un evento abierto con el enlace de su fiesta (`?p=<slug>` sin mundo) va al selector en vez de mostrar el primer mundo
+de la lista, y los ajustes de la revisión B2 (contador al día y cabecera sin salidas durante la despedida).
+
+`album.html`, `carteles.html` y `cartel-qr.html` salen idénticos al build de `7b6d2d9`: no se suben. No subir
+`scripts/responsivo/feria-kiosco.cjs`, pruebas ni docs.
+
+Respaldo antes de subir: `app/index.html`, `app/feria.html` y `app/registro.html` a `~/respaldos/` con fecha; los trozos
+viejos de `app/assets/` se quedan (rollback = volver a poner los tres HTML). Cotejar antes PROD contra `7b6d2d9` y correr
+`scratchpad/urls-criticas.py antes/despues`.
+
+Probado (Chrome de escritorio, cámara falsa, servidor local con SQLite, sin tocar PROD):
+- `scripts/responsivo/feria-kiosco.cjs` (24 pantallas, 28 con dos mundos) en 360×740, 390×844, 412×915, 800×1280,
+  800×1333 y 1280×800: 0 controles fuera y 0 bajo 44 px de pie (antes: 7 fuera y 6 chicos en 360; 6 chicos en 390 y
+  412). Tablet: letra mínima 16 px (antes 14), títulos 49–51 px, cabecera 19–20 px, botones ≥ 56 px, QR natural 1.024
+  pintado a 778–810 px (antes 420 → 618–643, estirado ×1,5). Acostada: 1 fuera (la cámara), con el aviso de girar.
+- Comprobaciones del recorrido en los seis tamaños y en un evento de dos mundos + adultos: «Empezar de nuevo» → despedida →
+  nombre de la misma temática en blanco y con la autorización sin marcar; «Inicio del evento» → portada; entrada directa
+  con un solo mundo (y con dos, pasa por experiencia y mundo); abandono → nombre.
+- `npm test`: 465 pasan, 1 falla conocida y ajena (casa-munecas sin `musica-fondo.mp3`). `feria-browser` con casos nuevos
+  y `feria-integracion` (backend real, PHP 8.2) en verde.
+- Fiesta normal con Navidad, build de `7b6d2d9` contra la rama, en 800×1280 y 390×844 (intro, lista de invitados, «es tu
+  turno»): mismos elementos, medidas y colores salvo ±1 px de la animación del botón.
+- Composición de la foto con cámara falsa de 1920×1440: 174–204 ms contra 195–327 ms con 1280×960 (no se volvió lenta).
+
+No probado: Tab A7 y Tab A9+ reales (de pie y en pantalla completa), cámara real (qué resolución entrega de verdad y
+cuánto tarda la composición en la tablet), Asómate de una fiesta con el detector y la impresión. La ruleta y el Asómate de
+una fiesta normal no se alcanzaron en la comparación automática (sus reglas nuevas están acotadas a `.feria-kiosco`).
+
 ## Registro Civil del Jardín: dos días, Selphy 2 por hoja y carnets con jardín, DESPLEGADO 2026-11-12 08:14
 
 Lo corrió Luis con `desplegar-carnets-voz.py` (respaldo `~/respaldos/app-antes-carnets-20261112-0814.tar.gz`; antes, 2026-11-11 21:17). Contadores por trámite y por día (A-001 cada día), «Nº dd-mm-001» en el carnet con la fecha de emisión, lista visible el día de la feria y el siguiente, título con el nombre del jardín, paisaje de Chile en los certificados, pie con Instagram y web, JPEG a 300 ppp, cabina con 2 carnets por hoja 100×148 mm, galería con papel 10×15 horizontal en eventos, Eliminar foto, Repetir bienvenida (tótem y cabina). Fila reiniciada con `reiniciar si` (0 turnos). Verificado desde afuera: `registro.html` sirve el mismo trozo que el build local; CDN MISS con no-store. No probado: Selphy real, tablets.

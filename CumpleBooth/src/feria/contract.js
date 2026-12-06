@@ -35,8 +35,9 @@ export function kioskUrl(slug, theme, mode, selector) {
 
 export const enabledModes = (worlds) => ['infantil', 'adulto'].filter((mode) => Array.isArray(worlds?.[mode]) && worlds[mode].length)
 export const initialPhotoStep = (characters) => characters?.length ? 'roulette' : 'camera'
-// Con Asómate disponible se ofrece elegir; sin él, el recorrido de siempre (ruleta o cámara directa).
-export const afterName = (characters, hasAsomate) => hasAsomate ? 'menu' : initialPhotoStep(characters)
+// Con otra foto para elegir (Asómate o la foto de todos) se ofrece el menú; sin ellas, el recorrido de siempre (ruleta o
+// cámara directa).
+export const afterName = (characters, hayOtrasFotos) => hayOtrasFotos ? 'menu' : initialPhotoStep(characters)
 export const filterFor = (filter) => filter === 'bn' ? 'grayscale(1) contrast(1.08)' : 'none'
 export const footerLines = (feria, held) => [feria.recuerdo || feria.nombre || '', feria.organizador_ig || feria.organizador || '', held.etiqueta]
 // Franja de recuerdo (26-09): la feria y su fecha arriba; abajo el organizador nombrado (sin su logo, pidió Luis) y el número.
@@ -45,6 +46,36 @@ export const souvenirLines = (feria, held) => ({
   organiza: feria.organizador ? `Organiza ${feria.organizador}${feria.organizador_ig ? ' · ' + feria.organizador_ig : ''}` : (feria.organizador_ig || ''),
   etiqueta: held?.etiqueta || '',
 })
+
+// Evento con un solo modo y un solo mundo (AT-CUMPLECLICK-031): elegir experiencia y mundo no decide nada, así que la
+// portada entra directo al kiosco. Con dos modos o dos mundos, el selector de siempre.
+// Un evento abierto con el enlace de su fiesta (`?p=<slug>` a secas, como el botón «Abrir» de la pestaña Fiestas) no trae
+// mundo elegido: antes el servidor ponía el primero de la lista y el visitante no podía elegir (Luis, 5-dic). Va al selector.
+export const faltaElegirMundo = (search) => !new URLSearchParams(search).get('tema')
+
+export function entradaDirecta(mundos) {
+  const modos = enabledModes(mundos)
+  if (modos.length !== 1 || mundos[modos[0]].length !== 1) return null
+  return { mode: modos[0], world: mundos[modos[0]][0] }
+}
+
+// Abandono a medio camino (031): 90 s sin tocar la pantalla y la tablet vuelve sola a «¿Cómo te llamas?» de la misma
+// temática. No corre mientras se ven la intro o la despedida (terminan solas) ni en el QR y el diploma, que ya tienen
+// su propia espera de 60 s. Las pruebas pueden acortarlo con `__ccFeriaAbandonoMs`, nunca por la URL y solo en un
+// servidor local: en cumpleclick.com siempre son 90 s.
+export const ABANDONO_MS = 90000
+// En la cámara de la foto de todos no: ordenar a un grupo puede pasar los 90 s sin que nadie toque la pantalla.
+export const abandonoVigila = (step) => !['welcome', 'despedida', 'qr', 'diploma', 'grupal-capturar'].includes(step)
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+export function abandonoMs(override, host = '') {
+  if (!LOCAL.has(String(host).toLowerCase())) return ABANDONO_MS
+  const ms = Number(override)
+  return Number.isFinite(ms) && ms >= 500 && ms <= ABANDONO_MS ? ms : ABANDONO_MS
+}
+
+// Tablet acostada (031): el kiosco es 9:16 y acostado queda en una columna angosta que corta títulos y botones.
+// Solo se avisa en pantallas táctiles: en un computador una ventana ancha es lo normal.
+export const pideGirar = (ancho, alto, tactil) => Boolean(tactil) && ancho > alto
 
 export function armIdle(onIdle, milliseconds, clock = globalThis) {
   let timer

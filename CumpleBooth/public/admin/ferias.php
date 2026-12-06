@@ -56,7 +56,13 @@ $errores = [];
 $form = null;      // ficha en edición: [datos, id|null]
 
 // ── Acciones ────────────────────────────────────────────────────────────────
-if ($listo && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+// Un envío más grande que `post_max_size` llega sin $_POST ni $_FILES: sin este aviso parecería una sesión vencida.
+$envioDemasiadoGrande = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $_POST === [] && $_FILES === []
+    && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
+if ($envioDemasiadoGrande) {
+    $error = 'El archivo era demasiado grande y no alcanzó a llegar. El logo puede pesar hasta 3 MB: vuelve a abrir la ficha y elige uno más liviano.';
+}
+if ($listo && !$envioDemasiadoGrande && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $accion = (string) ($_POST['action'] ?? '');
     if (!admin_csrf_check()) {
         if ($accion === 'imprimir') {
@@ -81,11 +87,39 @@ if ($listo && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($accion === 'guardar') {
             $id = (int) ($_POST['id'] ?? 0) ?: null;
             [$datos, $errores] = cb_feria_validar($_POST);
+            // Logo del organizador (031): se valida junto con la ficha, así los errores salen todos juntos.
+            $logoForm = cb_feria_logo_desde_formulario($_FILES['logo'] ?? null);
+            if ($logoForm['estado'] === 'error') {
+                $errores[] = $logoForm['error'];
+            } elseif ($logoForm['estado'] === 'ok' && $errores) {
+                $errores[] = 'Vuelve a elegir el archivo del logo: se guarda cuando la ficha esté completa.';
+            }
             if ($errores) {
                 $form = [$datos, $id];
             } else {
                 $feria = cb_feria_guardar($datos, $id, $por);
-                header('Location: ferias.php?ok=' . ($id === null ? 'creada' : 'guardada') . '#feria-' . $feria['id'], true, 303);
+                $ok = $id === null ? 'creada' : 'guardada';
+                // Revisión B: se comprueba cada borrado; si un archivo no se deja borrar, el panel lo dice.
+                try {
+                    if ($logoForm['estado'] === 'ok') {
+                        $sinBorrar = 0;
+                        cb_feria_logo_guardar($feria['id'], $logoForm['png'], $sinBorrar);
+                        if ($sinBorrar > 0) {
+                            $ok = 'logo-viejo-sin-borrar';
+                        }
+                    } elseif (!empty($_POST['quitar_logo'])) {
+                        $quitado = cb_feria_logo_quitar($feria['id']);
+                        if ($quitado === 'oculto') {
+                            $ok = 'logo-oculto';
+                        } elseif ($quitado === 'fallo') {
+                            $ok = 'logo-no-quitado';
+                        }
+                    }
+                } catch (Throwable $e) {
+                    error_log('CumpleClick admin ferias logo: ' . $e->getMessage());
+                    $ok = 'logo-fallo';
+                }
+                header('Location: ferias.php?ok=' . $ok . '#feria-' . $feria['id'], true, 303);
                 exit;
             }
         } elseif ($accion === 'registro-activar') {
@@ -124,7 +158,7 @@ if ($listo && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             exit;
         } elseif ($accion === 'duplicar') {
             $copia = cb_feria_duplicar((int) ($_POST['id'] ?? 0), $por);
-            header('Location: ferias.php?editar=' . $copia['id'] . '&ok=duplicada', true, 303);
+            header('Location: ferias.php?editar=' . $copia['id'] . '&ok=' . (!empty($copia['logo_no_copiado']) ? 'duplicada-sin-logo' : 'duplicada'), true, 303);
             exit;
         } else {
             $error = 'Acción desconocida.';
@@ -162,7 +196,7 @@ if (!$listo) {
 }
 
 $ferias = $vista === 'lista' ? array_values(array_filter(cb_ferias_listar(), static fn($f) => admin_fiesta_permitida($f['slug']))) : [];
-$okTexto = ['foto-eliminada' => 'Foto eliminada.', 'creada' => 'Feria creada.', 'guardada' => 'Feria guardada.', 'duplicada' => 'Feria duplicada: revisa la fecha y los datos, y actívala cuando esté lista.', 'registro' => 'Registro Civil activado: ya están los enlaces de Tótem y Cabina.', 'lista' => 'Lista guardada.', 'lista-conservo' => 'Lista guardada. Quien ya sacó número conserva ese turno, pero no volverá a aparecer en la lista.'][feria_q('ok')] ?? '';
+$okTexto = ['foto-eliminada' => 'Foto eliminada.', 'creada' => 'Feria creada.', 'guardada' => 'Feria guardada.', 'duplicada' => 'Feria duplicada: revisa la fecha y los datos, y actívala cuando esté lista.', 'registro' => 'Registro Civil activado: ya están los enlaces de Tótem y Cabina.', 'lista' => 'Lista guardada.', 'lista-conservo' => 'Lista guardada. Quien ya sacó número conserva ese turno, pero no volverá a aparecer en la lista.', 'logo-fallo' => 'La feria se guardó, pero el logo no se pudo guardar en el servidor. Vuelve a subirlo desde Editar.', 'logo-viejo-sin-borrar' => 'Feria guardada con el logo nuevo. El logo anterior ya no sale en las fotos, pero su archivo no se pudo borrar del servidor: avisa a soporte para limpiarlo.', 'logo-oculto' => 'Feria guardada. El logo ya no sale en las fotos ni en los diplomas, pero su archivo no se pudo borrar del servidor: avisa a soporte para limpiarlo.', 'logo-no-quitado' => 'La feria se guardó, pero el logo NO se pudo quitar: puede seguir saliendo en las fotos. Vuelve a intentarlo desde Editar.', 'duplicada-sin-logo' => 'Feria duplicada, pero su logo no se pudo copiar: vuelve a subir el logo en esta ficha. Revisa también la fecha y los datos, y actívala cuando esté lista.'][feria_q('ok')] ?? '';
 $base = rtrim(cb_public_base_url(), '/');
 $registroListo = cb_registro_listo();
 ?><!DOCTYPE html>
@@ -197,6 +231,13 @@ $registroListo = cb_registro_listo();
 .feria-mundo { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-height: 44px; }
 .feria-mundo input { width: 22px; height: 22px; }
 .feria-mundo small { color: var(--text-muted); }
+.feria-logo-zona { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.feria-logo-actual { width: 160px; height: 96px; border: 1px solid var(--border); border-radius: var(--radius-sm); display: grid; place-items: center; padding: 8px; box-sizing: border-box;
+  background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.feria-logo-actual img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.feria-logo-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.feria-logo-input:focus-visible + .feria-logo-elegir { outline: 3px solid var(--primary); outline-offset: 2px; }
+.feria-logo-elegir { cursor: pointer; min-height: 44px; }
 .feria-filtros { display: grid; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
 .feria-filtros .btn { min-height: 44px; }
 .feria-filtros input[type="search"], .feria-impresion select { border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 1rem; font-family: var(--font-body); min-height: 44px; background: #fff; color: var(--text); transition: border-color .2s, box-shadow .2s; min-width: 0; max-width: 100%; }
@@ -347,7 +388,7 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
     <h2><?= $fid === null ? 'Nueva feria' : 'Editar feria' ?></h2>
     <p class="muted">El nombre, el organizador y la fecha van de recuerdo en cada foto: «<?= h(cb_feria_recuerdo($d) ?: 'Nombre de la feria · Organizador · fecha') ?>».</p>
     <?php if ($errores): ?><div class="alert alert-error" role="alert">Revisa la ficha:<ul><?php foreach ($errores as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-    <form method="post" class="feria-form">
+    <form method="post" class="feria-form" enctype="multipart/form-data">
       <?= admin_csrf_field() ?><input type="hidden" name="action" value="guardar"><?php if ($fid !== null): ?><input type="hidden" name="id" value="<?= (int) $fid ?>"><?php endif; ?>
       <div class="field feria-ancho"><label for="nombre">Nombre de la feria</label><input type="text" id="nombre" name="nombre" maxlength="160" required value="<?= h($d['nombre']) ?>" placeholder="Por ejemplo: Mini Paseo Dieciochero"></div>
       <div class="field"><label for="organizador">Organiza</label><input type="text" id="organizador" name="organizador" maxlength="160" value="<?= h($d['organizador']) ?>"></div>
@@ -356,6 +397,23 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
       <div class="field"><label for="hora_inicio">Hora de inicio</label><input type="time" id="hora_inicio" name="hora_inicio" value="<?= h($d['hora_inicio']) ?>"></div>
       <div class="field"><label for="lugar">Lugar</label><input type="text" id="lugar" name="lugar" maxlength="255" value="<?= h($d['lugar']) ?>"></div>
       <div class="field"><label for="mesa">Mesa o stand</label><input type="text" id="mesa" name="mesa" maxlength="40" value="<?= h($d['mesa']) ?>"></div>
+      <?php $logoActual = $fid !== null ? cb_feria_logo(['id' => $fid]) : ''; ?>
+      <div class="field feria-ancho">
+        <label for="logo">Logo del organizador (academia, jardín, colegio o empresa)</label>
+        <div class="feria-logo-zona">
+          <?php if ($logoActual !== ''): ?>
+            <div class="feria-logo-actual"><img src="../<?= h($logoActual) ?>" alt="Logo actual<?= $d['organizador'] !== '' ? ' de ' . h($d['organizador']) : '' ?>"></div>
+          <?php endif; ?>
+          <input type="hidden" name="MAX_FILE_SIZE" value="<?= (int) CB_FERIA_LOGO_MAX_BYTES ?>">
+          <input class="feria-logo-input" type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/webp" aria-describedby="logo-ayuda">
+          <label class="btn btn-ghost feria-logo-elegir" for="logo"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></svg> <?= $logoActual !== '' ? 'Cambiar logo' : 'Elegir logo' ?></label>
+          <?php if ($logoActual !== ''): ?>
+            <label class="feria-mundo"><input type="checkbox" name="quitar_logo" value="1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></svg> Quitar logo</label>
+          <?php endif; ?>
+          <span class="small muted" id="logo-elegido" aria-live="polite"></span>
+        </div>
+        <small id="logo-ayuda">PNG, JPG o WebP de hasta 3 MB, idealmente con fondo transparente. Sale en la franja de cada foto y como sello en el diploma; no en la pantalla de la tablet ni en los carteles.</small>
+      </div>
       <div class="field feria-ancho"><label for="notas">Notas internas</label><textarea id="notas" name="notas" rows="3" maxlength="2000"><?= h($d['notas']) ?></textarea><small>No salen en las fotos ni en la tablet.</small></div>
       <div class="feria-ancho feria-mundos">
         <?php foreach (['infantil' => 'Niños', 'adulto' => 'Adultos'] as $modo => $etiqueta): ?>
@@ -472,6 +530,11 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
   document.addEventListener('submit', function (ev) {
     var f = ev.target.closest('form[data-confirm]');
     if (f && !window.confirm(f.getAttribute('data-confirm'))) ev.preventDefault();
+  });
+  var logoInput = document.getElementById('logo');
+  if (logoInput) logoInput.addEventListener('change', function () {
+    var f = logoInput.files && logoInput.files[0];
+    document.getElementById('logo-elegido').textContent = f ? 'Elegido: ' + f.name + ' (se sube al guardar la feria)' : '';
   });
   var dialogo = document.getElementById('dialogo-qr');
   document.addEventListener('click', function (ev) {

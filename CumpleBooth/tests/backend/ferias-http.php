@@ -29,6 +29,7 @@ $env = array_merge(getenv(), [
     'CUMPLECLICK_CONFIG_FILE' => $tmp . '/no-config.php', 'CC_AJUSTES_PATH' => $tmp . '/ajustes.json',
     'CC_SMTP_HOST' => '',
     'CC_ADMIN_PASSWORD_HASH' => password_hash('clave-maestra-feria-1234', PASSWORD_DEFAULT),
+    'CC_FERIA_LOGOS_DIR' => $tmp . '/ferias-logos',
 ]);
 foreach ($env as $k => $v) { putenv($k . '=' . $v); }
 require $raiz . '/public/lib.php';
@@ -258,6 +259,29 @@ final class Panel
         }
         return ['estado' => $estado, 'ubicacion' => $ubicacion, 'html' => $html];
     }
+    /** POST multipart con un archivo (el formulario de la ficha sube el logo del organizador). */
+    public function multipart(string $ruta, array $campos, string $campoArchivo, string $nombre, string $bytes, string $tipo): array
+    {
+        $limite = '----cc' . bin2hex(random_bytes(8));
+        $cuerpo = '';
+        foreach ($campos as $k => $v) {
+            foreach ((array) $v as $item) {
+                $cuerpo .= "--$limite\r\nContent-Disposition: form-data; name=\"" . (is_array($v) ? $k . '[]' : $k) . "\"\r\n\r\n" . $item . "\r\n";
+            }
+        }
+        $cuerpo .= "--$limite\r\nContent-Disposition: form-data; name=\"$campoArchivo\"; filename=\"$nombre\"\r\nContent-Type: $tipo\r\n\r\n" . $bytes . "\r\n--$limite--\r\n";
+        $cab = ['Content-Type: multipart/form-data; boundary=' . $limite, 'Content-Length: ' . strlen($cuerpo)];
+        if ($this->cookies) { $cab[] = 'Cookie: ' . implode('; ', array_map(fn($k) => $k . '=' . $this->cookies[$k], array_keys($this->cookies))); }
+        $ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $cab), 'content' => $cuerpo,
+            'follow_location' => 0, 'ignore_errors' => true, 'timeout' => 20]]);
+        $html = (string) @file_get_contents($this->base . $ruta, false, $ctx);
+        $estado = 0; $ubicacion = '';
+        foreach ($http_response_header ?? [] as $l) {
+            if (preg_match('/^HTTP\/\S+ (\d{3})/', $l, $m)) { $estado = (int) $m[1]; }
+            if (stripos($l, 'Location:') === 0) { $ubicacion = trim(substr($l, 9)); }
+        }
+        return ['estado' => $estado, 'ubicacion' => $ubicacion, 'html' => $html];
+    }
     public function csrf(string $html): string { return preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $m) ? $m[1] : ''; }
 }
 $panel = new Panel($base);
@@ -277,6 +301,72 @@ $creada = array_values(array_filter(cb_ferias_listar(), static fn($f) => $f['nom
 f_check($creada !== null && $creada['activa'] && $creada['mundos']['infantil'] === ['spidey'], 'queda guardada, activa y con sus mundos');
 $r = $panel->pedir('POST', '/admin/ferias.php', ['csrf' => 'malo', 'action' => 'guardar', 'nombre' => 'Intrusa', 'fecha' => $hoy]);
 f_check($r['estado'] === 403, 'sin CSRF válido no guarda');
+
+// ── Logo del organizador desde la ficha (AT-CUMPLECLICK-031, 5-dic) ─────────
+$logoPng = (static function (): string {
+    $im = imagecreatetruecolor(640, 320);
+    imagealphablending($im, false); imagesavealpha($im, true);
+    imagefilledrectangle($im, 0, 0, 640, 320, imagecolorallocatealpha($im, 0, 0, 0, 127));
+    imagefilledrectangle($im, 80, 60, 560, 260, imagecolorallocatealpha($im, 220, 20, 60, 0));
+    ob_start(); imagepng($im); return (string) ob_get_clean();
+})();
+$r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+f_check(str_contains($r['html'], 'enctype="multipart/form-data"') && str_contains($r['html'], 'name="logo"') && str_contains($r['html'], 'accept="image/png,image/jpeg,image/webp"'),
+    'la ficha tiene el campo del logo y sube archivos');
+f_check(str_contains($r['html'], 'Logo del organizador'), 'con su rótulo');
+$camposFicha = ['csrf' => $panel->csrf($r['html']), 'action' => 'guardar', 'id' => (string) $creada['id'], 'nombre' => 'Feria del panel',
+    'fecha' => $hoy, 'organizador' => 'Junta de vecinos', 'mundos_infantil' => ['spidey'], 'mundos_adulto' => ['adulto-glam-dorado'], 'activa' => '1',
+    'retencion_dias' => '7', 'max_fotos' => '500'];
+$r = $panel->multipart('/admin/ferias.php', $camposFicha, 'logo', 'logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'image/svg+xml');
+f_check($r['estado'] === 200 && str_contains($r['html'], 'PNG, JPG o WebP') && cb_feria_logo($creada) === '', 'un SVG se rechaza con un mensaje claro y no se guarda nada');
+$r = $panel->multipart('/admin/ferias.php', $camposFicha, 'logo', 'logo.png', $logoPng, 'image/png');
+f_check($r['estado'] === 303 && str_contains($r['ubicacion'], 'ok=guardada'), 'un PNG se guarda con la ficha');
+$rutaLogo = cb_feria_logo($creada);
+f_check((bool) preg_match('#^ferias-logos/' . $creada['id'] . '-[0-9a-f]{8}\.png$#', $rutaLogo), 'el logo queda con nombre de huella: ' . $rutaLogo);
+$api = pedir('GET', '/api.php?p=' . $creada['slug'] . '&tema=spidey&modo=infantil');
+f_check(($api['json']['feria']['logo'] ?? null) === $rutaLogo, 'api.php entrega el logo al kiosco');
+$selector = pedir('GET', '/feria-api.php?f=' . $creada['slug']);
+f_check(($selector['json']['feria']['logo'] ?? null) === $rutaLogo, 'feria-api.php también');
+f_check((pedir('GET', '/api.php?p=' . $slug)['json']['feria']['logo'] ?? null) === '', 'una feria sin logo entrega cadena vacía');
+$r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+f_check(str_contains($r['html'], 'src="../' . $rutaLogo . '"') && str_contains($r['html'], 'name="quitar_logo"'), 'la ficha muestra el logo actual y ofrece quitarlo');
+$camposFicha['csrf'] = $panel->csrf($r['html']);
+$r = $panel->pedir('POST', '/admin/ferias.php', $camposFicha);
+f_check($r['estado'] === 303 && cb_feria_logo($creada) === $rutaLogo, 'guardar la ficha sin elegir archivo conserva el logo');
+$r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+$r = $panel->pedir('POST', '/admin/ferias.php', ['quitar_logo' => '1', 'csrf' => $panel->csrf($r['html'])] + $camposFicha);
+f_check($r['estado'] === 303 && cb_feria_logo($creada) === '' && !glob($tmp . '/ferias-logos/' . $creada['id'] . '-*'), 'quitar el logo borra el archivo');
+
+// Revisión B (5-dic): el panel no dice «guardada» a secas si el archivo no se dejó borrar, y avisa si duplicar no
+// pudo copiar el logo.
+$r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+$camposFicha['csrf'] = $panel->csrf($r['html']);
+$r = $panel->multipart('/admin/ferias.php', $camposFicha, 'logo', 'logo.png', $logoPng, 'image/png');
+$rutaTrabada = $tmp . '/ferias-logos/' . basename(cb_feria_logo($creada));
+if (PHP_OS_FAMILY === 'Windows') {
+    chmod($rutaTrabada, 0444);   // atributo de solo lectura: unlink() falla de verdad
+    $r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+    $r = $panel->pedir('POST', '/admin/ferias.php', ['quitar_logo' => '1', 'csrf' => $panel->csrf($r['html'])] + $camposFicha);
+    f_check($r['estado'] === 303 && str_contains($r['ubicacion'], 'ok=logo-oculto'), 'si el archivo no se deja borrar, el panel lo dice: ' . $r['ubicacion']);
+    f_check((pedir('GET', '/api.php?p=' . $creada['slug'] . '&tema=spidey&modo=infantil')['json']['feria']['logo'] ?? null) === '', 'y la API ya no entrega ese logo');
+    $r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id'] . '&ok=logo-oculto');
+    f_check(str_contains($r['html'], 'no se pudo borrar del servidor'), 'con un mensaje específico');
+    chmod($rutaTrabada, 0666);
+    $r = $panel->pedir('GET', '/admin/ferias.php?editar=' . $creada['id']);
+    $camposFicha['csrf'] = $panel->csrf($r['html']);
+    $r = $panel->multipart('/admin/ferias.php', $camposFicha, 'logo', 'logo.png', $logoPng, 'image/png');
+} else {
+    echo "AVISO: la falla de unlink() en el panel solo se simula en Windows; se omite.\n";
+}
+f_check(cb_feria_logo($creada) !== '', 'la feria del panel vuelve a tener logo para duplicarla');
+$siguiente = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) + 1 FROM cc_ferias')->fetchColumn();
+mkdir($tmp . '/ferias-logos/' . $siguiente . '.actual');   // el marcador de la copia no se puede escribir
+$r = $panel->pedir('GET', '/admin/ferias.php');
+$r = $panel->pedir('POST', '/admin/ferias.php', ['csrf' => $panel->csrf($r['html']), 'action' => 'duplicar', 'id' => (string) $creada['id']]);
+f_check($r['estado'] === 303 && str_contains($r['ubicacion'], 'ok=duplicada-sin-logo'), 'duplicar sin poder copiar el logo lo avisa: ' . $r['ubicacion']);
+$r = $panel->pedir('GET', '/admin/' . ltrim($r['ubicacion'], '/'));
+f_check(str_contains($r['html'], 'vuelve a subir el logo'), 'con el texto «vuelve a subir el logo»');
+rmdir($tmp . '/ferias-logos/' . $siguiente . '.actual');
 $r = $panel->pedir('GET', '/admin/ferias.php?galeria=' . $feria['id'] . '&q=F-001');
 f_check($r['estado'] === 200 && str_contains($r['html'], 'F-001') && !str_contains($r['html'], '>F-002<'), 'la galería busca por número');
 f_check(str_contains($r['html'], 'data-qr="' . $base . '/ver.php?t='), 'cada foto trae su QR');

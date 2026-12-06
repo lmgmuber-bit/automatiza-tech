@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import FeriaBooth from './feria/FeriaBooth.jsx'
-import { apiQuery, feriaFromResponse } from './feria/contract.js'
-import { loadImage } from './feria/media.js'
+import { apiQuery, faltaElegirMundo, feriaFromResponse, returnUrl } from './feria/contract.js'
+import { cargarLogoOrganizador, dibujarSelloOrganizador, loadImage } from './feria/media.js'
 import { createFeriaPhoto } from './feria/photo.js'
 import { ensureCanvasFonts } from './fonts.js'
 import { applyThemeColors } from './themeVars.js'
@@ -47,6 +47,9 @@ const BRAND_LOGO_SRC = BASE + 'brand/cumpleclick-mark.svg'
 
 let CONFIG = null
 let FERIA = null
+// En la feria, Asómate y la foto de todos van directo al QR en un solo toque (Luis, 6-dic): la copia queda en la tablet
+// y el QR aparece, sin un «Guardar» seguido de «Guardar y ver mi QR».
+const TEXTO_QR_FERIA = '📲 Ver el QR para descargar'
 let FERIA_THEME = null
 // Versión de assets del tema activo (rompe-cache). La escribe buildRuntime.
 let ASSETS_VERSION = 0
@@ -225,8 +228,15 @@ function buildRuntime(party, theme, slug) {
     // "Foto grupal": el fondo con el marco grande. El backend ya verificó que el archivo
     // exista y que el recuadro sea válido; acá solo se resuelve la ruta, igual que arriba.
     // Sin este bloque el botón no aparece y el kiosco se comporta como antes.
+    // `otras` (5-dic-2026, Navidad: el pesebre): más fotos de todos de la misma temática, cada una con su fondo.
     grupal: theme.grupal?.fondo
-      ? { ...theme.grupal, fondo: ver(BASE + theme.grupal.fondo) }
+      ? {
+          ...theme.grupal,
+          fondo: ver(BASE + theme.grupal.fondo),
+          otras: (Array.isArray(theme.grupal.otras) ? theme.grupal.otras : [])
+            .filter((o) => o?.fondo)
+            .map((o) => ({ ...o, fondo: ver(BASE + o.fondo) })),
+        }
       : null,
     // fecha de la fiesta — el api actual NO la expone (ver docs/ARQUITECTURA.md), así
     // que normalmente queda vacía. Se lee de forma defensiva por si algún día se agrega.
@@ -470,6 +480,8 @@ export default function App() {
       .then((data) => {
         if (!alive) return
         FERIA = feriaFromResponse(data)
+        // Evento sin mundo elegido: al selector, que es donde se elige (o entra directo si hay uno solo).
+        if (FERIA && faltaElegirMundo(location.search)) { location.replace(returnUrl('', FERIA.slug)); return }
         FERIA_THEME = FERIA ? data.theme : null
         buildRuntime(data.party, data.theme, p)
         if (FERIA) THEME_LABEL = (data.theme.nombre || '').toUpperCase()
@@ -500,6 +512,7 @@ export default function App() {
     renderPhoto={composeFeriaPhoto} renderDiploma={composeFeriaDiploma}
     asomate={CONFIG.asomate || null} gameFor={feriaGameFor} Game={Juego} AsomatePick={AsomateElegir} Capture={Capture}
     AsomateReview={AsomatePreview} asomatePerson={personajeDeAsomate} prepareAsomate={prepararAsomateFeria}
+    grupal={CONFIG.grupal || null} GrupalReview={GrupalPreview} AvisoGrupal={AvisoAcostar}
     welcomeSrc={FERIA_THEME?.videos?.welcome || THEME_SLUG === 'carreras' ? WELCOME_VIDEO_PRIMARY : null}
     despedidaSrc={FERIA_THEME?.videos?.despedida ? CONFIG.videos.despedida : null}
     volantinUrl={THEME_SLUG === 'fiestas-patrias' ? BASE + 'juego/volantin/' : null}
@@ -528,13 +541,14 @@ async function composeFeriaPhoto(source, name, person, filter, segmenter) {
 }
 
 async function composeFeriaDiploma(name, person, heroe = null) {
-  await Promise.all([ensureCanvasFonts(), preloadBrandLogo()])
+  // El logo del organizador (031) va como sello; si no llega, el diploma sale como siempre (cargarLogoOrganizador nunca falla).
+  const [, , sello] = await Promise.all([ensureCanvasFonts(), preloadBrandLogo(), cargarLogoOrganizador(FERIA)])
   // Asómate: el diploma se arma sobre la escena del niño convertido en personaje, como en DiplomaScreen.
-  if (heroe) return composeDiploma(name, null, await loadImage(heroe).catch(() => null))
+  if (heroe) return composeDiploma(name, null, await loadImage(heroe).catch(() => null), sello)
   const [winner, hero] = await Promise.all([
     loadImage(CHAR_IMG[person?.name]).catch(() => null), loadImage(CHAR_PNG[person?.name]).catch(() => null),
   ])
-  return composeDiploma(name, winner, hero)
+  return composeDiploma(name, winner, hero, sello)
 }
 
 function NoPartyScreen() {
@@ -596,6 +610,8 @@ function BoothApp() {
   const [trasInvitados, setTrasInvitados] = useState('spinner')
   // La foto grupal: una sola captura, sin ajustes ni dueño.
   const [grupalFoto, setGrupalFoto] = useState(null)
+  // Cuál de las fotos de todos de la temática (la principal o una de `grupal.otras`, como el pesebre).
+  const [grupalCfg, setGrupalCfg] = useState(null)
   // Adulto: la foto de todos se abre desde la bienvenida o desde los juegos; «Volver» vuelve ahí.
   const [grupalDesde, setGrupalDesde] = useState(null)
   const [asomateElenco, setAsomateElenco] = useState([])
@@ -826,12 +842,13 @@ function BoothApp() {
             setInvitado('')
             go('revista-titular')
           }}
-          onGrupal={() => {
+          onGrupal={(cfg) => {
             // Sin lista de invitados y sin detector de caras: la foto es de todos y el
             // detector son 9 MB para encontrar UNA cara.
             startMusic()
             setInvitado('')
             setGrupalFoto(null)
+            setGrupalCfg(cfg || CONFIG.grupal)
             setGrupalDesde('intro')
             go('grupal-capturar')
           }}
@@ -939,6 +956,7 @@ function BoothApp() {
           onFotoGrupal={CONFIG.grupal ? () => {
             setInvitado('')
             setGrupalFoto(null)
+            setGrupalCfg(CONFIG.grupal)
             setGrupalDesde('animador')
             go('grupal-capturar')
           } : null}
@@ -1132,6 +1150,7 @@ function BoothApp() {
       {screen === 'grupal-preview' && grupalFoto && (
         <GrupalPreview
           foto={grupalFoto}
+          config={grupalCfg || CONFIG.grupal}
           onRetry={() => { setGrupalFoto(null); go('grupal-capturar') }}
           onSave={(compuesta) => { setResult(compuesta); go('qr') }}
         />
@@ -2066,6 +2085,79 @@ function componerAsomate(fondoImg, lista, titulo, opciones = {}) {
     ctx.drawImage(png, s.ox, s.oy, ancho, alto)
   })
 
+  // 3) El saludo de la temática en la pared libre sobre el grupo (Luis, 5-dic: con dos o tres asomados quedaba media foto de
+  // pared vacía). Solo si de verdad hay espacio: con uno solo, el personaje llena el alto y no se dibuja. No va en el diploma
+  // (`banda`), que tiene su propio título. `tituloConSaludo` es el renglón de abajo para cuando el saludo NO se dibujó
+  // arriba (un niño solo: «¡Feliz Navidad, Sofía!»), así el saludo no sale dos veces.
+  let saludoArriba = false
+  const saludo = !banda && typeof opciones.saludo === 'string' ? opciones.saludo.trim() : ''
+  if (saludo) {
+    const techo = Math.min(...sitios.map((s, i) => s.oy + lista[i].personaje.arriba * s.k))
+    const desde = H * 0.12
+    const hasta = techo - H * 0.025
+    const libre = hasta - desde
+    if (libre >= H * 0.1) {
+      // Con tres asomados la pared libre es de un tercio del alto: en un renglón el saludo quedaba chico y la pared seguía
+      // vacía. Si hay alto de sobra se parte en dos renglones grandes por el espacio del medio, y se rodea de estrellas.
+      const palabras = saludo.split(/\s+/)
+      const corte = Math.ceil(palabras.length / 2)
+      const renglones = libre >= H * 0.25 && palabras.length > 1
+        ? [palabras.slice(0, corte).join(' '), palabras.slice(corte).join(' ')]
+        : [saludo]
+      const alto = renglones.length > 1 ? 0.36 : 0.55
+      let fs = Math.min(renglones.length > 1 ? W * 0.2 : W * 0.14, libre * alto)
+      ctx.save()
+      const fuente = () => { ctx.font = `800 ${fs}px 'Baloo 2', system-ui, sans-serif` }
+      const ancho = () => Math.max(...renglones.map((r) => ctx.measureText(r).width))
+      fuente()
+      while (ancho() > W * 0.84 && fs > W * 0.05) { fs -= 2; fuente() }
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      const cy = (desde + hasta) / 2
+      const paso = fs * 1.02
+      const ys = renglones.map((_, i) => cy + (i - (renglones.length - 1) / 2) * paso)
+      ctx.lineJoin = 'round'
+      ctx.shadowColor = 'rgba(0,0,0,.28)'
+      ctx.shadowBlur = fs * 0.14
+      ctx.shadowOffsetY = fs * 0.05
+      ctx.lineWidth = fs * 0.16
+      ctx.strokeStyle = '#ffffff'
+      renglones.forEach((r, i) => ctx.strokeText(r, W / 2, ys[i]))
+      ctx.shadowColor = 'transparent'
+      ctx.fillStyle = cssVar('--accent', '#C62828')
+      renglones.forEach((r, i) => ctx.fillText(r, W / 2, ys[i]))
+      if (renglones.length > 1) {
+        // Estrellas doradas alrededor del bloque, en el espacio que sobra arriba y abajo de los renglones.
+        const media = ancho() / 2
+        const arriba = ys[0] - fs * 0.62
+        const abajo = ys[ys.length - 1] + fs * 0.62
+        const estrellas = [
+          [W / 2 - media - fs * 0.05, arriba - fs * 0.1, 0.24], [W / 2 + media + fs * 0.05, arriba + fs * 0.05, 0.18],
+          [W / 2, arriba - fs * 0.32, 0.2], [W / 2 - media * 0.55, abajo + fs * 0.3, 0.16],
+          [W / 2 + media * 0.6, abajo + fs * 0.24, 0.22],
+        ]
+        ctx.fillStyle = cssVar('--yellow', '#F4C542')
+        ctx.strokeStyle = '#ffffff'
+        ctx.lineWidth = fs * 0.04
+        for (const [x, y, r] of estrellas) {
+          if (y - fs * r < desde || y + fs * r > hasta) continue
+          ctx.beginPath()
+          for (let k = 0; k < 10; k++) {
+            const a = -Math.PI / 2 + (k * Math.PI) / 5
+            const rr = k % 2 ? fs * r * 0.45 : fs * r
+            ctx.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a))
+          }
+          ctx.closePath()
+          ctx.stroke()
+          ctx.fill()
+        }
+      }
+      ctx.restore()
+      saludoArriba = true
+    }
+  }
+  if (!saludoArriba && opciones.tituloConSaludo) titulo = opciones.tituloConSaludo
+
   if (titulo) {
     // Mismo panel que usa el resto del kiosco: blanco translúcido y tinta --dark1.
     const cuerpo = Math.round(W * 0.052)
@@ -2148,7 +2240,11 @@ function componerGrupal(fondoImg, fotoImg, caja, titulo, opciones = {}) {
     ctx.font = `800 ${fs}px 'Baloo 2', system-ui, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    const cy = Math.min(H * 0.94, hueco.y + hueco.h + fs * 1.6)
+    // `textoY` (fracción del alto) lo fija la temática cuando su fondo trae algo bajo el marco, como los personajes de
+    // Navidad: el renglón va en el espacio libre entre los dos. Sin él, la posición de siempre, pegada al hueco.
+    const cy = Number(opciones.textoY) > 0
+      ? H * Number(opciones.textoY)
+      : Math.min(H * 0.94, hueco.y + hueco.h + fs * 1.6)
     const anchoTexto = Math.min(ctx.measureText(titulo).width, W * 0.84)
     const pad = W * 0.05
     const alto = fs * 0.62
@@ -2171,7 +2267,8 @@ function componerGrupal(fondoImg, fotoImg, caja, titulo, opciones = {}) {
 /** El texto del pie. En grupo saluda a todos; solo, al invitado. */
 function tituloAsomate(invitado, cuantos) {
   // En una feria no hay cumpleañero (26-09: salía "Tomás en el cumple de <feria>" en la foto que se lleva la gente).
-  if (FERIA) return cuantos > 1 ? `Amigos en ${FERIA.nombre}` : (invitado ? `${invitado} en ${FERIA.nombre}` : `Un recuerdo de ${FERIA.nombre}`)
+  // 5-dic: tampoco el nombre de la feria: la franja de abajo ya lo imprime y «Amigos en Feria navideña» lo repetía (Luis).
+  if (FERIA) return cuantos > 1 ? (invitado ? `${invitado} y sus amigos` : '¡Amigos!') : (invitado ? `¡${invitado}!` : '')
   const quien = nombreEvento()
   // En un cumpleaños de adulto la foto de todos sigue la broma de la temática: «cómplices».
   if (cuantos > 1 && CABINA_ADULTO) return quien ? `Los cómplices de ${quien}` : '¡Los cómplices!'
@@ -2317,7 +2414,7 @@ function AvisoAcostar() {
  * mandos existen porque la cara tiene que caer dentro de un hueco de pocos pixeles; aca la
  * foto llena un rectangulo grande y moverla solo sirve para empeorarla.
  */
-function GrupalPreview({ foto, onRetry, onSave }) {
+function GrupalPreview({ foto, onRetry, onSave, config = CONFIG.grupal }) {
   const [compuesta, setCompuesta] = useState(null)
   const [sinMarco, setSinMarco] = useState(false)
 
@@ -2332,15 +2429,21 @@ function GrupalPreview({ foto, onRetry, onSave }) {
         i.src = src
       })
     Promise.all([
-      cargar(CONFIG.grupal?.fondo),
+      cargar(config?.fondo),
       cargar(foto),
       ensureCanvasFonts(),
       preloadBrandLogo(),
     ]).then(([fondo, img]) => {
       if (!vivo) return
       try {
-        // `tituloAsomate(null, 2)` es el texto de grupo: "El cumple de X y sus amigos".
-        setCompuesta(componerGrupal(fondo, img, CONFIG.grupal?.frameBox, tituloAsomate(null, 2)))
+        // `tituloAsomate(null, 2)` es el texto de grupo: "El cumple de X y sus amigos". En una feria la franja de abajo
+        // ya imprime el nombre de la feria, y «Amigos en <feria>» lo repetía (Luis, 5-dic): ahí va el saludo de la
+        // temática si lo tiene («¡Feliz Navidad!»).
+        // Una foto que no es la principal (el pesebre) usa su propio mensaje también en las fiestas: «El cumple de X y
+        // sus amigos» no dice nada del nacimiento del Niño Jesús.
+        const propio = config && config !== CONFIG.grupal ? config.mensaje : ''
+        const texto = propio || (FERIA && config?.mensaje) || tituloAsomate(null, 2)
+        setCompuesta(componerGrupal(fondo, img, config?.frameBox, texto, { textoY: config?.textoY }))
       } catch (e) {
         // Si componer falla, la foto del grupo sigue siendo la foto del grupo: se muestra sin
         // marco y se puede guardar. Antes una excepción acá dejaba "Preparando la foto…" fijo
@@ -2353,11 +2456,11 @@ function GrupalPreview({ foto, onRetry, onSave }) {
     return () => {
       vivo = false
     }
-  }, [foto])
+  }, [foto, config])
 
   return (
     <section className="screen screen--preview">
-      <h2 className="preview-title">{CONFIG.grupal?.titulo || 'La foto de todos'}</h2>
+      <h2 className="preview-title">{config?.titulo || 'La foto de todos'}</h2>
       {compuesta
         ? <img className="preview-img" src={compuesta} alt="La foto de todos" />
         : <p className="muted">Preparando la foto…</p>}
@@ -2371,11 +2474,12 @@ function GrupalPreview({ foto, onRetry, onSave }) {
             if (!compuesta) return
             // A la tablet antes que al servidor: esta foto es de doce personas y no se
             // repite, así que perderla por el wifi es el peor caso de toda la fiesta.
-            guardarEnLaTablet(compuesta, `grupal-${nombreEvento() || 'fiesta'}`)
+            // En feria la copia la guarda la cabina de feria con su número F-###, en el mismo toque que el QR.
+            if (!FERIA) guardarEnLaTablet(compuesta, `grupal-${nombreEvento() || 'fiesta'}`)
             onSave(compuesta)
           }}
         >
-          Guardar
+          {FERIA ? TEXTO_QR_FERIA : 'Guardar'}
         </button>
       </div>
     </section>
@@ -2436,7 +2540,15 @@ function AsomatePreview({ elenco, fotos, invitado, onRetry, onSave }) {
       foto: r.imgs[i],
       ajuste: ajustes[i],
     }))
-    setCompuesta(componerAsomate(r.fondo, lista, tituloAsomate(invitado, elenco.length), { suelo: Number(CONFIG.asomate?.suelo) || undefined }))
+    // El saludo de la temática («¡Feliz Navidad!», `asomate.mensaje`) llena la pared vacía sobre el grupo. En una feria, si
+    // no cupo arriba (un niño solo), va en el renglón de abajo con el nombre.
+    const saludo = CONFIG.asomate?.mensaje || ''
+    const conNombre = (s, n) => { const m = /^¡(.+)!$/.exec(s); return m ? `¡${m[1]}, ${n}!` : `${s} ${n}` }
+    setCompuesta(componerAsomate(r.fondo, lista, tituloAsomate(invitado, elenco.length), {
+      suelo: Number(CONFIG.asomate?.suelo) || undefined,
+      saludo,
+      tituloConSaludo: FERIA && saludo ? (elenco.length === 1 && invitado ? conNombre(saludo, invitado) : saludo) : null,
+    }))
   }, [ajustes, elenco, invitado])
 
   // El tamaño nunca baja de ZOOM_MINIMO: antes el mando recalculaba su mínimo desde el valor
@@ -2530,7 +2642,7 @@ function AsomatePreview({ elenco, fotos, invitado, onRetry, onSave }) {
           🔄 Otra vez
         </button>
         <button className="cta" onClick={guardar} disabled={!compuesta}>
-          💾 Guardar
+          {FERIA ? TEXTO_QR_FERIA : '💾 Guardar'}
         </button>
       </div>
     </section>
@@ -2897,6 +3009,24 @@ function Intro({ onStart, onAsomate, onGrupal, onRevista, onAnimador }) {
           <span aria-hidden="true">📸</span>
         </button>
       )}
+      {/* Las otras fotos de todos de la temática (Navidad: el pesebre), apiladas sobre la primera. */}
+      {(CONFIG.grupal?.otras || []).map((otra, i) => (
+        <button
+          key={otra.clave || i}
+          className="intro-grupal intro-grupal--otra"
+          style={{ '--grupal-fila': i + 1 }}
+          type="button"
+          aria-label={otra.titulo || 'Otra foto de todos'}
+          title={otra.titulo || 'Otra foto de todos'}
+          onClick={(event) => {
+            event.stopPropagation()
+            entrarPantallaCompleta()
+            onGrupal(otra)
+          }}
+        >
+          <span aria-hidden="true">⭐</span>
+        </button>
+      ))}
       <div className="intro-content">
         {CABINA_ADULTO ? (
           // El «¡SE BUSCA!» ya viene pintado en el fondo: el titular lo continúa.
@@ -4468,7 +4598,10 @@ function GuiaAsomate({ personaje, caja }) {
   )
 }
 
-function Capture({ onCapture, guia, onCancel }) {
+// `resolucion`: lo que se le pide a la cámara como ideal. Las fiestas siguen en 1280×720; la feria pide 1920×1080
+// para que la cara salga nítida en la tablet (AT-CUMPLECLICK-031).
+const CAPTURA_RESOLUCION = { ancho: 1280, alto: 720 }
+function Capture({ onCapture, guia, onCancel, resolucion = CAPTURA_RESOLUCION }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const [error, setError] = useState(null)
@@ -4535,8 +4668,8 @@ function Capture({ onCapture, guia, onCancel }) {
         }
         if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop())
         const videoConstraints = selectedCamera
-          ? { deviceId: { exact: selectedCamera }, width: { ideal: 1280 }, height: { ideal: 720 } }
-          : { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          ? { deviceId: { exact: selectedCamera }, width: { ideal: resolucion.ancho }, height: { ideal: resolucion.alto } }
+          : { facingMode: { ideal: 'user' }, width: { ideal: resolucion.ancho }, height: { ideal: resolucion.alto } }
         const stream = await navigator.mediaDevices.getUserMedia({
           video: videoConstraints,
           audio: false,
@@ -5890,7 +6023,9 @@ function composeRecuerdito(invitado = '', prediction = null, score = 0, backgrou
   return exportarFoto(canvas)
 }
 
-function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null) {
+// `selloOrganizador`: logo del organizador de un evento (feria, 031). Solo lo pasa composeFeriaDiploma; en un cumpleaños
+// queda en null y el diploma no cambia.
+function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null, selloOrganizador = null) {
   const W = 1080
   const H = 1920
   const c = document.createElement('canvas')
@@ -6016,7 +6151,13 @@ function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null) {
     // de CumpleClick y los dos se encimaban.
     const eq = m + W * 0.03
     drawStarSeal(ctx, eq, eq, W * 0.052, accent, yellow)
-    drawStarSeal(ctx, W - eq, eq, W * 0.052, accent, yellow)
+    // Con logo del organizador, su sello reemplaza a la estrella de la derecha: arriba, fuera del título y de la figura
+    // (que vive en la banda 0,29-0,79 del alto).
+    if (selloOrganizador) {
+      const rs = W * 0.09
+      dibujarSelloOrganizador(ctx, selloOrganizador, W - m - rs * 0.55, m + rs * 0.55, rs)
+    }
+    else drawStarSeal(ctx, W - eq, eq, W * 0.052, accent, yellow)
   } else {
     // Marco decorativo dorado (doble línea)
     ctx.save()
@@ -6122,7 +6263,10 @@ function composeDiploma(invitado = '', winnerImage = null, heroeImagen = null) {
 
   // Sello inferior + agradecimiento final. El sello no va con la foto del héroe: caería
   // justo sobre las piernas del personaje.
-  if (!hayHeroe) drawStarSeal(ctx, W / 2, H * 0.8, W * 0.105, dark1, yellow)
+  // En un evento con logo, el sello de abajo es el del organizador: entre la línea del evento y el agradecimiento,
+  // donde iba la estrella, sin tapar el nombre ni el personaje.
+  if (!hayHeroe && selloOrganizador) dibujarSelloOrganizador(ctx, selloOrganizador, W / 2, H * 0.8, W * 0.12)
+  else if (!hayHeroe) drawStarSeal(ctx, W / 2, H * 0.8, W * 0.105, dark1, yellow)
   ctx.font = `700 ${Math.round(W * F.gracias)}px 'Baloo 2', system-ui, sans-serif`
   drawDiplomaText('¡Gracias por celebrar con nosotros!', W / 2, H * Y.gracias, W * 0.0035)
 

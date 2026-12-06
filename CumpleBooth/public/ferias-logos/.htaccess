@@ -1,0 +1,46 @@
+# Logos de los organizadores de eventos (AT-CUMPLECLICK-031, 5-dic-2026).
+#
+# Los sube el superadministrador desde Admin -> Eventos; lib.ferias.php los reencoda con GD a PNG y los guarda como
+# `<id>-<huella8>.png`. Esta carpeta solo sirve esos PNG: cualquier otro archivo (un .php, un .html, un .svg, este
+# mismo .htaccess) responde 403, y aunque alguien lograra dejar un script aqui, no se ejecuta.
+
+Options -Indexes -ExecCGI
+
+# Nada de PHP ni otros manejadores en esta carpeta.
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pl .py .cgi .sh .shtml
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine off
+</IfModule>
+
+# Apache 2.4 / LiteSpeed: se niega todo y se abre solo el nombre exacto de un logo.
+<IfModule mod_authz_core.c>
+  Require all denied
+  <FilesMatch "^[0-9]+-[0-9a-f]{8}\.png$">
+    Require all granted
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+  <FilesMatch "^[0-9]+-[0-9a-f]{8}\.png$">
+    Order allow,deny
+    Allow from all
+  </FilesMatch>
+</IfModule>
+
+<FilesMatch "^[0-9]+-[0-9a-f]{8}\.png$">
+  ForceType image/png
+</FilesMatch>
+
+# El CDN de Hostinger reencoda PNG y a Android le entrega WebP de 800 px (ver themes/.htaccess, 2026-09-10).
+# `no-transform` lo frena. El nombre cambia con el contenido, asi que se puede guardar un ano sin riesgo.
+<IfModule mod_headers.c>
+  <FilesMatch "^[0-9]+-[0-9a-f]{8}\.png$">
+    Header set Cache-Control "public, max-age=31536000, immutable, no-transform"
+    Header set X-Content-Type-Options "nosniff"
+  </FilesMatch>
+</IfModule>

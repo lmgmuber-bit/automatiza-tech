@@ -115,7 +115,7 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
   await page.evaluateOnNewDocument(() => {
     window.__pasos = []; window.__descargas = []
     const click = HTMLAnchorElement.prototype.click
-    HTMLAnchorElement.prototype.click = function () { if (this.download) window.__descargas.push({ nombre: this.download, tipo: String(this.href).slice(5, String(this.href).indexOf(';')) }); return click.call(this) }
+    HTMLAnchorElement.prototype.click = function () { if (this.download) window.__descargas.push({ nombre: this.download, tipo: String(this.href).slice(5, String(this.href).indexOf(';')), href: String(this.href) }); return click.call(this) }
     const mirar = () => { const paso = document.querySelector('main[data-step]')?.dataset.step; if (paso && window.__pasos[window.__pasos.length - 1] !== paso) window.__pasos.push(paso) }
     new MutationObserver(mirar).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-step'] })
   })
@@ -147,7 +147,7 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
     assert.equal(metrics.fallback,'','foto final con recorte, no marco, en '+theme)
     evidence.cases.push({theme,...fps,...metrics});await shot(theme+'-foto')
     if(artifacts){const image=await page.$eval('.feria-result',(img)=>img.src);writeFileSync(join(artifacts,theme+'-composicion.jpg'),Buffer.from(image.split(',')[1],'base64'))}
-    await button('Guardar y ver mi QR');await page.waitForSelector('.feria-qr')
+    await button('Ver el QR para descargar');await page.waitForSelector('.feria-qr')
     assert.doesNotMatch(await page.$eval('main',(main)=>main.textContent),/diploma|niño|responsable/i)
     await shot(theme+'-qr')
   }
@@ -180,15 +180,17 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
   await page.waitForSelector('[data-step=juego]');await shot('08b-ninos-juego')
   await button('Saltar');await button('Ir a mi foto');await button('Tomar mi foto')
   await page.waitForSelector('.feria-result');await shot('09-ninos-foto')
-  await button('Guardar y ver mi QR');await page.waitForSelector('.feria-qr');await shot('10-ninos-qr')
+  await button('Ver el QR para descargar');await page.waitForSelector('.feria-qr');await shot('10-ninos-qr')
   await button('Ver mi diploma');await page.waitForSelector('.feria-diploma img');await shot('11-ninos-diploma')
 
   // ── Despedida y respaldo de la intro (28-09: en la feria la intro se saltaba y caía directo a la ruleta) ─────
-  // Al terminar, la despedida de la temática antes de volver al selector, como en una fiesta.
-  const vuelta=page.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000})
-  await button('Terminar');await page.waitForSelector('[data-feria-video=despedida]');await shot('11b-ninos-despedida')
-  assert.ok(await page.evaluate(()=>window.__pasos.includes('despedida')),'Hielo despide antes de volver al selector')
-  await vuelta;assert.ok(page.url().includes('/feria.html'),'la despedida vuelve al selector: '+page.url())
+  // Al terminar, la despedida de la temática y después el niño siguiente en el nombre de la misma temática, sin
+  // recargar ni pasar por el selector (031); «Inicio del evento» es la vuelta al selector.
+  const kiosco=page.url()
+  await button('Empezar de nuevo');await page.waitForSelector('[data-feria-video=despedida]');await shot('11b-ninos-despedida')
+  assert.ok(await page.evaluate(()=>window.__pasos.includes('despedida')),'Hielo despide antes del niño siguiente')
+  await page.waitForSelector('[data-step=name] .feria-consent input',{timeout:45000})
+  assert.equal(page.url(),kiosco,'la despedida vuelve al nombre de la misma temática: '+page.url())
   // Si el video de la intro no llega (wifi caído), queda la tarjeta con el emoji un mínimo antes de seguir: nunca salta de una.
   await page.setRequestInterception(true)
   page.on('request',(req)=>req.url().includes('welcome-hielo')?req.abort():req.continue())
@@ -205,8 +207,8 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
   // guía del hueco → vista previa del kiosco (con ajuste automático de la cara) → Guardar → la foto sale
   // con número F-### y franja de la feria → QR → diploma. Las piezas (AsomateElegir, Capture,
   // AsomatePreview) son las del kiosco normal: los textos de botón son los de src/App.jsx.
-  // Cámara con guía → vista previa del kiosco → "💾 Guardar" → vista previa de la feria. Devuelve la escena del kiosco.
-  const capturarYGuardar=async(prefijo)=>{
+  // Cámara con guía → vista previa del kiosco. Devuelve el ajuste automático y la escena del kiosco.
+  const capturar=async(prefijo)=>{
     await page.waitForSelector('[data-step=asomate-capturar] .cam-guia',{timeout:20000})
     await shot(prefijo+'-camara-guia')
     await page.click('button.shutter:not([disabled])')
@@ -217,11 +219,7 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
     const kioscoSrc=await page.$eval('.asomate-preview img.preview-img',(img)=>img.src)
     saveDataUrl(prefijo+'-kiosco',kioscoSrc)
     await shot(prefijo+'-vista-previa')
-    await button('Guardar')
-    await page.waitForSelector('[data-step=preview] .feria-result',{timeout:30000})
-    const etiqueta=(await page.$eval('[data-step=preview] h1',(h)=>h.textContent)).match(/F-\d+/)?.[0]
-    assert.ok(etiqueta,'la foto de Asómate recibe su número F-###')
-    return{ajuste,kioscoSrc,etiqueta}
+    return{ajuste,kioscoSrc}
   }
   const asomate=async({tema,modo,nombre,carta,prefijo,repetir=false})=>{
     await page.goto(origin+'/?'+new URLSearchParams({p:fixture.slug,tema,modo}),{waitUntil:'networkidle0'})
@@ -240,20 +238,28 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
     assert.equal(await page.$eval('.asomate-card[aria-pressed=true]',(node)=>node.textContent.trim()),cartas[carta])
     await shot(prefijo+'-elegir')
     await button('A la foto')
-    let{ajuste,kioscoSrc,etiqueta}=await capturarYGuardar(prefijo)
+    let{ajuste,kioscoSrc}=await capturar(prefijo)
     if(repetir){
-      // "Tomar otra foto" en la vista previa de la feria vuelve a la cámara de Asómate (no a la de la feria) y
-      // conserva la reserva: la segunda foto sale con el MISMO número.
+      // "Otra vez" en la vista previa del kiosco vuelve a la cámara de Asómate sin pedir número todavía.
       await shot(prefijo+'-primera')
-      await button('Tomar otra foto')
-      const segunda=await capturarYGuardar(prefijo+'-repetida')
-      assert.equal(segunda.etiqueta,etiqueta,'repetir conserva el número F-###');({ajuste,kioscoSrc}=segunda)
+      await button('Otra vez')
+      ;({ajuste,kioscoSrc}=await capturar(prefijo+'-repetida'))
     }
+    // Un solo toque (Luis, 6-dic): «Ver el QR para descargar» deja la copia en la tablet y muestra el QR, sin pasar por
+    // un segundo «Guardar y ver mi QR».
+    const antes=await page.evaluate(()=>window.__descargas.length)
+    await button('Ver el QR para descargar')
+    await page.waitForSelector('[data-step=qr] .feria-qr',{timeout:30000});await shot(prefijo+'-qr')
+    const etiqueta=(await page.$eval('[data-step=qr] h1',(h)=>h.textContent)).match(/F-\d+/)?.[0]
+    assert.ok(etiqueta,'la foto de Asómate recibe su número F-###')
+    const nuevas=(await page.evaluate(()=>window.__descargas)).slice(antes)
+    assert.deepEqual(nuevas.map((d)=>d.nombre),['cumpleclick-'+etiqueta+'.jpg'],'una sola copia en la tablet, con su número')
+    const finalSrc=nuevas[0].href
     // La foto final es la escena del kiosco reducida sobre la franja de la feria (prepare(compuesta, true)
     // no vuelve a componer): se compara píxel a píxel con la vista previa y se mide el color de la franja.
-    const medida=await page.evaluate(async(src)=>{
+    const medida=await page.evaluate(async(src,finalSrc)=>{
       const load=(s)=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=s})
-      const final=await load(document.querySelector('.feria-result').src), kiosco=await load(src)
+      const final=await load(finalSrc), kiosco=await load(src)
       const W=final.naturalWidth,H=final.naturalHeight,footer=Math.round(H*0.13),scale=(H-footer)/H
       const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true})
       x.drawImage(final,0,0);const a=x.getImageData(0,0,W,H).data
@@ -262,13 +268,11 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
       for(let yy=2;yy<H-footer-2;yy+=7)for(let xx=Math.ceil((W-W*scale)/2)+2;xx<Math.floor((W+W*scale)/2)-2;xx+=7){const i=(yy*W+xx)*4;diff+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);n+=3}
       const px=(px,py)=>{const i=(Math.round(py)*W+Math.round(px))*4;return[a[i],a[i+1],a[i+2]]}
       return{final:[W,H],kiosco:[kiosco.naturalWidth,kiosco.naturalHeight],diffMedia:Math.round(diff/n*100)/100,franja:[px(W*0.5,H-footer*0.05),px(W*0.02,H-footer*0.5),px(W*0.98,H-3)]}
-    },kioscoSrc)
+    },kioscoSrc,finalSrc)
     assert.deepEqual(medida.final,medida.kiosco,'la franja se agrega sin cambiar el tamaño de la escena')
     assert.ok(medida.diffMedia<8,'la foto final es la escena del kiosco, no una recomposición: diferencia '+medida.diffMedia)
     for(const color of medida.franja)assert.ok(Math.abs(color[0]-0x47)<14&&Math.abs(color[1]-0x20)<14&&Math.abs(color[2]-0x6e)<14,'franja morada de la feria: '+color)
-    saveDataUrl(prefijo+'-final',await page.$eval('.feria-result',(img)=>img.src))
-    await shot(prefijo+'-foto-feria')
-    await button('Guardar y ver mi QR');await page.waitForSelector('.feria-qr');await shot(prefijo+'-qr')
+    saveDataUrl(prefijo+'-final',finalSrc)
     const diploma=modo==='infantil'
     if(diploma){
       await button('Ver mi diploma');await page.waitForSelector('.feria-diploma img')
@@ -276,8 +280,8 @@ test('integración real 020 + build 021: SQLite aislada, tres fondos adultos y f
       await shot(prefijo+'-diploma')
     }else assert.equal(await page.evaluate(()=>[...document.querySelectorAll('button')].some((b)=>b.textContent.includes('diploma'))),false,'Adultos no ofrece diploma')
     const pasos=await page.evaluate(()=>window.__pasos), descargas=await page.evaluate(()=>window.__descargas)
-    const captura=['asomate-capturar','asomate-preview','preview']
-    assert.deepEqual(pasos,['name','welcome','menu','asomate-elegir','menu','asomate-elegir',...captura,...(repetir?captura:[]),'qr',...(diploma?['diploma']:[])])
+    const captura=['asomate-capturar','asomate-preview']
+    assert.deepEqual(pasos,['name','welcome','menu','asomate-elegir','menu','asomate-elegir',...captura,...(repetir?captura:[]),'preview','qr',...(diploma?['diploma']:[])])
     return{tema,modo,nombre:nombre||'',opciones,cartas,elegido:cartas[carta],etiqueta,repetida:repetir,ajusteAutomatico:ajuste,medida,pasos,descargas}
   }
   camPortrait=asomatePortrait

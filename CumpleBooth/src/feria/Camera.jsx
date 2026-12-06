@@ -23,7 +23,7 @@ export default function Camera({ filter, segmenter, scene, base, onCapture }) {
     async function open() {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('camera')
-        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } } })
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } } })
         if (!alive) { stream.getTracks().forEach((track) => track.stop()); return }
         video.current.srcObject = stream
         await video.current.play()

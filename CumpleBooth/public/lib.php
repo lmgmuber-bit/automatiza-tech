@@ -1344,7 +1344,7 @@ function cb_sello_archivo(string $ruta): string
  * fondo no esta en disco. `frameBox` se valida aca: un recuadro fuera del lienzo dejaria la
  * foto del grupo pegada en un borde, y eso en una fiesta no se puede arreglar.
  */
-function cb_theme_grupal($bloque, string $base, string $dir): ?array
+function cb_theme_grupal($bloque, string $base, string $dir, bool $principal = true): ?array
 {
     if (!is_array($bloque) || empty($bloque['fondo'])) {
         return null;
@@ -1366,11 +1366,45 @@ function cb_theme_grupal($bloque, string $base, string $dir): ?array
         return null;
     }
 
-    return [
+    $salida = [
         'fondo'    => $base . $archivo,
         'frameBox' => $caja,
         'titulo'   => (string) ($bloque['titulo'] ?? 'La foto de todos'),
     ];
+    // Opcionales (5-dic-2026, Navidad): `mensaje` es el saludo de la temática que la feria imprime en la foto en vez de
+    // «Amigos en <feria>» (la franja de abajo ya dice el nombre de la feria) y `textoY` es la altura del centro de ese
+    // renglón, en fracción del alto: va bajo el marco y sobre los personajes que trae el fondo. Un `textoY` que cae
+    // dentro del hueco de la foto o fuera del lienzo se ignora y el kiosco usa su posición de siempre.
+    $mensaje = trim((string) ($bloque['mensaje'] ?? ''));
+    if ($mensaje !== '') {
+        $salida['mensaje'] = mb_substr($mensaje, 0, 60, 'UTF-8');
+    }
+    $textoY = $bloque['textoY'] ?? null;
+    if (is_numeric($textoY) && (float) $textoY > $caja['y'] + $caja['h'] && (float) $textoY < 1) {
+        $salida['textoY'] = (float) $textoY;
+    }
+    // Otras fotos de todos de la misma temática (5-dic-2026, Navidad: la del pesebre). Cada una pasa por esta misma
+    // validación; la que no la cumple (fondo que falta, recuadro malo, clave rara) se descarta sola y las demás siguen.
+    // Solo se miran en el bloque principal: una «otra» no trae a su vez otras.
+    if ($principal && is_array($bloque['otras'] ?? null)) {
+        $otras = [];
+        foreach ($bloque['otras'] as $otra) {
+            $clave = is_array($otra) ? (string) ($otra['clave'] ?? '') : '';
+            if (!cb_valid_slug($clave, 1, 40)) {
+                continue;
+            }
+            $lista = cb_theme_grupal($otra, $base, $dir, false);
+            if ($lista === null) {
+                continue;
+            }
+            $descripcion = trim((string) ($otra['descripcion'] ?? ''));
+            $otras[] = ['clave' => $clave] + $lista + ($descripcion !== '' ? ['descripcion' => mb_substr($descripcion, 0, 90, 'UTF-8')] : []);
+        }
+        if ($otras) {
+            $salida['otras'] = $otras;
+        }
+    }
+    return $salida;
 }
 
 function cb_theme_asomate($bloque, string $base, string $dir, array $personajesTema = []): ?array
@@ -1424,11 +1458,12 @@ function cb_theme_asomate($bloque, string $base, string $dir, array $personajesT
     }
     // Cómo se llama el modo lo decide la temática: en una fiesta de hielo, "sé el héroe" no
     // significa nada. El kiosco cae a un texto neutro si la temática no lo dice.
+    // `mensaje` (5-dic-2026, Navidad): el saludo grande que llena la pared vacía sobre el grupo cuando se asoman dos o tres.
     $textos = [];
-    foreach (['boton', 'titulo'] as $campo) {
+    foreach (['boton', 'titulo', 'mensaje'] as $campo) {
         $valor = trim((string) ($bloque[$campo] ?? ''));
         if ($valor !== '') {
-            $textos[$campo] = $valor;
+            $textos[$campo] = $campo === 'mensaje' ? mb_substr($valor, 0, 60, 'UTF-8') : $valor;
         }
     }
     // Dónde pisan los pies (fracción del alto): depende de dónde empieza el piso de la escena. Solo se publica si es creíble.

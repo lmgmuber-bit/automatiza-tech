@@ -64,6 +64,48 @@ ok('frameBox con un lado en cero queda apagado',
 ok('frameBox con texto en vez de número queda apagado',
     cb_theme_grupal(['fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 'a', 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]], 'themes/hielo/', $dir) === null);
 
+// ── Mensaje y altura del texto (Navidad, 5-dic-2026) ─────────────────────────
+$base = ['fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]];
+$sinExtras = cb_theme_grupal($base, 'themes/hielo/', $dir);
+ok('sin mensaje ni textoY no publica esas claves', !isset($sinExtras['mensaje']) && !isset($sinExtras['textoY']));
+$conExtras = cb_theme_grupal($base + ['mensaje' => '  ¡Feliz Navidad!  ', 'textoY' => 0.6], 'themes/hielo/', $dir);
+ok('publica el mensaje sin espacios de sobra', ($conExtras['mensaje'] ?? '') === '¡Feliz Navidad!');
+ok('publica textoY bajo el hueco', ($conExtras['textoY'] ?? null) === 0.6);
+ok('textoY dentro del hueco de la foto se ignora',
+    !isset(cb_theme_grupal($base + ['textoY' => 0.3], 'themes/hielo/', $dir)['textoY']));
+ok('textoY fuera del lienzo se ignora',
+    !isset(cb_theme_grupal($base + ['textoY' => 1.2], 'themes/hielo/', $dir)['textoY']));
+ok('textoY que no es número se ignora',
+    !isset(cb_theme_grupal($base + ['textoY' => 'abajo'], 'themes/hielo/', $dir)['textoY']));
+$navidad = cb_build_theme_payload('navidad', $temas['navidad'] ?? [])['grupal'] ?? [];
+ok('Navidad publica su mensaje', trim((string) ($navidad['mensaje'] ?? '')) !== '');
+ok('Navidad pone el texto bajo el marco', isset($navidad['textoY']));
+ok('Navidad: el hueco ocupa casi todo el ancho (marco grande)', ($navidad['frameBox']['w'] ?? 0) > 0.85);
+// Segunda foto de todos: el pesebre (Luis, 5-dic).
+$pesebre = $navidad['otras'][0] ?? [];
+ok('Navidad publica una segunda foto de todos', count($navidad['otras'] ?? []) === 1);
+ok('la segunda es el pesebre', ($pesebre['clave'] ?? '') === 'pesebre' && str_ends_with((string) ($pesebre['fondo'] ?? ''), 'fondo-pesebre.jpg'));
+ok('el pesebre trae título, descripción, mensaje y textoY',
+    trim((string) ($pesebre['titulo'] ?? '')) !== '' && trim((string) ($pesebre['descripcion'] ?? '')) !== ''
+    && trim((string) ($pesebre['mensaje'] ?? '')) !== '' && isset($pesebre['textoY']));
+ok('el hueco del pesebre es apaisado y grande', ($pesebre['frameBox']['w'] ?? 0) > 0.8 && $pesebre['frameBox']['w'] > $pesebre['frameBox']['h']);
+$conOtras = cb_theme_grupal($base + ['otras' => [
+    ['clave' => 'buena', 'fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]],
+    ['clave' => 'sin-fondo', 'fondo' => 'no-existe.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]],
+    ['clave' => '../mala', 'fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]],
+    ['clave' => 'anidada', 'fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3],
+     'otras' => [['clave' => 'nieta', 'fondo' => 'fondo-grupal.jpg', 'frameBox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.7, 'h' => 0.3]]]],
+]], 'themes/hielo/', $dir);
+ok('de las otras, solo pasan las válidas', array_column($conOtras['otras'] ?? [], 'clave') === ['buena', 'anidada']);
+ok('una otra no trae otras anidadas', !isset($conOtras['otras'][1]['otras']));
+ok('sin otras válidas no publica la clave',
+    !isset(cb_theme_grupal($base + ['otras' => [['clave' => 'x', 'fondo' => 'no.jpg']]], 'themes/hielo/', $dir)['otras']));
+// Asómate: el saludo que llena la pared vacía sobre el grupo (Luis, 5-dic).
+$asomateNavidad = cb_build_theme_payload('navidad', $temas['navidad'] ?? [])['asomate'] ?? [];
+ok('Asómate de Navidad publica su saludo', trim((string) ($asomateNavidad['mensaje'] ?? '')) !== '');
+$asomateHielo = cb_build_theme_payload('hielo', $temas['hielo'] ?? [])['asomate'] ?? [];
+ok('Asómate de Hielo sigue sin saludo (no cambia)', is_array($asomateHielo) && !isset($asomateHielo['mensaje']));
+
 // ── Una temática sin el modo no cambia en nada ───────────────────────────────
 $sinModo = cb_build_theme_payload('carreras', $temas['carreras'] ?? []);
 ok('una temática sin el bloque sigue sin el modo', ($sinModo['grupal'] ?? null) === null);

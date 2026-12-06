@@ -234,6 +234,7 @@ function cb_feria_publica(array $feria, ?string $modo = null): array
         'mesa' => $feria['mesa'],
         'recuerdo' => cb_feria_recuerdo($feria),
         'fondo' => cb_feria_fondo($feria),
+        'logo' => cb_feria_logo($feria),
     ];
     if ($modo !== null) {
         $out['modo'] = $modo;
@@ -267,6 +268,366 @@ function cb_feria_fondo(array $feria): string
         }
     }
     return '';
+}
+
+// ── Logo del organizador (AT-CUMPLECLICK-031, 5-dic-2026) ───────────────────
+//
+// Luis: cada evento (jardín, colegio, academia, empresa) puede llevar el logo de quien lo organiza, en la franja de
+// la foto y en el diploma; no en la pantalla del kiosco ni en los carteles. Es un archivo por evento y no una columna,
+// igual que los fondos: `cc_ferias` se lee con una lista fija de columnas y una nueva obliga a migrar antes del código.
+//
+// El nombre lleva una huella del contenido (`<id>-<huella8>.png`): el CDN de Hostinger cachea por nombre, así que
+// cambiar el logo tiene que cambiar la URL. Todo logo entra reencodado a PNG por GD, que descarta metadatos y
+// cualquier cosa escondida detrás de la imagen; el SVG no se acepta porque puede llevar código.
+
+const CB_FERIA_LOGO_MAX_BYTES = 3 * 1024 * 1024;
+const CB_FERIA_LOGO_LADO = 1200;
+// Tope de píxeles de la imagen de origen, mirado en la cabecera antes de decodificar: un PNG chico puede declarar
+// 30.000 × 30.000 y pedirle a GD varios GB de memoria. 16 Mpx (re-revisión B): GD usa 4 bytes por píxel, así que el
+// mapa de origen ocupa ~64 MB como máximo, y como se reduce antes de girar no hay un segundo mapa grande.
+const CB_FERIA_LOGO_MAX_PIXELES = 16000000;
+
+/** Carpeta pública de los logos (`app/ferias-logos/` en PROD). Las pruebas la cambian con CC_FERIA_LOGOS_DIR. */
+function cb_feria_logos_dir(): string
+{
+    $env = getenv('CC_FERIA_LOGOS_DIR');
+    return is_string($env) && $env !== '' ? rtrim($env, '/\\') : __DIR__ . '/ferias-logos';
+}
+
+/** Los archivos de logo de un evento (normalmente uno), solo con el nombre exacto `<id>-<huella8>.png`. */
+function cb_feria_logo_archivos(int $id): array
+{
+    if ($id < 1) {
+        return [];
+    }
+    $out = [];
+    foreach (glob(cb_feria_logos_dir() . '/' . $id . '-*.png') ?: [] as $ruta) {
+        if (preg_match('/\A' . $id . '-[0-9a-f]{8}\.png\z/', basename($ruta)) && is_file($ruta)) {
+            $out[] = $ruta;
+        }
+    }
+    return $out;
+}
+
+/**
+ * Marcador del logo vigente de un evento: `<id>.actual`, con el nombre del archivo o vacío si el logo se quitó.
+ * Revisión B de Codex (5-dic): si un archivo viejo no se deja borrar, el marcador sigue diciendo cuál es el bueno, y
+ * un logo quitado no vuelve a salir aunque su archivo quede en el disco. El .htaccess no sirve este archivo.
+ */
+function cb_feria_logo_marcador(int $id): string
+{
+    return cb_feria_logos_dir() . '/' . $id . '.actual';
+}
+
+/** Escribe el marcador de forma atómica (temporal + rename). Falla con excepción. */
+function cb_feria_logo_marcar(int $id, string $nombre): void
+{
+    $destino = cb_feria_logo_marcador($id);
+    $temporal = cb_feria_logos_dir() . '/.marcando-' . bin2hex(random_bytes(6));
+    if (@file_put_contents($temporal, $nombre) !== strlen($nombre)) {
+        @unlink($temporal);
+        throw new RuntimeException('No se pudo escribir el marcador del logo.');
+    }
+    // En Windows un rename choca si alguien está leyendo el destino en ese instante: se reintenta un poco.
+    for ($intento = 0; $intento < 5; $intento++) {
+        if (@rename($temporal, $destino)) {
+            return;
+        }
+        usleep(20000);
+    }
+    @unlink($temporal);
+    throw new RuntimeException('No se pudo actualizar el marcador del logo.');
+}
+
+/**
+ * Ejecuta `$fn` con el bloqueo del logo de ese evento (flock exclusivo sobre `.bloqueo-<id>` en la misma carpeta).
+ * Lo usan guardar y quitar: dos reemplazos simultáneos ya no se borran el archivo nuevo el uno al otro. flock funciona
+ * en el disco local de Hostinger compartido; el archivo de bloqueo es mínimo y se deja, a propósito, para no abrir
+ * una carrera al borrarlo.
+ */
+function cb_feria_logo_con_bloqueo(int $id, callable $fn)
+{
+    $dir = cb_feria_logos_dir();
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        throw new RuntimeException('No existe la carpeta de logos y no se pudo crear.');
+    }
+    $h = @fopen($dir . '/.bloqueo-' . $id, 'c');
+    if ($h === false || !flock($h, LOCK_EX)) {
+        if ($h !== false) {
+            fclose($h);
+        }
+        throw new RuntimeException('No se pudo tomar el bloqueo del logo.');
+    }
+    try {
+        return $fn();
+    } finally {
+        flock($h, LOCK_UN);
+        fclose($h);
+    }
+}
+
+/** Ruta relativa al webroot del logo del evento (`ferias-logos/12-0a1b2c3d.png`), o cadena vacía. */
+function cb_feria_logo(array $feria): string
+{
+    $id = (int) ($feria['id'] ?? 0);
+    if ($id < 1) {
+        return '';
+    }
+    // Ronda 4 (decisión de Confeti, 5-dic): el marcador es la ÚNICA fuente. Sin marcador, o con uno vacío, inválido o que
+    // apunta a un archivo inexistente, no hay logo. No hay respaldo al «PNG más nuevo»: de ahí salían todos los casos en
+    // que se entregaba un logo informado como fallido. El logo nunca estuvo en PROD, así que no hay logos sin marcador.
+    $marcador = cb_feria_logo_marcador($id);
+    if (!is_file($marcador)) {
+        return '';
+    }
+    $nombre = trim((string) @file_get_contents($marcador));
+    if ($nombre === '') {
+        return '';   // logo quitado
+    }
+    if (preg_match('/\A' . $id . '-[0-9a-f]{8}\.png\z/', $nombre) && is_file(cb_feria_logos_dir() . '/' . $nombre)) {
+        return 'ferias-logos/' . $nombre;
+    }
+    error_log('CumpleClick logo: marcador inválido para el evento ' . $id);
+    return '';
+}
+
+/**
+ * Limpieza bajo el bloqueo del evento (la llaman guardar y quitar): borra los PNG del evento que no son `$conservar` y los
+ * `.revertido-*` de ese evento. Devuelve cuántos no se dejaron borrar.
+ */
+function cb_feria_logo_limpiar(int $id, string $conservar = ''): int
+{
+    $quedan = 0;
+    $apartados = array_filter(glob(cb_feria_logos_dir() . '/.revertido-*') ?: [],
+        static fn($r) => (bool) preg_match('/\A\.revertido-[0-9a-f]+-' . $id . '-[0-9a-f]{8}\.png\z/', basename($r)));
+    foreach (array_merge(cb_feria_logo_archivos($id), array_values($apartados)) as $ruta) {
+        if (basename($ruta) !== $conservar && !@unlink($ruta)) {
+            $quedan++;
+            error_log('CumpleClick logo: no se pudo borrar ' . basename($ruta));
+        }
+    }
+    return $quedan;
+}
+
+/**
+ * Valida y reencoda un logo subido. Recibe la ruta del archivo y su tamaño declarado; devuelve
+ * `['ok' => true, 'png' => bytes]` o `['ok' => false, 'error' => texto para el usuario]`.
+ * Se decide por el contenido (finfo + getimagesize), nunca por la extensión ni por el tipo que manda el navegador.
+ */
+function cb_feria_logo_preparar(string $ruta, int $tamano): array
+{
+    $mal = static fn(string $e): array => ['ok' => false, 'error' => $e];
+    $formatos = 'El logo tiene que ser una imagen PNG, JPG o WebP.';
+    if ($tamano > CB_FERIA_LOGO_MAX_BYTES || (is_file($ruta) && filesize($ruta) > CB_FERIA_LOGO_MAX_BYTES)) {
+        return $mal('El logo pesa más de 3 MB. Achícalo o expórtalo de nuevo y vuelve a subirlo.');
+    }
+    if ($tamano < 1 || !is_file($ruta) || filesize($ruta) < 1) {
+        return $mal('El archivo del logo llegó vacío. Vuelve a elegirlo.');
+    }
+    $tipos = [IMAGETYPE_PNG => 'image/png', IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_WEBP => 'image/webp'];
+    $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file($ruta);
+    $info = @getimagesize($ruta);
+    if ($info === false || !isset($tipos[$info[2]]) || $tipos[$info[2]] !== $mime) {
+        return $mal($formatos);
+    }
+    [$w, $h] = [(int) $info[0], (int) $info[1]];
+    if ($w < 1 || $h < 1) {
+        return $mal($formatos);
+    }
+    if ($w * $h > CB_FERIA_LOGO_MAX_PIXELES) {
+        return $mal('El logo tiene demasiados píxeles (' . $w . ' × ' . $h . '). Achícalo: con 1200 px por lado basta.');
+    }
+    // Un JPG de celular puede venir «acostado» con la orientación en EXIF, y GD no la aplica. Si PHP tiene la extensión
+    // exif, se endereza (el PNG resultante ya no lleva EXIF). Sin exif, queda como venga.
+    $orientacion = 1;
+    if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+        $exif = @exif_read_data($ruta);
+        $orientacion = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
+    }
+    $bytes = (string) file_get_contents($ruta);
+    $origen = @imagecreatefromstring($bytes);
+    unset($bytes);
+    if (!$origen instanceof GdImage) {
+        // GD no abre, por ejemplo, un WebP animado.
+        return $mal('No pudimos leer esa imagen. Guárdala de nuevo como PNG o JPG y vuelve a subirla.');
+    }
+    // Primero se reduce y recién después se gira (re-revisión B): así hay un solo mapa grande en memoria, el de origen,
+    // y el giro trabaja sobre la imagen ya chica.
+    $escala = min(1, CB_FERIA_LOGO_LADO / max($w, $h));
+    $nw = max(1, (int) round($w * $escala));
+    $nh = max(1, (int) round($h * $escala));
+    $destino = imagecreatetruecolor($nw, $nh);
+    imagealphablending($destino, false);
+    imagesavealpha($destino, true);
+    imagefilledrectangle($destino, 0, 0, $nw, $nh, imagecolorallocatealpha($destino, 0, 0, 0, 127));
+    if (!imageistruecolor($origen)) {
+        imagepalettetotruecolor($origen);
+    }
+    imagealphablending($origen, false);
+    imagesavealpha($origen, true);
+    imagecopyresampled($destino, $origen, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    imagedestroy($origen);
+    unset($origen);
+    if ($orientacion >= 2 && $orientacion <= 8) {
+        if (in_array($orientacion, [2, 4, 5, 7], true)) {
+            imageflip($destino, $orientacion === 4 ? IMG_FLIP_VERTICAL : IMG_FLIP_HORIZONTAL);
+        }
+        // imagerotate gira en sentido antihorario con ángulos positivos.
+        $giro = [3 => 180, 5 => 90, 6 => -90, 7 => -90, 8 => 90][$orientacion] ?? 0;
+        if ($giro !== 0) {
+            $girada = imagerotate($destino, $giro, imagecolorallocatealpha($destino, 0, 0, 0, 127));
+            if ($girada instanceof GdImage) {
+                imagedestroy($destino);
+                $destino = $girada;
+                imagealphablending($destino, false);
+                imagesavealpha($destino, true);
+            }
+        }
+    }
+    ob_start();
+    $listo = imagepng($destino, null, 9);
+    $png = (string) ob_get_clean();
+    if (!$listo || $png === '') {
+        return $mal('No pudimos preparar el logo. Vuelve a intentarlo.');
+    }
+    return ['ok' => true, 'png' => $png];
+}
+
+/**
+ * Lo que llega del formulario del admin (`$_FILES['logo']`). Devuelve `['estado' => 'nada']` si no se eligió archivo,
+ * `['estado' => 'ok', 'png' => ...]` o `['estado' => 'error', 'error' => ...]`.
+ */
+function cb_feria_logo_desde_formulario($archivo): array
+{
+    if (!is_array($archivo) || !isset($archivo['error']) || is_array($archivo['error'])) {
+        return ['estado' => 'nada'];
+    }
+    $codigo = (int) $archivo['error'];
+    if ($codigo === UPLOAD_ERR_NO_FILE) {
+        return ['estado' => 'nada'];
+    }
+    if ($codigo === UPLOAD_ERR_INI_SIZE || $codigo === UPLOAD_ERR_FORM_SIZE) {
+        return ['estado' => 'error', 'error' => 'El logo pesa más de 3 MB. Achícalo o expórtalo de nuevo y vuelve a subirlo.'];
+    }
+    $tmpName = (string) ($archivo['tmp_name'] ?? '');
+    if ($codigo !== UPLOAD_ERR_OK || $tmpName === '' || !is_uploaded_file($tmpName)) {
+        return ['estado' => 'error', 'error' => 'El logo no alcanzó a subir. Vuelve a elegirlo e intenta de nuevo.'];
+    }
+    $r = cb_feria_logo_preparar($tmpName, (int) ($archivo['size'] ?? 0));
+    return $r['ok'] ? ['estado' => 'ok', 'png' => $r['png']] : ['estado' => 'error', 'error' => $r['error']];
+}
+
+/**
+ * Revierte un PNG que creó una operación fallida. Intenta borrarlo y comprueba que ya no esté; si no se deja borrar, lo
+ * aparta como `.revertido-<rand>-<nombre>` (lo limpia el próximo guardar o quitar de ese evento). Cada paso fallido queda
+ * en el registro de errores. Aunque quedara con su nombre, nunca se entregaría: el logo vigente lo decide solo el
+ * marcador, y el marcador de esta operación no se escribió.
+ */
+function cb_feria_logo_revertir(int $id, string $ruta): void
+{
+    if (@unlink($ruta) && !file_exists($ruta)) {
+        return;
+    }
+    error_log('CumpleClick logo: no se pudo revertir ' . basename($ruta) . ' del evento ' . $id . ' (unlink falló)');
+    $apartado = dirname($ruta) . '/.revertido-' . bin2hex(random_bytes(4)) . '-' . basename($ruta);
+    if (!@rename($ruta, $apartado) || file_exists($ruta)) {
+        error_log('CumpleClick logo: tampoco se pudo apartar ' . basename($ruta) . '; queda en disco sin marcador que lo elija');
+    }
+}
+
+/**
+ * Guarda el logo (ya reencodado) de un evento y borra los anteriores, todo con el bloqueo del evento. Devuelve la ruta
+ * relativa nueva. `$sinBorrar` cuenta los archivos viejos que no se dejaron borrar (el marcador ya apunta al nuevo, así
+ * que no se entregan, pero el panel lo avisa). Si el nuevo no se puede publicar, lanza RuntimeException.
+ */
+function cb_feria_logo_guardar(int $id, string $png, ?int &$sinBorrar = null): string
+{
+    if ($id < 1 || $png === '') {
+        throw new InvalidArgumentException('Logo sin evento o sin contenido.');
+    }
+    $sinBorrar = 0;
+    return cb_feria_logo_con_bloqueo($id, static function () use ($id, $png, &$sinBorrar): string {
+        $dir = cb_feria_logos_dir();
+        $nombre = $id . '-' . substr(hash('sha256', $png), 0, 8) . '.png';
+        $final = $dir . '/' . $nombre;
+        $creado = false;   // ¿este PNG lo creó ESTA operación? Solo ese se revierte si algo falla después.
+        if (file_exists($final) && (!is_file($final) || hash_file('sha256', $final) !== hash('sha256', $png))) {
+            // Ronda 3: ya hay algo con ese nombre y otro contenido (mismo prefijo de huella o un archivo alterado). No se
+            // pisa ni se marca como creado: se aborta sin tocarlo.
+            error_log('CumpleClick logo: ' . $nombre . ' ya existe con otro contenido; no se reemplaza');
+            throw new RuntimeException('Ya existe un archivo de logo con ese nombre y otro contenido.');
+        }
+        if (!file_exists($final)) {
+            // Se escribe aparte y se renombra: el kiosco nunca ve un PNG a medio escribir.
+            $temporal = $dir . '/.subiendo-' . bin2hex(random_bytes(6));
+            if (@file_put_contents($temporal, $png) !== strlen($png) || !@rename($temporal, $final)) {
+                @unlink($temporal);
+                throw new RuntimeException('No se pudo escribir el logo en la carpeta.');
+            }
+            @chmod($final, 0644);
+            $creado = true;
+        }
+        try {
+            cb_feria_logo_marcar($id, $nombre);
+        } catch (Throwable $e) {
+            // El marcador no cambió, así que el logo vigente sigue siendo el anterior (o ninguno) y el PNG nuevo no se
+            // entrega. Igual se revierte lo que creó esta operación, para no dejar basura; lo que existía antes no se toca.
+            if ($creado) {
+                cb_feria_logo_revertir($id, $final);
+            }
+            throw $e;
+        }
+        $sinBorrar = cb_feria_logo_limpiar($id, $nombre);
+        return 'ferias-logos/' . $nombre;
+    });
+}
+
+/**
+ * Quita el logo del evento, con el bloqueo del evento. Primero marca «sin logo» (desde ahí la API no entrega ninguno)
+ * y después borra los archivos. Devuelve:
+ *  - 'ok': quitado y borrado;
+ *  - 'oculto': ya no sale en ningún lado, pero algún archivo no se dejó borrar del servidor;
+ *  - 'fallo': no se pudo marcar como quitado y quedó algún archivo: el logo puede seguir saliendo.
+ */
+function cb_feria_logo_quitar(int $id): string
+{
+    if ($id < 1) {
+        return 'ok';
+    }
+    return cb_feria_logo_con_bloqueo($id, static function () use ($id): string {
+        $marcado = true;
+        try {
+            cb_feria_logo_marcar($id, '');
+        } catch (Throwable $e) {
+            $marcado = false;
+            error_log('CumpleClick logo quitar: ' . $e->getMessage());
+        }
+        $quedan = cb_feria_logo_limpiar($id);
+        if ($quedan === 0) {
+            return 'ok';
+        }
+        return $marcado ? 'oculto' : 'fallo';
+    });
+}
+
+/** Copia el logo de un evento a otro (al duplicar). Sin logo de origen, no hace nada. */
+function cb_feria_logo_copiar(int $desde, int $hacia): string
+{
+    // Re-revisión B: se elige y se lee el logo del ORIGEN con el bloqueo del origen (un reemplazo o un quitar simultáneo
+    // ya no lo borra entre medio), se suelta, y recién después se guarda en el destino con su propio bloqueo. Nunca hay
+    // dos bloqueos tomados a la vez, así que dos copias cruzadas no pueden trabarse.
+    $png = cb_feria_logo_con_bloqueo($desde, static function () use ($desde): ?string {
+        $actual = cb_feria_logo(['id' => $desde]);
+        if ($actual === '') {
+            return null;
+        }
+        $bytes = (string) @file_get_contents(cb_feria_logos_dir() . '/' . basename($actual));
+        if ($bytes === '') {
+            throw new RuntimeException('No se pudo leer el logo de origen.');
+        }
+        return $bytes;
+    });
+    return $png === null ? '' : cb_feria_logo_guardar($hacia, $png);
 }
 
 /** Imagen de muestra de un mundo para el selector: el banner si existe, si no el fondo de la sala. */
@@ -606,7 +967,17 @@ function cb_feria_duplicar(int $id, string $por): array
         'retencion_dias' => $origen['retencion_dias'], 'max_fotos' => $origen['max_fotos'],
         'activa' => false,
     ];
-    return cb_feria_guardar($d, null, $por, $origen['id']);
+    $copia = cb_feria_guardar($d, null, $por, $origen['id']);
+    // La próxima feria del mismo organizador lleva su mismo logo (con nombre propio: quitarlo de una no toca la otra).
+    // Si la copia del archivo falla, la feria queda igual creada y el panel avisa que hay que volver a subir el logo
+    // (revisión B: antes quedaba solo en el registro de errores).
+    try {
+        cb_feria_logo_copiar($origen['id'], $copia['id']);
+    } catch (Throwable $e) {
+        error_log('CumpleClick feria duplicar logo: ' . $e->getMessage());
+        $copia['logo_no_copiado'] = true;
+    }
+    return $copia;
 }
 
 /**

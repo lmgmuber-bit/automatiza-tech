@@ -75,9 +75,28 @@ function at_fin_api_cuenta(WP_REST_Request $r): WP_REST_Response {
 	return new WP_REST_Response($cuenta, $existia ? 200 : 201);
 }
 
+/** POST /finanzas/suscripcion: crea o actualiza la suscripción de un proveedor (por proveedor + ref_externa). */
+function at_fin_api_suscripcion(WP_REST_Request $r): WP_REST_Response {
+	$res = at_fin_suscripcion_guardar(at_fin_api_cuerpo($r));
+	if (is_wp_error($res)) { return at_fin_api_error($res); }
+	return new WP_REST_Response(['id' => $res['id'], 'estado' => $res['estado']], $res['estado'] === 'creado' ? 201 : 200);
+}
+
+/** GET /finanzas/proveedores: por proveedor, gasto del mes y de 12 meses (pesos y moneda original), pagos, pendientes y suscripciones. */
+function at_fin_api_proveedores(WP_REST_Request $r): WP_REST_Response {
+	$hoy = at_fin_hoy();
+	$filas = at_fin_prov_unir(at_fin_prov_resumen(at_fin_movimientos_desde(at_fin_prov_ventana($hoy)[0]), $hoy), at_fin_suscripciones(), $hoy);
+	// Objeto JSON también cuando está vacío (un arreglo vacío saldría como [] y rompería a quien espera claves).
+	foreach ($filas as &$f) { $f['por_moneda'] = (object) $f['por_moneda']; }
+	unset($f);
+	return new WP_REST_Response(['hoy' => $hoy, 'proveedores' => $filas], 200);
+}
+
 add_action('rest_api_init', static function (): void {
 	register_rest_route('automatiza-tech/v1', '/finanzas/movimiento', ['methods' => 'POST', 'permission_callback' => 'at_fin_auth', 'callback' => 'at_fin_api_movimiento']);
 	register_rest_route('automatiza-tech/v1', '/finanzas/resumen', ['methods' => 'GET', 'permission_callback' => 'at_fin_auth', 'callback' => 'at_fin_api_resumen']);
 	register_rest_route('automatiza-tech/v1', '/finanzas/cuentas', ['methods' => 'GET', 'permission_callback' => 'at_fin_auth', 'callback' => 'at_fin_api_cuentas']);
 	register_rest_route('automatiza-tech/v1', '/finanzas/cuenta', ['methods' => 'POST', 'permission_callback' => 'at_fin_auth', 'callback' => 'at_fin_api_cuenta']);
+	register_rest_route('automatiza-tech/v1', '/finanzas/suscripcion', ['methods' => 'POST', 'permission_callback' => 'at_fin_auth', 'callback' => 'at_fin_api_suscripcion']);
+	register_rest_route('automatiza-tech/v1', '/finanzas/proveedores', ['methods' => 'GET', 'permission_callback' => 'at_fin_auth', 'callback' => 'at_fin_api_proveedores']);
 });

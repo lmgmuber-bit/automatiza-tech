@@ -192,6 +192,7 @@ $isoUtc = static function ($value): string {
     .otra-pantalla { display:flex; justify-content:center; gap:8px; margin:0 0 20px; flex-wrap:wrap; }
     .otra-pantalla a, .otra-pantalla span {
       font: 600 .86rem/1 var(--fuente); padding:9px 15px; border-radius:999px;
+      display:inline-flex; align-items:center; min-height:40px; /* 34 px en un celular (barrido del 30-11) */
       text-decoration:none; border:1px solid color-mix(in srgb, var(--ink) 14%, transparent);
     }
     .otra-pantalla span { background:var(--pink-soft); color:var(--dark1); border-color:transparent; }

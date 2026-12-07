@@ -434,10 +434,12 @@ h1{margin:0;font-size:2rem;line-height:1.15;color:#fff;text-shadow:0 2px 10px rg
 .cab p{margin:6px 0 0;color:#eae4fb;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 @media (max-width:560px){.cab{padding:20px 20px 16px}h1{font-size:1.5rem}}
 .bloque{padding:10px 34px 4px}
+@media (max-width:560px){.bloque{padding:10px 20px 4px}}
 h2{font-size:1.18rem;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid #e9d8fd}
 p{margin:0 0 10px}
 table.datos{width:100%;border-collapse:collapse;font-size:.95rem}
 table.datos th,table.datos td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid #eee7f7}
+table.datos td{overflow-wrap:anywhere}
 table.datos th{width:34%;color:#4c2882;font-weight:700;background:#f8f5fd}
 table.datos a{color:#6d3fd4;word-break:break-all}
 ol.pasos{list-style:none;padding:0;margin:0;counter-reset:p}

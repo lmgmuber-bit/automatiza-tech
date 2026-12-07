@@ -3715,6 +3715,7 @@ class AutomatizaTech_CRM_AI {
         <div class="wrap crm-wrap">
             <h1>🤖 MAXTECH - Manager de AutomatizaTech eXpert</h1>
             <p>Tu asistente IA con soporte para archivos, voz e historial de conversaciones.</p>
+            <?php if (function_exists('at_mx_barra_contexto_html')) { echo at_mx_barra_contexto_html(); } ?>
             
             <div class="aria-main-container">
                 <!-- Sidebar con historial -->
@@ -4277,12 +4278,32 @@ class AutomatizaTech_CRM_AI {
     // ========== AJAX: AGENTE CONSULTA ==========
     public function ajax_agente_consulta() {
         check_ajax_referer('crm_nonce', 'nonce');
+        // MAXTECH admin ve todo el sistema: solo administradores (antes bastaba cualquier usuario con sesión y el nonce).
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('No tienes permisos.', 403);
+        }
         
         global $wpdb;
-        $consulta = sanitize_text_field($_POST['consulta']);
+        $consulta = sanitize_text_field($_POST['consulta'] ?? '');
+        if ($consulta === '') {
+            wp_send_json_error('Escribe una consulta.');
+        }
+        // Con el módulo MAXTECH: IA con el panorama del sistema. Si la IA falla o no hay clave, quedan las respuestas fijas de siempre.
+        if (function_exists('at_mx_admin_responder')) {
+            $r = at_mx_admin_responder($consulta, get_current_user_id());
+            if (!empty($r['ok'])) {
+                wp_send_json_success($r['html']);
+            }
+        }
         $respuesta = $this->procesar_consulta_agente($consulta);
         
         wp_send_json_success($respuesta);
+    }
+
+    /** [primer día del mes anterior, primer día del mes actual] para comparar meses; sirve en enero (MONTH(NOW()) - 1 daba 0). */
+    public static function rango_mes_anterior($hoy = null) {
+        $d = new DateTimeImmutable($hoy ?: 'now', wp_timezone());
+        return [$d->modify('first day of last month')->format('Y-m-01'), $d->format('Y-m-01')];
     }
     
     private function procesar_consulta_agente($consulta) {
@@ -4352,7 +4373,8 @@ class AutomatizaTech_CRM_AI {
         // Comparar meses
         if (strpos($consulta_lower, 'comparar') !== false || strpos($consulta_lower, 'anterior') !== false) {
             $actual = $wpdb->get_var("SELECT COALESCE(SUM(cost_estimated), 0) FROM {$this->tabla_ai} WHERE MONTH(created_at) = MONTH(NOW()) AND YEAR(created_at) = YEAR(NOW())");
-            $anterior = $wpdb->get_var("SELECT COALESCE(SUM(cost_estimated), 0) FROM {$this->tabla_ai} WHERE MONTH(created_at) = MONTH(NOW()) - 1");
+            list($ant_desde, $ant_hasta) = self::rango_mes_anterior();
+            $anterior = $wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(cost_estimated), 0) FROM {$this->tabla_ai} WHERE created_at >= %s AND created_at < %s", $ant_desde, $ant_hasta));
             
             $variacion = $anterior > 0 ? (($actual - $anterior) / $anterior) * 100 : 0;
             $emoji = $variacion > 0 ? '📈' : '📉';
@@ -4730,7 +4752,7 @@ class AutomatizaTech_CRM_AI {
                     'id' => $h['id'],
                     'detail_type' => $detail_type,
                     'title' => $h['titulo'],
-                    'description' => $h['descripcion'],
+                    'description' => $tipo === 'reunion' ? self::sin_notas_reunion($h['descripcion']) : $h['descripcion'], // las notas de reunión son internas
                     'created_at' => $h['created_at'],
                     'display_date' => $h['created_at'],
                     'timestamp' => $ts,
@@ -6959,7 +6981,7 @@ class AutomatizaTech_CRM_AI {
 
             $chat_history[] = [
                 'role' => $msg->role, 
-                'content' => $msg->content . $files_html . $audio_html,
+                'content' => wp_kses_post($msg->content) . $files_html . $audio_html, // sin HTML activo del modelo (onerror, script)
                 'timestamp' => $msg->created_at
             ];
         }
@@ -6968,14 +6990,28 @@ class AutomatizaTech_CRM_AI {
     }
     
     // ========== CHAT MAXTECH CLIENTE ==========
-    /** Historial que puede ver el cliente: sin notas internas ni tipos internos del cierre (parche 5-dic-2026). */
+    /** Historial que puede ver el cliente: LISTA BLANCA de tipo_evento (los de la línea de tiempo pública de su ficha); sin notas, tipos internos, retomar_* ni tipos desconocidos. */
     private function historial_visible_cliente($cliente_id, $limite) {
         global $wpdb;
-        $internos = function_exists('at_cc_tipos_internos') ? at_cc_tipos_internos() : ['cierre_incompleto', 'aviso_operativo', 'pedido_respuesta', 'mensaje_whatsapp', 'whatsapp_no_entregado'];
-        $excluir = array_values(array_unique(array_merge(['nota'], $internos)));
-        $marcas = implode(',', array_fill(0, count($excluir), '%s'));
-        $args = array_merge([(int) $cliente_id], $excluir, [(int) $limite]);
-        return $wpdb->get_results($wpdb->prepare("SELECT id, tipo_evento, titulo, descripcion, created_at FROM {$this->tabla_historial} WHERE cliente_id = %d AND (tipo_evento IS NULL OR tipo_evento NOT IN ($marcas)) ORDER BY created_at DESC LIMIT %d", $args));
+        $publicos = function_exists('at_mx_tipos_historial_cliente') ? at_mx_tipos_historial_cliente() : ['nota', 'conversion', 'proyecto_creado', 'proyecto_update', 'reunion', 'email_bienvenida', 'entregable_version', 'entregable_respuesta', 'entregable_nota', 'email', 'whatsapp', 'hito_cierre_publicado', 'hito_cierre_correo', 'hito_cierre_whatsapp'];
+        $marcas = implode(',', array_fill(0, count($publicos), '%s'));
+        $args = array_merge([(int) $cliente_id], $publicos, [(int) $limite]);
+        $filas = $wpdb->get_results($wpdb->prepare("SELECT id, tipo_evento, titulo, descripcion, created_at FROM {$this->tabla_historial} WHERE cliente_id = %d AND tipo_evento IN ($marcas) ORDER BY created_at DESC LIMIT %d", $args));
+        foreach ((array) $filas as $f) {
+            if (($f->tipo_evento ?? '') === 'reunion') {
+                $f->descripcion = self::sin_notas_reunion((string) $f->descripcion); // las notas de la reunión son internas
+            }
+        }
+        return $filas;
+    }
+
+    /** Descripción de una reunión sin su bloque «Notas:» (internas); usa la función del tema y, si falta, el mismo recorte local. */
+    private static function sin_notas_reunion($descripcion) {
+        if (function_exists('at_mx_sin_notas_reunion')) {
+            return at_mx_sin_notas_reunion((string) $descripcion);
+        }
+        $limpia = preg_replace('/^[ \t]*(?:-[ \t]*)?Notas[ \t]*:.*\z/imsu', '', (string) $descripcion);
+        return rtrim($limpia === null ? (string) $descripcion : $limpia);
     }
 
     public function ajax_chat_cliente() {
@@ -7005,6 +7041,11 @@ class AutomatizaTech_CRM_AI {
 
         if (!$cliente || !self::_token_ficha_valido('cliente', $cliente->id, $cliente->email, $token)) {
             wp_send_json_error('Acceso denegado o token inválido.');
+        }
+
+        // Límite de uso por ficha (el enlace no vence): máx. 30 mensajes por hora; antes de subir archivos o llamar a la IA.
+        if (function_exists('at_mx_chat_limite') && !at_mx_chat_limite((int) $cliente->id)) {
+            wp_send_json_success(['respuesta' => 'Has enviado muchos mensajes en poco rato. Espera unos minutos y vuelve a escribirme, o contacta directamente a Luis, de AutomatizaTech.', 'audio_url' => null]);
         }
 
         // Ensure Schema (solo con un enlace válido)
@@ -7069,7 +7110,7 @@ class AutomatizaTech_CRM_AI {
                         'model' => 'whisper-1'
                     ],
                     CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $api_key],
-                    CURLOPT_SSL_VERIFYPEER => false // WAMP Fix
+                    CURLOPT_SSL_VERIFYPEER => true
                  ]);
                  $whisper_response = curl_exec($curl);
                  curl_close($curl);
@@ -7091,23 +7132,29 @@ class AutomatizaTech_CRM_AI {
             'created_at' => current_time('mysql')
         ]);
 
-        // Construir contexto del cliente (Igual que antes)
-        $proyectos = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->tabla_proyectos} WHERE cliente_id = %d ORDER BY created_at DESC", $cliente_id));
-        $historial = $this->historial_visible_cliente($cliente_id, 10);
-        
-        // Contexto System Prompt
-        $contexto = "Eres MAXTECH, el asistente virtual oficial de AutomatizaTech. Estás hablando con el cliente {$cliente->nombre}.\n";
-        $contexto .= "Tu misión es asistir al cliente con información sobre SU cuenta y SUS proyectos, O dar información general sobre los servicios de AutomatizaTech. "
-                  . "Si el cliente te envía IMÁGENES o ARCHIVOS, analízalos detalladamente y explica qué ves o responde a su consulta sobre ellos. "
-                  . "Si te envía un audio, responde como si te estuviera hablando.\n"
-                  . "IMPORTANTE: Si proporcionas enlaces web, por favor usa formato Markdown estándar: [Texto del Link](URL).\n"
-                  . "ATENCIÓN OCR: Al leer documentos, es común que la letra 'I' (i mayúscula) se confunda con el número '1' o la letra 'l'. "
-                  . "Si encuentras enlaces con IDs (ej: 'id=...'), sé extremadamente cuidadoso. Si el ID parece ser un hash alfanumérico, y ves un '1' que parece fuera de lugar (ej: rodeado de mayúsculas), considera que podría ser una 'I'. Trata de preservar la exactitud del enlace tal cual es funcional.\n";
-        $contexto .= "\n--- DATOS DEL CLIENTE ---\n";
-        $contexto .= "Empresa: {$cliente->empresa}\nEmail: {$cliente->email}\nEstado: {$cliente->estado}\n";
+        // Contexto del cliente: módulo MAXTECH (lista blanca de campos, solo SU cuenta + Cerebro AT).
+        // Sin el módulo (subida parcial) queda el armado anterior, ya sin notas internas, eventos internos ni credenciales.
+        $usa_mx = function_exists('at_mx_texto_cliente');
+        if ($usa_mx) {
+            $contexto = at_mx_texto_cliente((int) $cliente->id);
+        } else {
+            $proyectos = $wpdb->get_results($wpdb->prepare("SELECT nombre, descripcion, estado FROM {$this->tabla_proyectos} WHERE cliente_id = %d ORDER BY created_at DESC", $cliente_id));
+            $historial = $this->historial_visible_cliente($cliente_id, 10);
+
+            // Contexto System Prompt
+            $contexto = "Eres MAXTECH, el asistente virtual oficial de AutomatizaTech. Estás hablando con el cliente {$cliente->nombre}.\n";
+            $contexto .= "Tu misión es asistir al cliente con información sobre SU cuenta y SUS proyectos, O dar información general sobre los servicios de AutomatizaTech. "
+                      . "Si el cliente te envía IMÁGENES o ARCHIVOS, analízalos detalladamente y explica qué ves o responde a su consulta sobre ellos. "
+                      . "Si te envía un audio, responde como si te estuviera hablando.\n"
+                      . "IMPORTANTE: Si proporcionas enlaces web, por favor usa formato Markdown estándar: [Texto del Link](URL).\n"
+                      . "ATENCIÓN OCR: Al leer documentos, es común que la letra 'I' (i mayúscula) se confunda con el número '1' o la letra 'l'. "
+                      . "Si encuentras enlaces con IDs (ej: 'id=...'), sé extremadamente cuidadoso. Si el ID parece ser un hash alfanumérico, y ves un '1' que parece fuera de lugar (ej: rodeado de mayúsculas), considera que podría ser una 'I'. Trata de preservar la exactitud del enlace tal cual es funcional.\n";
+            $contexto .= "\n--- DATOS DEL CLIENTE ---\n";
+            $contexto .= "Empresa: {$cliente->empresa}\nEmail: {$cliente->email}\nEstado: {$cliente->estado}\n";
+        }
 
         // ... Drive integration ... (RAG con Google Drive)
-        if (!empty($cliente->drive_folder_id) && class_exists('Google_Drive_OAuth')) {
+        if (!empty($cliente->drive_folder_id) && class_exists('Google_Drive_OAuth') && (!function_exists('at_mx_drive_carpeta_exclusiva') || at_mx_drive_carpeta_exclusiva((int) $cliente->id, (string) $cliente->drive_folder_id))) {
             $drive = new Google_Drive_OAuth();
             $drive_response = $drive->list_files($cliente->drive_folder_id);
             
@@ -7154,26 +7201,29 @@ class AutomatizaTech_CRM_AI {
             }
         }
 
-        $contexto .= "\n--- SUS PROYECTOS ---\n";
-        if (empty($proyectos)) {
-            $contexto .= "No tiene proyectos activos.\n";
-        } else {
-            foreach ($proyectos as $p) {
-                $contexto .= "- Proyecto: {$p->nombre} (Estado: {$p->estado}). Descripción: {$p->descripcion}.\n";
+        if (!$usa_mx) {
+            $contexto .= "\n--- SUS PROYECTOS ---\n";
+            if (empty($proyectos)) {
+                $contexto .= "No tiene proyectos activos.\n";
+            } else {
+                foreach ($proyectos as $p) {
+                    $contexto .= "- Proyecto: {$p->nombre} (Estado: {$p->estado}). Descripción: {$p->descripcion}.\n";
+                }
             }
-        }
         
-        $contexto .= "\n--- HISTORIAL DE INTERACCIONES (Emails/Notas) ---\n";
-        if (empty($historial)) {
-            $contexto .= "No hay interacciones previas registradas.\n";
-        } else {
-            foreach ($historial as $h) {
-                // Asumiendo columnas: tipo, descripcion/detalle, created_at
-                $tipo = $h->tipo_evento ?? 'Info';
-                $desc = $h->descripcion ?? ($h->mensaje ?? '');
-                $fecha = $h->created_at ?? '';
-                $contexto .= "- [{$fecha}] ({$tipo}): {$desc}\n";
+            $contexto .= "\n--- HISTORIAL DE INTERACCIONES (Emails/Notas) ---\n";
+            if (empty($historial)) {
+                $contexto .= "No hay interacciones previas registradas.\n";
+            } else {
+                foreach ($historial as $h) {
+                    // Asumiendo columnas: tipo, descripcion/detalle, created_at
+                    $tipo = $h->tipo_evento ?? 'Info';
+                    $desc = $h->descripcion ?? ($h->mensaje ?? '');
+                    $fecha = $h->created_at ?? '';
+                    $contexto .= "- [{$fecha}] ({$tipo}): {$desc}\n";
+                }
             }
+        
         }
         
         // Recuperar historial de CHAT reciente (memoria conversacional)
@@ -7226,43 +7276,52 @@ class AutomatizaTech_CRM_AI {
         // API key desde wp-config.php
         $api_key = defined('OPENAI_API_KEY') ? OPENAI_API_KEY : '';
 
-        $payload = [
-            'model' => 'gpt-4o', // Usamos 4o para todo (visión y texto)
-            'messages' => $messages,
-            'max_tokens' => 800
-        ];
+        $ia_ok = true;
+        if (function_exists('at_mx_chat_cliente_llamar')) {
+            // Módulo MAXTECH: llamada con certificado verificado, consumo registrado y mensaje amable si falla.
+            $r_ia = at_mx_chat_cliente_llamar($messages, (int) $cliente->id);
+            $respuesta_texto = $r_ia['texto'];
+            $ia_ok = !empty($r_ia['ok']);
+        } else {
+            $payload = [
+                'model' => 'gpt-4o', // Usamos 4o para todo (visión y texto)
+                'messages' => $messages,
+                'max_tokens' => 800
+            ];
 
-        $ch = curl_init('https://api.openai.com/v1/chat/completions');
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: application/json',
-            'Authorization: Bearer ' . $api_key
-        ]);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // Fix for WAMP/Localhost SSL issues
+            $ch = curl_init('https://api.openai.com/v1/chat/completions');
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/json',
+                'Authorization: Bearer ' . $api_key
+            ]);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // Fix for WAMP/Localhost SSL issues
         
-        $result = curl_exec($ch);
-        $curl_error = curl_error($ch);
-        curl_close($ch);
+            $result = curl_exec($ch);
+            $curl_error = curl_error($ch);
+            curl_close($ch);
         
-        if ($curl_error) {
-            error_log('crm-ai-completo: error de conexion: ' . $curl_error);
-            wp_send_json_success(['respuesta' => 'Error técnico de conexión.']);
+            if ($curl_error) {
+                error_log('crm-ai-completo: error de conexion: ' . $curl_error);
+                wp_send_json_success(['respuesta' => 'Error técnico de conexión.']);
+            }
+        
+            $json = json_decode($result, true);
+        
+            if (isset($json['error'])) {
+                 $api_error = $json['error']['message'] ?? 'Unknown API Error';
+                 wp_send_json_success(['respuesta' => "Error técnico (OpenAI): " . $api_error]);
+            }
+        
+            $respuesta_texto = $json['choices'][0]['message']['content'] ?? 'Lo siento, tuve un problema técnico (Respuesta vacía). Intenta de nuevo.';
+        
         }
-        
-        $json = json_decode($result, true);
-        
-        if (isset($json['error'])) {
-             $api_error = $json['error']['message'] ?? 'Unknown API Error';
-             wp_send_json_success(['respuesta' => "Error técnico (OpenAI): " . $api_error]);
-        }
-        
-        $respuesta_texto = $json['choices'][0]['message']['content'] ?? 'Lo siento, tuve un problema técnico (Respuesta vacía). Intenta de nuevo.';
         
         // --- LOGICA TTS (Text to Speech) ---
         $audio_url_response = null;
-        if ($tts_requested) {
+        if ($tts_requested && $ia_ok) {
             $ch_tts = curl_init('https://api.openai.com/v1/audio/speech');
             $tts_payload = [
                 'model' => 'tts-1',
@@ -7276,7 +7335,7 @@ class AutomatizaTech_CRM_AI {
                 'Content-Type: application/json',
                 'Authorization: Bearer ' . $api_key
             ]);
-            curl_setopt($ch_tts, CURLOPT_SSL_VERIFYPEER, false); // Fix for WAMP
+            curl_setopt($ch_tts, CURLOPT_SSL_VERIFYPEER, true);
 
             $audio_data = curl_exec($ch_tts);
             if (curl_getinfo($ch_tts, CURLINFO_HTTP_CODE) == 200) {
@@ -7288,15 +7347,17 @@ class AutomatizaTech_CRM_AI {
             curl_close($ch_tts);
         }
 
-        // Guardar respuesta asistente
-        $wpdb->insert($this->tabla_chat_historial, [
-            'session_id' => $session_id,
-            'user_id' => $cliente->id,
-            'role' => 'assistant',
-            'content' => $respuesta_texto,
-            'audio_url' => $audio_url_response, // columna 'audio_url' creada en setup? Si no existe, no importa tanto, se envía en JSON
-            'created_at' => current_time('mysql')
-        ]);
+        if ($ia_ok) {
+            // Guardar respuesta asistente
+            $wpdb->insert($this->tabla_chat_historial, [
+                'session_id' => $session_id,
+                'user_id' => $cliente->id,
+                'role' => 'assistant',
+                'content' => $respuesta_texto,
+                'audio_url' => $audio_url_response, // columna 'audio_url' creada en setup? Si no existe, no importa tanto, se envía en JSON
+                'created_at' => current_time('mysql')
+            ]);
+        }
 
         wp_send_json_success([
             'respuesta' => $respuesta_texto,

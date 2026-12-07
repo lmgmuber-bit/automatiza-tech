@@ -84,55 +84,26 @@ MANDATORY: All on-screen text, UI elements, app interfaces, phone screens, email
 <!-- AT-VIDEO-RULES:END -->
 
 <!-- AT-PIPELINE:START -->
-## Automatizatech — Pipeline de Propuestas
+## Pirámide de contexto: resumen, detalle y superdetalle (regla de Luis, 2026-12-06)
+Para gastar menos tokens, el conocimiento vive en tres niveles. **Resumen:** los `.md` de agentes (CLAUDE.md, AGENTS.md, OPENCODE.md, copilot, MEMORY.md) solo llevan reglas permanentes en 1 a 3 líneas y un índice de una línea por frente que dice dónde está el detalle; nada de fechas, ramas, respaldos ni historial (tope ~16 KB). **Detalle:** la guía del frente en el repo o la memoria del agente. **Superdetalle:** la bóveda (`AI-Memory-Vault`): historia, decisiones, evidencias y datos de clientes. Buscar primero con `graphify query` (repo o bóveda) y leer solo lo que el grafo señala. Al cerrar una tarea, escribir hacia abajo (bóveda y guía) y correr `graphify update .`. Detalle: bóveda `30-Agent-Protocols/Piramide-de-contexto.md`.
 
-Este proyecto tiene dos skills de ventas. Invocarlas cuando el usuario trabaje con propuestas a clientes.
+## Propuestas comerciales
 
-### Skill 1 — at-gamma-proposal
-**Cuándo:** datos de reunión con prospecto nuevo.
-**Triggers:** "generar propuesta", "nueva propuesta cliente", "at propuesta" (`at-propuesta` es alias)
-**Genera:** JSON de la plantilla única del `propuesta-renderer` + chatbot system prompt (+ prompt de diseño si aplica). El nombre es histórico: **ya no genera prompts de Gamma**. El camino normal es el flujo automático v3 (`Docs/METODO_AT/PROPUESTAS-FLUJO-V3.md`); la skill sirve para armar o ajustar a mano.
-**Instrucciones:** una sola copia desde el 2026-10-10, `C:\Users\luis_\.agents\skills\at-gamma-proposal\SKILL.md`, enlazada desde Claude, Codex y OpenCode; `.github/skills/at-gamma-proposal/SKILL.md` es idéntica (Copilot). Cambiar las dos a la vez.
+Skills `at-gamma-proposal` (armar a mano con la plantilla única del `propuesta-renderer`; `at-propuesta` es alias) y `at-proposal-refiner` (validar contra la reunión real). Flujo normal: `Docs/METODO_AT/PROPUESTAS-FLUJO-V3.md`.
 
-### Skill 2 — at-proposal-refiner
-**Cuándo:** propuesta ya guardada en el sistema (tiene edit_id).
-**Triggers:** "refinar propuesta", "mejorar prompt gamma", "actualizar prompts"
-**Flujo:** historial llamada + presentación del renderer (`ver-presentacion.php?id=`) → GET API → evalúa → refina (v3: comentarios para «Pedir cambios» en el panel, porque `POST /prompts` responde 409; antiguas: `/prompts` y re-render con el mismo `unique_id`) → Output 3 diseño
-**Instrucciones:** una sola copia desde el 2026-10-10 (AT-INT-PROP-002), `C:\Users\luis_\.agents\skills\at-proposal-refiner\SKILL.md`, enlazada desde Claude, Codex y OpenCode; `.github/skills/at-proposal-refiner/SKILL.md` es idéntica (Copilot). Cambiar las dos a la vez. El secreto `X-AT-Secret` se lee por su etiqueta en el archivo de claves; la variable de Windows `AT_REST_SECRET_PROD` está vencida desde la rotación del 26-ago.
+## Punteros de proyecto (índice corto)
 
-### API del pipeline
-```
-GET      https://automatizatech.cl/?rest_route=/automatiza-tech/v1/proposal/{ID}/state    (payload, flujo, status)
-GET/POST https://automatizatech.cl/?rest_route=/automatiza-tech/v1/proposal/{ID}/prompts  (POST: solo propuestas antiguas; v3 = 409)
-Header: X-AT-Secret: <secret>  (AT_REST_SECRET del wp-config.php del servidor — leer por etiqueta, no exponer)
-```
-La referencia de la bóveda (`automatizatech-pipeline.md`) y su carpeta `Global-Skills/` todavía describen Gamma (pendiente registrado el 2026-10-10); ante una diferencia, prevalecen las skills de `~/.agents/skills` y las guías `Docs/METODO_AT/PROPUESTAS-*.md`.
+El detalle de cada frente (fechas, ramas, respaldos, qué no está probado) vive en la bóveda: `C:/Users/luis_/Documents/Codex/AI-Memory-Vault/20-Shared-Memory/AT-Punteros-de-proyecto.md`. **Léelo antes de tocar un frente**; aquí queda solo dónde mirar y las trampas que muerden en silencio.
 
-### Referencia completa
-`C:\Users\luis_\Documents\Codex\AI-Memory-Vault\30-Agent-Protocols\automatizatech-pipeline.md`
-<!-- AT-PIPELINE:END -->
-
-## GT Baseball Academy (cliente Jeffer García) — estado vivo
-
-- EN PROD en `https://gtbaseball.com/`:
-  - inscripción con QR, pago y Turnstile;
-  - portada con planes y fondos de estadio;
-  - buscador privado `/buscador/` con clave, fotos y listado en PDF.
-- Código en `demos/gt-baseball/`, en `main` desde el 13-oct-2026 (PR #61). Flujos n8n en `N8N/gt-baseball/` (ver su
-  README).
-- 🔴 El repo es público: los datos del cliente viven en `gt-config.json`, fuera del repo. Se despliega solo con
-  `deploy_dominio.py` y con el ok de Luis.
-- **Relevo completo:** bóveda privada `10-Projects/GT-Baseball/README.md`. Diseño e historial en
-  `Docs/superpowers/specs/2026-09-27-gt-baseball-prototipo-design.md`.
-- **Asistente de mensajes directos de Instagram, EN PROD desde el 28-oct-2026 y en `main` (PR #107, `d336780`; `main` =
-  PROD):** guía `Docs/METODO_AT/ASISTENTE-INSTAGRAM.md`, flujos en `N8N/instagram/` (principal `nDOSJhtVUPEGYrv3` y
-  herramientas `9qMlHNKITu0OWUfU`, activos). Solo la línea de Instagram corre `aplicar.py` y `probar.py` sobre esos flujos;
-  el Cerebro AT lo mantiene Eje. `omnichannel-derivacion.php` se sube antes que el controlador. Revisión B de Vigía-Codex
-  pendiente (encargo en la bóveda, `10-Projects/2026-10-28-Asistente-Instagram-Revision-B-Vigia.md`).
-
-## Instagram de AT — comentarios con palabra clave (estado vivo)
-
-EN PROD desde el 2026-10-24 y en `main` (PR #115). Guía única: `Docs/OMNICLIENTE-IG-COMENTARIOS.md`; aprendizajes y vía rápida en la bóveda, `10-Projects/2026-10-24-Instagram-Comentarios-Palabra-Clave.md`. Palabras por canal en `bot_configs.custom_functions_json.palabras_clave` (editar con `tools/ig-palabras-clave-config.php`). Lo que sigue en la conversación es el asistente de mensajes directos (PR #107).
+- **CumpleClick:** PROD es `https://cumpleclick.com/app/`; partir siempre de `main` y leer antes `CumpleBooth/docs/FTP-MANIFEST.md`, `MAPA-PROD-Y-REPOSITORIOS.md` y `PENDIENTES-DE-PRUEBA.md`. Los juegos viven en repos privados de `lmgmuber-bit`. 🔴 La URL `app/juego/?p=<slug>` está impresa en carteles QR: nunca cambiarla. 🔴 Trampas: las fiestas tienen columnas fijas (clave nueva = migración, y la migración va antes que el código); los juegos usan CSP `style-src 'self'` (escribir por CSSOM); el servidor no conoce `.mjs` sin su `.htaccess`; el CDN reencoda PNG para Android (`no-transform`, comparar píxeles, no md5).
+- **Propuestas:** `Docs/METODO_AT/PROPUESTAS-FLUJO-V3.md` (flujo v3, panel, cierre de cliente) y `PROPUESTAS-PLANTILLA-UNICA.md`. 🔴 `functions.php` no se toca sin cotejar PROD.
+- **Plan de trabajo y estado del proyecto:** `Docs/METODO_AT/PLAN-DE-TRABAJO.md` y `ESTADO-DEL-PROYECTO.md`. **Entregables:** `ENTREGABLES-NOTAS.md`. **Retomar prospectos:** `RETOMAR-PROSPECTOS.md`. **Rastro:** `PROSPECCION-RASTRO.md`.
+- **WhatsApp de AT:** `Docs/METODO_AT/WHATSAPP-CITAS-Y-PORTAL.md` y `N8N/PROD/wa-plantillas-2026-09-24/README.md`. 🔴 A quien no escribió en 24 h solo se le manda una plantilla aprobada, nunca `text` ni `interactive`.
+- **Instagram:** asistente de directos `Docs/METODO_AT/ASISTENTE-INSTAGRAM.md`; comentarios con palabra clave `Docs/OMNICLIENTE-IG-COMENTARIOS.md`; métricas `Docs/OMNICLIENTE-METRICAS-IG.md`. Reel Diario (Plan B n8n) detenido: 🔴 su worker todavía agrega el `outro-at-10s.mp4`, quitarlo antes de reactivarlo.
+- **Portal OmniCliente:** `Docs/MASTER/06_PORTAL_OMNICLIENTE_FRONTEND.md`. 🔴 Subir los helpers `at-*.php` y `lib/at-auth-middleware.php` antes que el resto.
+- **SEO técnico:** `Docs/SEO-TECNICO-AUTOMATIZATECH.md`. **Comprobantes de pago** (no son boleta ni factura): `inc/receipts-module.php`; ningún PDF del sistema dice «boleta» ni «factura».
+- **Demos de prototipos:** `Docs/METODO_AT/PROTOTIPOS-Y-DEMOS.md`. **GT Baseball:** `N8N/gt-baseball/README.md` y bóveda `10-Projects/GT-Baseball/README.md`; nunca subir a mano su `index.html`. **Vitolio / MG Muebles:** `Docs/BLUEPRINTS/MG-MUEBLES-CONFIGURADOR-3D.md` (moneda CLP). **QuéCubre:** otro repo, privado (`lmgmuber-bit/quecubre`); no se trabaja aquí.
+- **Seguridad y diagnóstico:** incidente `Docs/2026-08-26-INCIDENTE-SEGURIDAD-N8N-Y-REEL-DIARIO.md` (leer antes de tocar ARGOS o secretos); radiografía comercial en la bóveda, `10-Projects/2026-09-04-AT-Radiografia-Estudio-Exhaustivo.md`.
 
 ## graphify
 
@@ -146,15 +117,6 @@ Rules:
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
-
-## Incidente de seguridad 2026-08-26
-
-- **Incidente de seguridad 2026-08-26 (LEER antes de tocar ARGOS, secretos o el Reel Diario):** `Docs/2026-08-26-INCIDENTE-SEGURIDAD-N8N-Y-REEL-DIARIO.md`. Cerró tres agujeros (bypass de `WP_DEBUG` que dejaba público el listado de errores de ARGOS, `n8n_test_token` que permitía disparar envío masivo de correos, API keys en texto plano en nodos de n8n) y rotó cinco secretos. Contiene además la regla obligatoria de redacción al buscar en el repo, cómo generar el token de Instagram para esta app (`graph.instagram.com`, no el flujo de Page Token), y el workaround del bloqueo de `settings` al escribir workflows por API.
-
-## Punteros de proyecto (estado vivo)
-
-- **Entregables con notas, versiones y sugerencias con IA EN PROD desde el 2026-10-06 y en `main` (PR #76 y #77; enlaces del portal firmados en el PR #75):** guía `Docs/METODO_AT/ENTREGABLES-NOTAS.md`; módulo `wp-content/themes/automatiza-tech/inc/entregables/` + `ver-entregable.php`. Cada versión de un entregable va al cliente por correo y por WhatsApp. El cliente deja notas con texto y 0 a 3 fotos; Luis responde desde la ficha del CRM. Los botones «✨ Sugerir mensaje / respuesta» (OpenAI, menos de un centavo de dólar) solo proponen el texto, nunca envían. Primer cliente real: Julio (Vitolio, CRM 3, entregable 3); por ahí se hace el seguimiento de los entregables del plan de trabajo.
-- **Plan de trabajo con carta Gantt — Etapa 1 EN PROD (2026-09-30, ~00:00, rama `claude/plan-de-trabajo`; renderer `claude/plan-renderer`):** guía única `Docs/METODO_AT/PLAN-DE-TRABAJO.md`. Al firmar un contrato de servicios se crea un plan, la IA arma el borrador y Luis lo edita, pide cambios y aprueba desde la pestaña «🗓️ Plan de trabajo» de la ficha del CRM; nada le llega al cliente (eso es la Etapa 2). 🔴 Nunca ha corrido con un contrato real: revisar las ejecuciones de los tres flujos n8n en la primera prueba. Respaldo y rollback en la guía. Etapa 2 (envío al cliente, `ver-plan.php` y agenda web) EN PROD desde 2026-10-01: ver `Docs/METODO_AT/PLAN-DE-TRABAJO.md`. «Estado del proyecto — Etapa 1» (botón «Ver detalle del avance», cronograma con tercer carril, «Actualizar la vista del plan» y `ver-estado.php`) está EN PROD desde el 2026-10-14 (rama `claude/estado-proyecto`); la Etapa 2 (avance, importar cierre y presentación «Estado del proyecto») está EN PROD desde el 2026-10-14 y mergeada a `main` el 2026-10-15 (rama `claude/estado-proyecto-e2`, PR #89); la Etapa 3 (correo de cierre, WhatsApp e historial) está EN PROD desde el 2026-10-15 (rama `claude/estado-proyecto-e3`, PR #90 sin merge; 10 archivos de WordPress por SSH, respaldo `~/respaldos/estado-e3-antes-20261015.tar.gz`); guía `Docs/METODO_AT/ESTADO-DEL-PROYECTO.md`: sección homónima de esa guía y spec `Docs/superpowers/specs/2026-10-13-estado-del-proyecto-design.md`.
 
 <!-- AT-RETOMAR-001-LOCAL:START -->
 ## AT-RETOMAR-001 — referencia local

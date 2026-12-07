@@ -9,53 +9,30 @@ Boveda maestra: `C:\Users\luis_\Documents\Codex\AI-Memory-Vault`
 <!-- AI-MEMORY-WORKFLOW:END -->
 
 <!-- AT-PIPELINE:START -->
-## Automatizatech — Pipeline de Propuestas (Skills disponibles)
+## Propuestas comerciales
 
-Este repositorio tiene skills de propuestas en `.github/skills/`. Usarlas cuando el usuario trabaje en ventas o propuestas a clientes.
-
-### at-gamma-proposal → `.github/skills/at-gamma-proposal/SKILL.md`
-Triggers: "generar propuesta", "nueva propuesta cliente", "at propuesta"
-Genera: JSON de la plantilla única del `propuesta-renderer` + chatbot system prompt (+ prompt de diseño si aplica). **Ya no genera prompts de Gamma**: regla en `Docs/METODO_AT/PROPUESTAS-PLANTILLA-UNICA.md`.
-
-### at-proposal-refiner → `.github/skills/at-proposal-refiner/SKILL.md`
-Triggers: "refinar propuesta", "actualizar prompts propuesta"
-Flujo: historial + presentación del renderer → `GET …/proposal/{ID}/state` → evalúa → v3: comentarios para «Pedir cambios» en el panel (el `POST /prompts` responde 409); antiguas: `POST /prompts` + re-render → prompt de diseño de `at-gamma-proposal`
-
-### API del pipeline
-```
-GET      https://automatizatech.cl/?rest_route=/automatiza-tech/v1/proposal/{ID}/state    (payload, flujo, status)
-GET/POST https://automatizatech.cl/?rest_route=/automatiza-tech/v1/proposal/{ID}/prompts  (POST: solo propuestas antiguas)
-X-AT-Secret: <secret>  (AT_REST_SECRET del wp-config.php del servidor; leer por etiqueta, nunca escribirlo)
-```
-
-Referencia: `C:\Users\luis_\Documents\Codex\AI-Memory-Vault\30-Agent-Protocols\automatizatech-pipeline.md`
-<!-- AT-PIPELINE:END -->
+Skills `at-gamma-proposal` (armar a mano con la plantilla única del `propuesta-renderer`; `at-propuesta` es alias) y `at-proposal-refiner` (validar contra la reunión real). Flujo normal: `Docs/METODO_AT/PROPUESTAS-FLUJO-V3.md`.
 
 ## Responder con base y fundamentos (regla general, Luis 2026-09-23)
 
 No asumir. Antes de dar una cifra, un precio, un plazo, un estado o una capacidad, verificarla con una fuente (código, base de datos, prueba, documentación o búsqueda web) y decir de dónde sale, con enlace cuando exista. "Yo creía", "creo que" o "debería" no son base. Lo que no se pueda verificar se presenta como **supuesto explícito**, con el motivo y cómo se comprobaría; nunca como hecho. Los precios que se propongan a un cliente llevan referencias de mercado con fuentes y el cálculo aplicado al caso.
 
-## GT Baseball Academy (cliente Jeffer García) — estado vivo
+## Pirámide de contexto: resumen, detalle y superdetalle (regla de Luis, 2026-12-06)
+Para gastar menos tokens, el conocimiento vive en tres niveles. **Resumen:** los `.md` de agentes (CLAUDE.md, AGENTS.md, OPENCODE.md, copilot, MEMORY.md) solo llevan reglas permanentes en 1 a 3 líneas y un índice de una línea por frente que dice dónde está el detalle; nada de fechas, ramas, respaldos ni historial (tope ~16 KB). **Detalle:** la guía del frente en el repo o la memoria del agente. **Superdetalle:** la bóveda (`AI-Memory-Vault`): historia, decisiones, evidencias y datos de clientes. Buscar primero con `graphify query` (repo o bóveda) y leer solo lo que el grafo señala. Al cerrar una tarea, escribir hacia abajo (bóveda y guía) y correr `graphify update .`. Detalle: bóveda `30-Agent-Protocols/Piramide-de-contexto.md`.
 
-- EN PROD en `https://gtbaseball.com/`:
-  - inscripción con QR, pago y Turnstile;
-  - portada con planes y fondos de estadio;
-  - buscador privado `/buscador/` con clave, fotos y listado en PDF.
-- Código en `demos/gt-baseball/`, en `main` desde el 13-oct-2026 (PR #61). Flujos n8n en `N8N/gt-baseball/` (ver su
-  README).
-- 🔴 El repo es público: los datos del cliente viven en `gt-config.json`, fuera del repo. Se despliega solo con
-  `deploy_dominio.py` y con el ok de Luis.
-- **Relevo completo:** bóveda privada `10-Projects/GT-Baseball/README.md`. Diseño e historial en
-  `Docs/superpowers/specs/2026-09-27-gt-baseball-prototipo-design.md`.
+## Punteros de proyecto (índice corto)
 
-## Automatizatech — Plan de trabajo con carta Gantt (Etapas 1 y 2 EN PROD)
+El detalle de cada frente (fechas, ramas, respaldos, qué no está probado) vive en la bóveda: `C:/Users/luis_/Documents/Codex/AI-Memory-Vault/20-Shared-Memory/AT-Punteros-de-proyecto.md`. **Léelo antes de tocar un frente**; aquí queda solo dónde mirar y las trampas que muerden en silencio.
 
-Guía única: `Docs/METODO_AT/PLAN-DE-TRABAJO.md`. Módulo `wp-content/themes/automatiza-tech/inc/plan-trabajo/` (cargado por `cargar.php`; `functions.php` no se toca). Al firmar un contrato de servicios se crea el plan; Luis lo edita y aprueba en la ficha del CRM y lo envía al cliente (correo con PDF o su WhatsApp, siempre con su clic). El cliente lo ve en `ver-plan.php?id=<código>` y agenda la llamada de seguimiento por `POST /wp-json/automatiza-tech/v1/plan-seguimiento` (reunión de seguimiento, nunca un lead). Pruebas en `tests/plan/`. Los correos al cliente nunca enlazan a `*.easypanel.host`.
-
-
-## Automatizatech — Entregables con notas y sugerencias con IA (EN PROD)
-
-Guía única: `Docs/METODO_AT/ENTREGABLES-NOTAS.md`. Módulo `wp-content/themes/automatiza-tech/inc/entregables/` (prefijo `at_en_`, cargado desde `inc/admin-proposals.php`; `functions.php` no se toca) y página pública `ver-entregable.php?id=<código>`. Las versiones van dentro del mismo entregable. El cliente ve solo las versiones ya enviadas. Las imágenes se reescriben con GD, sin EXIF, y se guardan en una carpeta privada. La IA (`ia.php`, OpenAI) solo sugiere texto y nunca envía. Pruebas: `bash tests/entregables/correr.sh`.
+- **CumpleClick:** PROD es `https://cumpleclick.com/app/`; partir siempre de `main` y leer antes `CumpleBooth/docs/FTP-MANIFEST.md`, `MAPA-PROD-Y-REPOSITORIOS.md` y `PENDIENTES-DE-PRUEBA.md`. Los juegos viven en repos privados de `lmgmuber-bit`. 🔴 La URL `app/juego/?p=<slug>` está impresa en carteles QR: nunca cambiarla. 🔴 Trampas: las fiestas tienen columnas fijas (clave nueva = migración, y la migración va antes que el código); los juegos usan CSP `style-src 'self'` (escribir por CSSOM); el servidor no conoce `.mjs` sin su `.htaccess`; el CDN reencoda PNG para Android (`no-transform`, comparar píxeles, no md5).
+- **Propuestas:** `Docs/METODO_AT/PROPUESTAS-FLUJO-V3.md` (flujo v3, panel, cierre de cliente) y `PROPUESTAS-PLANTILLA-UNICA.md`. 🔴 `functions.php` no se toca sin cotejar PROD.
+- **Plan de trabajo y estado del proyecto:** `Docs/METODO_AT/PLAN-DE-TRABAJO.md` y `ESTADO-DEL-PROYECTO.md`. **Entregables:** `ENTREGABLES-NOTAS.md`. **Retomar prospectos:** `RETOMAR-PROSPECTOS.md`. **Rastro:** `PROSPECCION-RASTRO.md`.
+- **WhatsApp de AT:** `Docs/METODO_AT/WHATSAPP-CITAS-Y-PORTAL.md` y `N8N/PROD/wa-plantillas-2026-09-24/README.md`. 🔴 A quien no escribió en 24 h solo se le manda una plantilla aprobada, nunca `text` ni `interactive`.
+- **Instagram:** asistente de directos `Docs/METODO_AT/ASISTENTE-INSTAGRAM.md`; comentarios con palabra clave `Docs/OMNICLIENTE-IG-COMENTARIOS.md`; métricas `Docs/OMNICLIENTE-METRICAS-IG.md`. Reel Diario (Plan B n8n) detenido: 🔴 su worker todavía agrega el `outro-at-10s.mp4`, quitarlo antes de reactivarlo.
+- **Portal OmniCliente:** `Docs/MASTER/06_PORTAL_OMNICLIENTE_FRONTEND.md`. 🔴 Subir los helpers `at-*.php` y `lib/at-auth-middleware.php` antes que el resto.
+- **SEO técnico:** `Docs/SEO-TECNICO-AUTOMATIZATECH.md`. **Comprobantes de pago** (no son boleta ni factura): `inc/receipts-module.php`; ningún PDF del sistema dice «boleta» ni «factura».
+- **Demos de prototipos:** `Docs/METODO_AT/PROTOTIPOS-Y-DEMOS.md`. **GT Baseball:** `N8N/gt-baseball/README.md` y bóveda `10-Projects/GT-Baseball/README.md`; nunca subir a mano su `index.html`. **Vitolio / MG Muebles:** `Docs/BLUEPRINTS/MG-MUEBLES-CONFIGURADOR-3D.md` (moneda CLP). **QuéCubre:** otro repo, privado (`lmgmuber-bit/quecubre`); no se trabaja aquí.
+- **Seguridad y diagnóstico:** incidente `Docs/2026-08-26-INCIDENTE-SEGURIDAD-N8N-Y-REEL-DIARIO.md` (leer antes de tocar ARGOS o secretos); radiografía comercial en la bóveda, `10-Projects/2026-09-04-AT-Radiografia-Estudio-Exhaustivo.md`.
 
 ## graphify
 

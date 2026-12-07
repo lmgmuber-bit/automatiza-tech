@@ -81,6 +81,9 @@ MANDATORY: All on-screen text, UI elements, app interfaces, phone screens, email
 ```
 <!-- AT-VIDEO-RULES:END -->
 
+## Pirámide de contexto: resumen, detalle y superdetalle (regla de Luis, 2026-12-06)
+Para gastar menos tokens, el conocimiento vive en tres niveles. **Resumen:** los `.md` de agentes (CLAUDE.md, AGENTS.md, OPENCODE.md, copilot, MEMORY.md) solo llevan reglas permanentes en 1 a 3 líneas y un índice de una línea por frente que dice dónde está el detalle; nada de fechas, ramas, respaldos ni historial (tope ~16 KB). **Detalle:** la guía del frente en el repo o la memoria del agente. **Superdetalle:** la bóveda (`AI-Memory-Vault`): historia, decisiones, evidencias y datos de clientes. Buscar primero con `graphify query` (repo o bóveda) y leer solo lo que el grafo señala. Al cerrar una tarea, escribir hacia abajo (bóveda y guía) y correr `graphify update .`. Detalle: bóveda `30-Agent-Protocols/Piramide-de-contexto.md`.
+
 ## Punteros de proyecto (índice corto)
 
 El detalle de cada frente (fechas, ramas, respaldos, qué no está probado) vive en la bóveda: `C:/Users/luis_/Documents/Codex/AI-Memory-Vault/20-Shared-Memory/AT-Punteros-de-proyecto.md`. **Léelo antes de tocar un frente**; aquí queda solo dónde mirar y las trampas que muerden en silencio.

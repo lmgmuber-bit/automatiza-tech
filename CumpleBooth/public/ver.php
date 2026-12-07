@@ -1,6 +1,9 @@
 <?php
 /** Vista/descarga de una foto por token opaco; mantiene compatibilidad con QR legacy. */
 require __DIR__ . '/lib.php';
+require_once __DIR__ . '/lib.registro.php';
+
+header('X-Robots-Tag: noindex, nofollow');
 
 function cb_photo_page_error(int $code, string $message): void
 {
@@ -20,9 +23,22 @@ $downloadName = 'foto-cumpleclick.jpg';   // solo el respaldo: manda original_na
 $imageUrl = '';
 $isDiploma = false;
 $isRecuerdito = false;
+$esRegistro = false;   // foto de un evento de Registro Civil: sin caché y solo mientras la feria está abierta y en plazo
 
 if ($token !== '') {
     $photo = cb_find_photo_by_token($token);
+    if ($photo !== null) {
+        // Registro Civil (027): estas fotos son carnets de niños. Cerrado por defecto para quien no es admin: feria inactiva
+        // o fuera del plazo de carnets = no encontrada. Las fotos de fiestas normales no pasan por acá.
+        $slugFoto = (string) ($photo['party_slug'] ?? $photo['party'] ?? '');
+        $feriaFoto = $slugFoto !== '' ? cb_feria_de_fiesta_segura($slugFoto) : null;
+        if ($feriaFoto !== null && cb_registro_es_evento($feriaFoto['id'])) {
+            $esRegistro = true;
+            if (!cb_admin_sesion_activa($slugFoto) && (!cb_feria_abierta($feriaFoto) || !cb_registro_carnets_en_plazo($feriaFoto))) {
+                cb_photo_page_error(404, 'Foto no encontrada');
+            }
+        }
+    }
     // Segunda oportunidad solo para el admin logueado: en la papelera necesita ver la foto
     // para decidir si la devuelve, y sin esto las miniaturas de la papelera salían rotas.
     // Para un invitado no cambia nada: el QR de una foto borrada sigue dando 404.
@@ -81,11 +97,12 @@ if (isset($_GET['download'])) {
     header('X-Content-Type-Options: nosniff');
     header('Content-Length: ' . filesize($path));
     header('Content-Disposition: ' . ((string) $_GET['download'] === 'inline' ? 'inline' : 'attachment') . '; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '-', $downloadName) . '"');
-    header('Cache-Control: private, max-age=3600');
+    header($esRegistro ? 'Cache-Control: private, no-store, no-transform' : 'Cache-Control: private, max-age=3600');
     readfile($path);
     exit;
 }
 
+if ($esRegistro) { header('Cache-Control: private, no-store, no-transform'); }
 $party = cb_load_party_raw($partySlug);
 if ($party === null) {
     cb_photo_page_error(404, 'Fiesta no encontrada');

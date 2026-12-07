@@ -411,6 +411,11 @@ function cb_sala_fotos($codigo, $anfitrion, $fiesta, $pin, int $max = 6): array
     if (!is_string($fiesta) || !cb_valid_public_slug($fiesta)) {
         return ['ok' => false, 'error' => 'fiesta_invalida', 'http' => 422];
     }
+    // Las fotos de una feria (Registro Civil incluido) nunca salen por la sala, ni con el PIN de la fiesta.
+    require_once __DIR__ . '/lib.ferias.php';
+    if (cb_feria_de_fiesta_segura($fiesta) !== null) {
+        return ['ok' => false, 'error' => 'fiesta_no_existe', 'http' => 404];
+    }
     $party = cb_load_party_raw($fiesta);
     if ($party === null) {
         return ['ok' => false, 'error' => 'fiesta_no_existe', 'http' => 404];

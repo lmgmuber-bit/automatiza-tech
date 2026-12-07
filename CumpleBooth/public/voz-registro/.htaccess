@@ -1,0 +1,7 @@
+Options -Indexes
+<IfModule mod_headers.c>
+  <FilesMatch "^(n-.+|bienvenida-.+)\.mp3$">
+    Header always set Cache-Control "private, no-store, no-transform"
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+</IfModule>

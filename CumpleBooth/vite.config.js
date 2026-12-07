@@ -45,6 +45,7 @@ export default defineConfig({
         album: resolve(__dirname, 'album.html'),
         cartel: resolve(__dirname, 'cartel-qr.html'),
         carteles: resolve(__dirname, 'carteles.html'),
+        registro: resolve(__dirname, 'registro.html'),
         feria: resolve(__dirname, 'public/feria.html'),
       },
     },

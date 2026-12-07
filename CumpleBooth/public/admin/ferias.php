@@ -12,7 +12,7 @@
  * Crear, editar y duplicar es solo del superadministrador. Un operador con el módulo `ferias` y la fiesta de la feria
  * asignada ve la galería de esa feria y reimprime; nada más. La galería pública y el Álbum no existen para una feria.
  */
-require __DIR__ . '/../lib.ferias.php';
+require __DIR__ . '/../lib.registro.php';
 require __DIR__ . '/config.php';
 
 $adminSecureCookie = !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
@@ -88,6 +88,40 @@ if ($listo && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 header('Location: ferias.php?ok=' . ($id === null ? 'creada' : 'guardada') . '#feria-' . $feria['id'], true, 303);
                 exit;
             }
+        } elseif ($accion === 'registro-activar') {
+            // Marca la feria como Registro Civil: cierra el selector abierto, exige turno para subir fotos y bloquea el Álbum.
+            $id = (int) ($_POST['id'] ?? 0);
+            feria_cargar($id);
+            if (!cb_registro_activar($id)) {
+                throw new DomainException('No se pudo activar el Registro Civil: revisa que la migración 029 esté aplicada.');
+            }
+            header('Location: ferias.php?ok=registro#feria-' . $id, true, 303);
+            exit;
+        } elseif ($accion === 'registro-lista') {
+            // La lista cerrada del evento. Un nombre largo o repetido se rechaza: nunca se corta sin avisar.
+            $id = (int) ($_POST['id'] ?? 0);
+            feria_cargar($id);
+            if (!cb_registro_listo() || !cb_registro_es_evento($id)) {
+                throw new DomainException('Primero activa el Registro Civil en esta feria.');
+            }
+            $textoNinos = is_string($_POST['ninos'] ?? null) ? $_POST['ninos'] : '';
+            $textoTias = is_string($_POST['funcionarias'] ?? null) ? $_POST['funcionarias'] : '';
+            [$ninos, $erroresNinos] = cb_registro_leer_lista($textoNinos);
+            [$tias, $erroresTias] = cb_registro_leer_lista($textoTias);
+            if ($erroresNinos || $erroresTias) {
+                $listaForm = [$id, $textoNinos, $textoTias];   // para no perder lo pegado
+                throw new DomainException(implode(' ', array_merge($erroresNinos, $erroresTias)));
+            }
+            $conservados = cb_registro_guardar_lista($id, 'nino', $ninos) + cb_registro_guardar_lista($id, 'funcionaria', $tias);
+            header('Location: ferias.php?ok=' . ($conservados > 0 ? 'lista-conservo' : 'lista') . '#feria-' . $id, true, 303);
+            exit;
+        } elseif ($accion === 'eliminar-foto') {
+            $feriaFoto = feria_cargar((int) ($_POST['feria'] ?? 0));
+            if (!cb_registro_eliminar_foto($feriaFoto, (int) ($_POST['foto'] ?? 0))) {
+                throw new DomainException('No se pudo eliminar: esa foto ya no está en esta feria.');
+            }
+            header('Location: ferias.php?galeria=' . (int) $feriaFoto['id'] . '&ok=foto-eliminada', true, 303);
+            exit;
         } elseif ($accion === 'duplicar') {
             $copia = cb_feria_duplicar((int) ($_POST['id'] ?? 0), $por);
             header('Location: ferias.php?editar=' . $copia['id'] . '&ok=duplicada', true, 303);
@@ -128,8 +162,9 @@ if (!$listo) {
 }
 
 $ferias = $vista === 'lista' ? array_values(array_filter(cb_ferias_listar(), static fn($f) => admin_fiesta_permitida($f['slug']))) : [];
-$okTexto = ['creada' => 'Feria creada.', 'guardada' => 'Feria guardada.', 'duplicada' => 'Feria duplicada: revisa la fecha y los datos, y actívala cuando esté lista.'][feria_q('ok')] ?? '';
+$okTexto = ['foto-eliminada' => 'Foto eliminada.', 'creada' => 'Feria creada.', 'guardada' => 'Feria guardada.', 'duplicada' => 'Feria duplicada: revisa la fecha y los datos, y actívala cuando esté lista.', 'registro' => 'Registro Civil activado: ya están los enlaces de Tótem y Cabina.', 'lista' => 'Lista guardada.', 'lista-conservo' => 'Lista guardada. Quien ya sacó número conserva ese turno, pero no volverá a aparecer en la lista.'][feria_q('ok')] ?? '';
 $base = rtrim(cb_public_base_url(), '/');
+$registroListo = cb_registro_listo();
 ?><!DOCTYPE html>
 <html lang="es">
 <head>
@@ -164,6 +199,11 @@ $base = rtrim(cb_public_base_url(), '/');
 .feria-mundo small { color: var(--text-muted); }
 .feria-filtros { display: grid; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
 .feria-filtros .btn { min-height: 44px; }
+.feria-filtros input[type="search"], .feria-impresion select { border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 1rem; font-family: var(--font-body); min-height: 44px; background: #fff; color: var(--text); transition: border-color .2s, box-shadow .2s; min-width: 0; max-width: 100%; }
+.feria-filtros input[type="search"] { width: 100%; box-sizing: border-box; }
+.feria-filtros input[type="search"]:focus, .feria-impresion select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(139,92,246,.12); }
+.feria-foto-acc form { grid-column: 1 / -1; margin: 0; }
+.feria-foto-acc form .btn { width: 100%; }
 .feria-grid { list-style: none; padding: 0; margin: 16px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
 .feria-foto { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; display: flex; flex-direction: column; }
 .feria-foto-media { position: relative; aspect-ratio: 9 / 16; background: var(--bg2); }
@@ -227,7 +267,9 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
   <div class="feria-lista">
   <?php foreach ($ferias as $f):
       $estado = $f['anonimizada'] ? 'archivada' : ($f['activa'] ? 'activa' : 'inactiva');
-      $selector = $base . '/feria.html?f=' . rawurlencode($f['slug']); ?>
+      $selector = $base . '/feria.html?f=' . rawurlencode($f['slug']);
+      // Con Registro Civil no hay QR de enlaces ni de fotos: son niños con nombre y la foto no se comparte por QR.
+      $f['es_evento'] = $registroListo && cb_registro_es_evento((int) $f['id']); ?>
     <section class="card feria-card" id="feria-<?= (int) $f['id'] ?>">
       <span class="feria-estado <?= h($estado) ?>"><?= h(['activa' => 'Activa', 'inactiva' => 'Inactiva', 'archivada' => 'Archivada: fotos borradas'][$estado]) ?></span>
       <h2><?= h($f['nombre']) ?></h2>
@@ -242,14 +284,57 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
         <a class="btn btn-primary" href="?galeria=<?= (int) $f['id'] ?>">Galería</a>
         <?php if (admin_es_super()): ?>
           <a class="btn btn-ghost" href="?editar=<?= (int) $f['id'] ?>">Editar</a>
+          <?php if ($registroListo && !$f['es_evento'] && $estado !== 'archivada'): ?>
+            <form method="post"><?= admin_csrf_field() ?><input type="hidden" name="action" value="registro-activar"><input type="hidden" name="id" value="<?= (int) $f['id'] ?>"><button class="btn btn-ghost" type="submit"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M224 48H32a8 8 0 0 0-8 8v144a8 8 0 0 0 8 8h192a8 8 0 0 0 8-8V56a8 8 0 0 0-8-8Zm-8 144H40V64h176ZM72 112a8 8 0 0 1 8-8h96a8 8 0 0 1 0 16H80a8 8 0 0 1-8-8Zm0 32a8 8 0 0 1 8-8h64a8 8 0 0 1 0 16H80a8 8 0 0 1-8-8Z"/></svg> Activar Registro Civil</button></form>
+          <?php endif; ?>
           <form method="post"><?= admin_csrf_field() ?><input type="hidden" name="action" value="duplicar"><input type="hidden" name="id" value="<?= (int) $f['id'] ?>"><button class="btn btn-ghost" type="submit">Duplicar para otra feria</button></form>
         <?php endif; ?>
       </div>
       <?php if ($estado === 'activa'): ?>
         <details style="margin-top:12px"><summary>Abrir en la tablet</summary>
           <p class="small">Enlace del selector de mundos: <a href="<?= h($selector) ?>" target="_blank" rel="noopener"><?= h($selector) ?></a></p>
-          <button class="btn btn-ghost" type="button" data-qr="<?= h($selector) ?>" data-qr-titulo="<?= h($f['nombre']) ?>" data-qr-texto="Escanéalo con la cámara de la tablet para abrir la cabina de la feria.">Ver QR del enlace</button>
+          <?php if (!$f['es_evento']): ?><button class="btn btn-ghost" type="button" data-qr="<?= h($selector) ?>" data-qr-titulo="<?= h($f['nombre']) ?>" data-qr-texto="Escanéalo con la cámara de la tablet para abrir la cabina de la feria.">Ver QR del enlace</button><?php endif; ?>
         </details>
+        <?php if ($registroListo && $f['es_evento'] && admin_es_super()):
+            // Solo el superadministrador: acá están las claves de las tablets y los nombres de los niños.
+            // La clave va en el fragmento (#k=): el navegador no lo manda al servidor ni lo deja en registros de acceso.
+            $enlacesRegistro = [
+                'Tótem' => $base . '/registro.html?f=' . rawurlencode($f['slug']) . '&p=totem#k=' . rawurlencode(cb_registro_clave($f['slug'], 'totem')),
+                'Cabina' => $base . '/registro.html?f=' . rawurlencode($f['slug']) . '&p=cabina#k=' . rawurlencode(cb_registro_clave($f['slug'], 'cabina')),
+            ]; ?>
+        <details style="margin-top:12px"><summary>Registro Civil del Jardín</summary>
+          <?php foreach ($enlacesRegistro as $nombreEnlace => $urlEnlace): ?>
+            <p class="small"><strong><?= h($nombreEnlace) ?></strong>:
+              <a href="<?= h($urlEnlace) ?>" target="_blank" rel="noopener"><?= h($urlEnlace) ?></a>
+              <button class="btn btn-ghost" type="button" data-copiar="<?= h($urlEnlace) ?>" aria-label="Copiar el enlace de <?= h($nombreEnlace) ?>"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M216 32H88a8 8 0 0 0-8 8v40H40a8 8 0 0 0-8 8v128a8 8 0 0 0 8 8h128a8 8 0 0 0 8-8v-40h40a8 8 0 0 0 8-8V40a8 8 0 0 0-8-8Zm-56 176H48V96h112Zm48-48h-32V88a8 8 0 0 0-8-8H96V48h112Z"/></svg> Copiar</button></p>
+          <?php endforeach; ?>
+          <p class="small muted">Enlaces privados: quien los tenga puede operar el registro. No los publiques.</p>
+          <?php
+            // Carnets para las funcionarias: enlace con su propia clave (en el fragmento) y un PIN aparte. La clave NO sirve en la API de las tablets.
+            $enlaceCarnets = $base . '/registro-carnets.html?f=' . rawurlencode($f['slug']) . '#k=' . rawurlencode(cb_registro_carnets_clave($f['slug']));
+            $pinCarnets = cb_registro_carnets_pin($f['slug']);
+          ?>
+          <p class="small"><strong>Carnets para las funcionarias</strong>:
+            <a href="<?= h($enlaceCarnets) ?>" target="_blank" rel="noopener"><?= h($enlaceCarnets) ?></a>
+            <button class="btn btn-ghost" type="button" data-copiar="<?= h($enlaceCarnets) ?>" aria-label="Copiar el enlace de carnets"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M216 32H88a8 8 0 0 0-8 8v40H40a8 8 0 0 0-8 8v128a8 8 0 0 0 8 8h128a8 8 0 0 0 8-8v-40h40a8 8 0 0 0 8-8V40a8 8 0 0 0-8-8Zm-56 176H48V96h112Zm48-48h-32V88a8 8 0 0 0-8-8H96V48h112Z"/></svg> Copiar</button>
+            <button class="btn btn-ghost" type="button" data-qr="<?= h($enlaceCarnets) ?>" data-qr-titulo="Carnets del <?= h($f['nombre']) ?>" data-qr-texto="Las funcionarias lo escanean con la cámara del teléfono y escriben el PIN." aria-label="Ver el QR de carnets"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm0,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48ZM200,40H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-64,72V144a8,8,0,0,1,16,0v32a8,8,0,0,1-16,0Zm80-16a8,8,0,0,1-8,8H184v40a8,8,0,0,1-8,8H144a8,8,0,0,1,0-16h24V144a8,8,0,0,1,16,0v8h24A8,8,0,0,1,216,160Zm0,32v16a8,8,0,0,1-16,0V192a8,8,0,0,1,16,0Z"/></svg> Ver QR</button></p>
+          <p class="small"><strong>PIN: <?= h($pinCarnets) ?></strong></p>
+          <p class="small muted">El PIN se lo das tú a las tías por separado, no junto al QR. Cada carnet se comparte solo con su apoderado. Funciona desde el día anterior hasta 7 días después de la feria.</p>
+          <?php
+            $conError = isset($listaForm) && $listaForm[0] === (int) $f['id'];
+            $listaNinos = $conError ? $listaForm[1] : implode("\n", cb_registro_personas((int) $f['id'], 'nino'));
+            $listaTias = $conError ? $listaForm[2] : implode("\n", cb_registro_personas((int) $f['id'], 'funcionaria'));
+          ?>
+          <form method="post" style="margin-top:12px"><?= admin_csrf_field() ?><input type="hidden" name="action" value="registro-lista"><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+            <p class="small"><label for="lista-ninos-<?= (int) $f['id'] ?>"><strong>Niños y niñas</strong>: un nombre por línea, hasta <?= (int) CB_FERIA_NOMBRE_MAX ?> letras. Basta el nombre de pila; agrega la inicial del apellido solo si se repite.</label></p>
+            <textarea id="lista-ninos-<?= (int) $f['id'] ?>" name="ninos" rows="10" style="width:100%" autocomplete="off"><?= h($listaNinos) ?></textarea>
+            <p class="small"><label for="lista-tias-<?= (int) $f['id'] ?>"><strong>Funcionarias</strong>: un nombre por línea.</label></p>
+            <textarea id="lista-tias-<?= (int) $f['id'] ?>" name="funcionarias" rows="4" style="width:100%" autocomplete="off"><?= h($listaTias) ?></textarea>
+            <p class="small muted">Incluye solo a quienes tienen permiso de su apoderado. El nombre se muestra y se dice en voz alta en el tótem el día de la feria. La lista se borra de la plataforma a los 7 días junto con las fotos, si la tarea diaria de borrado está activa.</p>
+            <button class="btn" type="submit"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M176.49,95.51a12,12,0,0,1,0,17l-56,56a12,12,0,0,1-17,0l-24-24a12,12,0,1,1,17-17L112,143l47.51-47.52A12,12,0,0,1,176.49,95.51ZM236,128A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128Z"/></svg> Guardar lista</button>
+          </form>
+        </details>
+        <?php endif; ?>
       <?php endif; ?>
     </section>
   <?php endforeach; ?>
@@ -316,7 +401,7 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
       <button class="btn btn-primary" type="submit">Buscar</button>
     </form>
     <div class="feria-impresion">
-      <label>Papel <select id="papel"><option value="100mm 148mm" selected>10×15 cm (Selphy)</option><option value="127mm 178mm">13×18 cm</option><option value="A4 portrait">A4</option><option value="auto">Según impresora</option></select></label>
+      <?php $esRegistro = $registroListo && cb_registro_es_evento((int) $feria['id']); /* Los carnets son horizontales: en la Selphy van a 10×15 acostado. */ ?><label>Papel <select id="papel" data-clave="<?= $esRegistro ? 'cc-admin-papel-registro' : 'cc-admin-papel' ?>"><option value="148mm 100mm"<?= $esRegistro ? ' selected' : '' ?>>10×15 cm horizontal (Selphy, carnets)</option><option value="100mm 148mm"<?= $esRegistro ? '' : ' selected' ?>>10×15 cm (Selphy)</option><option value="127mm 178mm">13×18 cm</option><option value="A4 portrait">A4</option><option value="auto">Según impresora</option></select></label>
       <label>Copias <select id="copias"><?php for ($i = 1; $i <= 5; $i++): ?><option value="<?= $i ?>"><?= $i ?></option><?php endfor; ?></select></label>
       <?php /* La foto de feria es 9:16 y el 10×15 es 2:3: "llenar" corta ~15 mm arriba y abajo, justo la franja con
          CumpleClick y el organizador (Luis, 26-09: "no sale abajo los datos"). Por defecto se imprime entera. */ ?>
@@ -330,9 +415,11 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
     <section class="card"><p><?= array_filter($filtros) ? 'Ninguna foto calza con la búsqueda.' : 'Esta feria todavía no tiene fotos con número.' ?></p></section>
   <?php else: ?>
     <ol class="feria-grid">
-    <?php foreach ($gal['fotos'] as $foto): $url = $base . '/ver.php?t=' . rawurlencode($foto['token']); ?>
+    <?php $galConTurnos = $registroListo && cb_registro_es_evento((int) $feria['id']);
+    $etiquetasRc = $galConTurnos ? cb_registro_etiquetas_feria((int) $feria['id']) : [];
+    foreach ($gal['fotos'] as $foto): $url = $base . '/ver.php?t=' . rawurlencode($foto['token']); ?>
       <li class="feria-foto" id="foto-<?= (int) $foto['id'] ?>">
-        <div class="feria-foto-media"><img loading="lazy" src="<?= h(feria_url_foto($foto['token'])) ?>" alt="Foto <?= h($foto['etiqueta']) ?>"><span class="feria-num"><?= h($foto['etiqueta']) ?></span></div>
+        <div class="feria-foto-media"><img loading="lazy" src="<?= h(feria_url_foto($foto['token'])) ?>" alt="Foto <?= h($foto['etiqueta']) ?>"><span class="feria-num"><?= h($etiquetasRc[$foto['id']] ?? $foto['etiqueta']) ?></span></div>
         <div class="feria-foto-body">
           <strong><?= h($foto['nombre'] !== '' ? $foto['nombre'] : 'Sin nombre') ?></strong>
           <span><?= h($temas[$foto['tema']]['nombre'] ?? $foto['tema']) ?> · <?= h(CB_FERIA_MODOS[$foto['modo']] ?? $foto['modo']) ?> · <?= h($foto['hora']) ?></span>
@@ -340,7 +427,8 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
           <div class="feria-foto-acc">
             <a class="btn btn-ghost" href="<?= h(feria_url_foto($foto['token'], false)) ?>" target="_blank" rel="noopener">Ver</a>
             <button class="btn btn-primary" type="button" data-imprimir="<?= (int) $foto['id'] ?>" data-src="<?= h(feria_url_foto($foto['token'])) ?>">Imprimir</button>
-            <button class="btn btn-ghost" type="button" data-qr="<?= h($url) ?>" data-qr-titulo="Foto <?= h($foto['etiqueta']) ?>" data-qr-texto="Escanéalo con la cámara del celular para guardar la foto.">QR</button>
+            <?php if (!$galConTurnos): ?><button class="btn btn-ghost" type="button" data-qr="<?= h($url) ?>" data-qr-titulo="Foto <?= h($foto['etiqueta']) ?>" data-qr-texto="Escanéalo con la cámara del celular para guardar la foto.">QR</button><?php endif; ?>
+            <?php if (admin_es_super()): ?><form method="post" data-confirm="¿Eliminar la foto <?= h($foto['etiqueta']) ?>? Deja de verse aquí y en los carnets de las funcionarias, y su enlace deja de funcionar."><?= admin_csrf_field() ?><input type="hidden" name="action" value="eliminar-foto"><input type="hidden" name="feria" value="<?= (int) $feria['id'] ?>"><input type="hidden" name="foto" value="<?= (int) $foto['id'] ?>"><button class="btn btn-ghost" type="submit" aria-label="Eliminar la foto <?= h($foto['etiqueta']) ?>"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></svg> Eliminar</button></form><?php endif; ?>
           </div>
         </div>
       </li>
@@ -372,6 +460,19 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
 (function () {
   /* QR: el de la foto (para llevársela al celular) y el del enlace de la tablet. Se dibuja en el navegador con la
      misma librería que usa el kiosco; el enlace no sale de la página. */
+  document.addEventListener('click', function (ev) {
+    var c = ev.target.closest('[data-copiar]');
+    if (!c) return;
+    var texto = c.getAttribute('data-copiar');
+    var listo = function () { c.lastChild.textContent = ' Copiado'; setTimeout(function () { c.lastChild.textContent = ' Copiar'; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(listo, function () { window.prompt('Copia el enlace:', texto); });
+    } else { window.prompt('Copia el enlace:', texto); }
+  });
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target.closest('form[data-confirm]');
+    if (f && !window.confirm(f.getAttribute('data-confirm'))) ev.preventDefault();
+  });
   var dialogo = document.getElementById('dialogo-qr');
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-qr]');
@@ -395,7 +496,7 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
   document.body.appendChild(hoja);
   document.body.appendChild(aviso);
   var papel = document.getElementById('papel');
-  try { var guardado = localStorage.getItem('cc-admin-papel'); if (guardado) papel.value = guardado; } catch (e) { /* sin almacenamiento */ }
+  try { var guardado = localStorage.getItem(papel.dataset.clave || 'cc-admin-papel'); if (guardado) papel.value = guardado; } catch (e) { /* sin almacenamiento */ }
 
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-imprimir]');
@@ -423,7 +524,7 @@ dialog.feria-qr canvas { display: block; margin: 12px auto; max-width: 100%; hei
     var estilo = document.getElementById('papel-css');
     if (!estilo) { estilo = document.createElement('style'); estilo.id = 'papel-css'; document.head.appendChild(estilo); }
     estilo.textContent = papel.value === 'auto' ? '' : '@media print { @page { size: ' + papel.value + '; margin: 0; } }';
-    try { localStorage.setItem('cc-admin-papel', papel.value); } catch (e) { /* sin almacenamiento */ }
+    try { localStorage.setItem(papel.dataset.clave || 'cc-admin-papel', papel.value); } catch (e) { /* sin almacenamiento */ }
     hoja.innerHTML = '';
     var esperas = [];
     for (var i = 0; i < copias; i++) {

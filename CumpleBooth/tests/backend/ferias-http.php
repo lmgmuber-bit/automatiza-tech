@@ -283,6 +283,19 @@ $j = json_decode($r['html'], true);
 f_check(($j['ok'] ?? false) === true && $j['impresiones'] === $antes + 2, 'reimprimir suma las copias al contador');
 $r = $panel->pedir('GET', '/admin/ferias.php?galeria=999999');
 f_check($r['estado'] === 404, 'una feria que no existe da 404');
+$idF2 = (int) $pdo->query('SELECT id FROM cc_feria_fotos WHERE numero = 2 AND feria_id = ' . $feria['id'])->fetchColumn();
+$r = $panel->pedir('GET', '/admin/ferias.php?galeria=' . $feria['id']);
+f_check(str_contains($r['html'], 'name="action" value="eliminar-foto"') && str_contains($r['html'], '>F-002<'), 'la galería ofrece Eliminar en cada foto');
+$csrfG = $panel->csrf($r['html']);
+$r = $panel->pedir('POST', '/admin/ferias.php', ['csrf' => 'malo', 'action' => 'eliminar-foto', 'feria' => $feria['id'], 'foto' => $idF2]);
+f_check($r['estado'] === 403, 'sin CSRF válido no elimina');
+$r = $panel->pedir('POST', '/admin/ferias.php', ['csrf' => $csrfG, 'action' => 'eliminar-foto', 'feria' => $feria['id'], 'foto' => $idF2]);
+f_check($r['estado'] === 303 && str_contains($r['ubicacion'], 'ok=foto-eliminada'), 'elimina la foto y vuelve a la galería');
+f_check($pdo->query("SELECT ph.deleted_at FROM cc_photos ph JOIN cc_feria_fotos ff ON ff.photo_id = ph.id WHERE ff.id = $idF2")->fetchColumn() !== null, 'queda marcada como borrada');
+$r = $panel->pedir('GET', '/admin/ferias.php?galeria=' . $feria['id']);
+f_check(!str_contains($r['html'], '>F-002<'), 'ya no aparece en la galería');
+$r = $panel->pedir('POST', '/admin/ferias.php', ['csrf' => $panel->csrf($r['html']), 'action' => 'eliminar-foto', 'feria' => $creada['id'], 'foto' => $idF1]);
+f_check($r['estado'] === 200 && str_contains($r['html'], 'No se pudo eliminar'), 'no elimina una foto de otra feria');
 
 // ── Temáticas adultas propias (26-09) ───────────────────────────────────────
 $temas = cb_load_themes()['themes'];

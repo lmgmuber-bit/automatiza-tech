@@ -106,9 +106,14 @@ function cb_feria_recuerdo(array $feria): string
 /** Nombre del visitante: primer nombre, sin símbolos, máximo 20 caracteres. Vacío vale. */
 function cb_feria_limpiar_nombre(string $nombre): string
 {
+    return trim(mb_substr(cb_feria_normalizar_nombre($nombre), 0, CB_FERIA_NOMBRE_MAX, 'UTF-8'));
+}
+
+/** Solo letras, marcas, espacio, apóstrofo y guion, sin cortar el largo. */
+function cb_feria_normalizar_nombre(string $nombre): string
+{
     $nombre = preg_replace('/[^\pL\pM \'-]+/u', ' ', $nombre) ?? '';
-    $nombre = trim(preg_replace('/\s+/u', ' ', $nombre) ?? '');
-    return mb_substr($nombre, 0, CB_FERIA_NOMBRE_MAX, 'UTF-8');
+    return trim(preg_replace('/\s+/u', ' ', $nombre) ?? '');
 }
 
 /** "F-027", "f27", "27" → 27; lo demás → null. */

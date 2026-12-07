@@ -94,7 +94,7 @@
 | Rama Git activa | `security/hardening-phase-0` (Mayo 2026) |
 | Portal build path | `omnicliente/` (antes era `portal-omnichannel/`) |
 | Deploy | Manual (SFTP a Hostinger) |
-| Base de datos PROD | `u402745362_automatizatech` |
+| Base de datos PROD | `<nombre_bd>` |
 
 ---
 

@@ -63,7 +63,7 @@ Si eres una IA asistente que aterriza en este repo:
 |----------|-------|
 | Dominio prod | `automatizatech.cl` |
 | Hosting | Hostinger (Apache + LiteSpeed Cache) |
-| BD prod | MySQL `u402745362_automatizatech` |
+| BD prod | MySQL `(ver hPanel › Bases de datos)` |
 | WordPress | Theme custom `automatiza-tech` (~40 archivos PHP, functions.php ~100KB) |
 | Tablas custom | ~26 (`wp_automatiza_*`, `wp_omnichannel_*`, `ai_usage_log`) |
 | Endpoints REST | 25+ en `/wp-json/automatiza-tech/v1/` + 60+ consumidos por el portal |

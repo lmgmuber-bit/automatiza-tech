@@ -63,7 +63,7 @@
 | Parámetro | Local | Producción |
 |-----------|-------|------------|
 | URL | `http://localhost/automatiza-tech/` | `https://automatizatech.cl/` |
-| BD | `automatiza_tech_local` | `u402745362_automatizatech` |
+| BD | `automatiza_tech_local` | `<nombre_bd>` |
 | Servidor | WAMP64 (Windows) PHP 8.3 MySQL 9.1 | Hostinger LiteSpeed PHP 8.2+ |
 | Prefijo tablas | `wp_` | `wp_` |
 | Banner de entorno | ⚠️ Banner naranja "AMBIENTE LOCAL" | No visible |

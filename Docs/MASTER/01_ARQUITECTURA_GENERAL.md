@@ -48,7 +48,7 @@ flowchart LR
         WP[WordPress + Theme<br/>automatiza-tech]
         API[api-omnichannel.php<br/>webhook-omnichannel.php<br/>omnichannel-controller.php]
         PORTAL[Portal OmniCliente<br/>React SPA build<br/>/omnicliente/]
-        DB[(MySQL<br/>u402745362_automatizatech<br/>26+ tablas)]
+        DB[(MySQL<br/><nombre_bd><br/>26+ tablas)]
         VAULT[Credentials Vault<br/>AES-256-CBC]
         CONTRACTS[Módulo Contracts<br/>PDFs + firmas]
     end

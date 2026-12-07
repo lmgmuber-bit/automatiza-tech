@@ -1,7 +1,7 @@
 # 03 — Base de Datos
 
 > **Motor:** MySQL (Hostinger), InnoDB, charset `utf8mb4`.
-> **BD producción:** `u402745362_automatizatech`
+> **BD producción:** `<nombre_bd>`
 > **Total tablas custom:** ~26 (sin contar las nativas de WordPress).
 > **Naming:** prefijo `wp_automatiza_*` (CRM/leads/contratos), `wp_omnichannel_*` (mensajería), `ai_usage_log` (sin prefijo, IA).
 
@@ -319,5 +319,5 @@ Histórico de prompts ejecutados (debugging IA).
 ## 💾 Backups
 
 - Hostinger: backup diario automático (retention 7 días).
-- Manual: `mysqldump -u u402745362_automatiza -p u402745362_automatizatech > backup-YYYYMMDD.sql`.
+- Manual: `mysqldump -u <usuario_bd> -p <nombre_bd> > backup-YYYYMMDD.sql`.
 - Restauración local: importar SQL en WAMP MySQL (`localhost:3306`).
